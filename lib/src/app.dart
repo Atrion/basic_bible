@@ -15,6 +15,7 @@ import 'features/library/presentation/versions_screen.dart';
 import 'features/annotations/presentation/notes_screen.dart';
 import 'features/prayer/presentation/prayer_list_screen.dart';
 import 'features/settings/presentation/credits_screen.dart';
+import 'features/sync/presentation/sync_backup_screen.dart';
 import 'features/verse_of_day/presentation/verse_of_day_screen.dart';
 import 'features/settings/presentation/advanced_settings_screen.dart';
 import 'views/placeholder/coming_soon_screen.dart';
@@ -129,6 +130,10 @@ class _MyAppState extends ConsumerState<MyApp> {
             GoRoute(
               path: 'translations',
               builder: (context, state) => const VersionsScreen(),
+            ),
+            GoRoute(
+              path: 'sync',
+              builder: (context, state) => const SyncBackupScreen(),
             ),
             GoRoute(
               path: 'credits',

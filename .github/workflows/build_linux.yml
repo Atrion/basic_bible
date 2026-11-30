@@ -1,0 +1,81 @@
+name: Build Linux (manual)
+
+# Manual only: Actions tab > "Build Linux (manual)" > Run workflow.
+# Nothing here runs on push. The result is a downloadable build artifact
+# (Actions run page > Artifacts), not a release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Same parser handling as the other workflows: the parser package is
+      # committed as ./bible_parser_flutter/ and moved beside the app.
+      - name: Checkout parser package
+        if: ${{ hashFiles('bible_parser_flutter/pubspec.yaml') == '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PARSER_REPO || 'PopGTN/bible_parser_flutter' }}
+          token: ${{ secrets.PARSER_REPO_TOKEN || github.token }}
+          path: bible_parser_flutter
+
+      - name: Place parser beside the app
+        shell: bash
+        run: mv bible_parser_flutter ../bible_parser_flutter
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.3'
+          channel: stable
+          cache: true
+
+      - name: Enable desktop
+        run: flutter config --enable-linux-desktop
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Install Linux build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev \
+            libsecret-1-dev libjsoncpp-dev liblzma-dev libsqlite3-dev libayatana-appindicator3-dev
+
+      # The native USFM parser is loaded next to the app at run time.
+      - name: Build native USFM parser
+        run: cargo build --release --manifest-path native/usfm_parser/Cargo.toml
+
+      # Optional repository secrets for Google sign-in (see docs/google_sync_setup.md):
+      # GOOGLE_DESKTOP_CLIENT_ID and GOOGLE_DESKTOP_CLIENT_SECRET.
+      - name: Build Linux
+        env:
+          GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+          GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
+        run: |
+          DEFINES=("--dart-define=APP_VERSION=linux-${GITHUB_SHA::7}")
+          if [ -n "$GOOGLE_DESKTOP_CLIENT_ID" ]; then
+            DEFINES+=("--dart-define=GOOGLE_DESKTOP_CLIENT_ID=$GOOGLE_DESKTOP_CLIENT_ID")
+            DEFINES+=("--dart-define=GOOGLE_DESKTOP_CLIENT_SECRET=$GOOGLE_DESKTOP_CLIENT_SECRET")
+          fi
+          flutter build linux --release "${DEFINES[@]}"
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          tar -C build/linux/x64/release/bundle -czf "dist/from-gravel-hill-bible-linux-x64-${GITHUB_SHA::7}.tar.gz" .
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: from-gravel-hill-bible-linux-x64
+          path: dist/*.tar.gz
+          if-no-files-found: error

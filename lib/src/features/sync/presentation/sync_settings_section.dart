@@ -39,7 +39,7 @@ class SyncSettingsSection extends ConsumerWidget {
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.cloud_off_outlined),
           title: Text('Google sync is not available in the browser'),
-          subtitle: Text('Use the mobile or desktop app to sync notes.'),
+          subtitle: Text('Use the mobile or desktop app to sync.'),
           enabled: false,
         ),
       );
@@ -62,8 +62,8 @@ class SyncSettingsSection extends ConsumerWidget {
           leading: const Icon(Icons.cloud_outlined),
           title: const Text('Sign in with Google'),
           subtitle: const Text(
-            'Back up notes and highlights to your own Google Drive and sync '
-            'them across your devices.',
+            'Back up and sync notes, highlights, prayer list, settings and '
+            'reading position through your own Google Drive.',
           ),
           onTap: sync.isSyncing ? null : controller.signIn,
         ),

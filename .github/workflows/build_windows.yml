@@ -1,0 +1,78 @@
+name: Build Windows (manual)
+
+# Manual only: Actions tab > "Build Windows (manual)" > Run workflow.
+# Nothing here runs on push. The result is a downloadable build artifact
+# (Actions run page > Artifacts), not a release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Same parser handling as the other workflows: the parser package is
+      # committed as ./bible_parser_flutter/ and moved beside the app.
+      - name: Checkout parser package
+        if: ${{ hashFiles('bible_parser_flutter/pubspec.yaml') == '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PARSER_REPO || 'PopGTN/bible_parser_flutter' }}
+          token: ${{ secrets.PARSER_REPO_TOKEN || github.token }}
+          path: bible_parser_flutter
+
+      - name: Place parser beside the app
+        shell: bash
+        run: mv bible_parser_flutter ../bible_parser_flutter
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.3'
+          channel: stable
+          cache: true
+
+      - name: Enable desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      # The native USFM parser DLL is installed next to the .exe by the CMake step.
+      - name: Build native USFM parser
+        run: cargo build --release --manifest-path native/usfm_parser/Cargo.toml
+
+      # Optional repository secrets for Google sign-in (see docs/google_sync_setup.md):
+      # GOOGLE_DESKTOP_CLIENT_ID and GOOGLE_DESKTOP_CLIENT_SECRET.
+      - name: Build Windows
+        shell: bash
+        env:
+          GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+          GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
+        run: |
+          DEFINES=("--dart-define=APP_VERSION=windows-${GITHUB_SHA::7}")
+          if [ -n "$GOOGLE_DESKTOP_CLIENT_ID" ]; then
+            DEFINES+=("--dart-define=GOOGLE_DESKTOP_CLIENT_ID=$GOOGLE_DESKTOP_CLIENT_ID")
+            DEFINES+=("--dart-define=GOOGLE_DESKTOP_CLIENT_SECRET=$GOOGLE_DESKTOP_CLIENT_SECRET")
+          fi
+          flutter build windows --release "${DEFINES[@]}"
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $short = $env:GITHUB_SHA.Substring(0, 7)
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "dist/from-gravel-hill-bible-windows-x64-$short.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: from-gravel-hill-bible-windows-x64
+          path: dist/*.zip
+          if-no-files-found: error
