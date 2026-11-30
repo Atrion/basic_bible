@@ -61,6 +61,50 @@ class GoogleDriveExtrasApi implements DriveExtrasApi {
   }
 
   @override
+  Future<List<DriveFileUsage>> listUsage(String accessToken) async {
+    final usage = <DriveFileUsage>[];
+    String? pageToken;
+    do {
+      final response = await _client.get(
+        Uri.https(_filesHost, '/drive/v3/files', {
+          'spaces': 'appDataFolder',
+          'fields': 'nextPageToken,files(name,size,appProperties)',
+          'pageSize': '1000',
+          if (pageToken != null) 'pageToken': pageToken,
+        }),
+        headers: _auth(accessToken),
+      );
+      if (response.statusCode != 200) _fail(response, 'usage listing');
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      for (final raw in (json['files'] as List<dynamic>? ?? const [])) {
+        final file = raw as Map<String, dynamic>;
+        final props = file['appProperties'] as Map<String, dynamic>?;
+        usage.add(
+          DriveFileUsage(
+            name: file['name'] as String? ?? '',
+            sizeBytes: int.tryParse('${file['size'] ?? ''}') ?? 0,
+            isDeleted: props?['deleted'] == '1',
+          ),
+        );
+      }
+      pageToken = json['nextPageToken'] as String?;
+    } while (pageToken != null);
+    return usage;
+  }
+
+  @override
+  Future<void> deleteExtra(String accessToken, String fileId) async {
+    final response = await _client.delete(
+      Uri.https(_filesHost, '/drive/v3/files/$fileId'),
+      headers: _auth(accessToken),
+    );
+    if (response.statusCode == 404) return;
+    if (response.statusCode != 204 && response.statusCode != 200) {
+      _fail(response, 'delete');
+    }
+  }
+
+  @override
   Future<String> downloadExtra(String accessToken, String fileId) async {
     final response = await _client.get(
       Uri.https(_filesHost, '/drive/v3/files/$fileId', {'alt': 'media'}),

@@ -2,8 +2,6 @@ import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/features/annotations/application/view_models/annotation_preferences_view_models.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/reader_preferences_view_models.dart';
 import 'package:basic_bible/src/features/settings/application/view_models/reader_display_preferences_view_models.dart';
-import 'package:basic_bible/src/features/sync/presentation/notes_backup_tiles.dart';
-import 'package:basic_bible/src/features/sync/presentation/sync_settings_section.dart';
 import 'package:basic_bible/src/widgets/horizontal_mouse_scroll_list.dart';
 import 'package:basic_bible/src/widgets/theme_preview_card.dart';
 import 'package:basic_bible/src/app_info.dart';
@@ -276,13 +274,18 @@ class SettingsTab extends ConsumerWidget {
                     .setEnabled(value);
               },
             ),
-            const NotesBackupTiles(),
-            const SizedBox(height: 20),
-
-            const SyncSettingsSection(),
-            const SizedBox(height: 20),
-
             const Divider(),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.cloud_sync_outlined),
+              title: const Text('Sync & Backup'),
+              subtitle: const Text(
+                'Google sign-in, what is synced and how much space it uses, '
+                'notes backup',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/home/sync'),
+            ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.developer_mode_outlined),

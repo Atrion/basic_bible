@@ -1,6 +1,7 @@
 import 'package:basic_bible/src/features/sync/data/drive_extras_api.dart';
 import 'package:basic_bible/src/features/sync/data/extras_merge.dart';
 import 'package:basic_bible/src/features/sync/data/extras_sync_repository.dart';
+import 'package:basic_bible/src/features/sync/data/sync_usage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,6 +30,21 @@ class FakeDrive implements DriveExtrasApi {
         isDeleted: e.value.deleted,
       ),
   ];
+
+  @override
+  Future<List<DriveFileUsage>> listUsage(String accessToken) async => [
+    for (final f in files.values)
+      DriveFileUsage(
+        name: f.name,
+        sizeBytes: f.content.length,
+        isDeleted: f.deleted,
+      ),
+  ];
+
+  @override
+  Future<void> deleteExtra(String accessToken, String fileId) async {
+    files.remove(fileId);
+  }
 
   @override
   Future<String> downloadExtra(String accessToken, String fileId) async {
@@ -292,6 +308,55 @@ void main() {
       final offer = (await repo().syncOnce()).offeredPosition;
       expect(offer!.bookId, 'ROM');
       expect(offer.chapter, 8);
+    });
+  });
+
+  group('usage and cloud deletion', () {
+    test('reports sizes per category', () async {
+      await setUpDevices();
+      await devices.use('phone');
+      await prefs.setString('themeMode', 'dark');
+      await addPrayer('a', 'Pray for peace');
+      await repo().syncOnce();
+      final usage = await repo().fetchUsage();
+      expect(usage.of(SyncCategory.prayer).files, 1);
+      expect(usage.of(SyncCategory.prayer).bytes, greaterThan(0));
+      expect(usage.of(SyncCategory.settings).files, 1);
+      expect(usage.totalBytes, greaterThan(0));
+    });
+
+    test('deleting the prayer cloud copy keeps local data and stops syncing',
+        () async {
+      await setUpDevices();
+      await devices.use('phone');
+      await addPrayer('a', 'Pray for peace');
+      await repo().syncOnce();
+      expect(
+        drive.files.values.where((f) => f.name.startsWith('prayer-')),
+        isNotEmpty,
+      );
+
+      await repo().deleteCloudCopy(SyncCategory.prayer);
+      expect(
+        drive.files.values.where((f) => f.name.startsWith('prayer-')),
+        isEmpty,
+      );
+      expect(prayerTexts(), ['Pray for peace']);
+      expect(repo().isEnabled(SyncCategory.prayer), isFalse);
+
+      await repo().syncOnce(); // switched off: nothing is uploaded again
+      expect(
+        drive.files.values.where((f) => f.name.startsWith('prayer-')),
+        isEmpty,
+      );
+    });
+
+    test('notes cannot be deleted through the extras repository', () async {
+      await setUpDevices();
+      expect(
+        () => repo().deleteCloudCopy(SyncCategory.notes),
+        throwsArgumentError,
+      );
     });
   });
 }

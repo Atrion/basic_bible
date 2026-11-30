@@ -61,7 +61,10 @@ From Gravel Hill Bible is built and maintained by From Gravel Hill Enterprises (
 6. Every upload needs a higher version number than the last. The release number counts up with every release, so this is automatic.
 7. A bundle is only built when the release signing secrets are set. The key that signs it is your upload key: keep it safe, because Play needs it for every update.
 
-## Privacy policy (draft to publish)
+## Privacy policy (draft; the full page is in `privacy_site/`)
+
+The finished page for https://fromgravelhill.ca/from-gravel-hill-bible/privacy/ is delivered separately as `from-gravel-hill-bible/privacy/index.html`. The short text below is only the summary.
+
 
 **From Gravel Hill Bible privacy policy**
 

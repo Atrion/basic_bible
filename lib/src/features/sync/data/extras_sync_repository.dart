@@ -1,5 +1,6 @@
 import 'package:basic_bible/src/features/sync/data/extras_merge.dart';
 import 'package:basic_bible/src/features/sync/data/drive_extras_api.dart';
+import 'package:basic_bible/src/features/sync/data/sync_usage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// What a sync pass changed on this device, so the app can refresh itself.
@@ -52,6 +53,49 @@ class ExtrasSyncRepository {
   static const _positionFile = 'position$kExtraFileSuffix';
   static const _prayerPrefix = 'prayer-';
 
+  // Per-category switches, stored on this device only (default on).
+  static String enabledKeyOf(SyncCategory category) => switch (category) {
+    SyncCategory.prayer => 'sync_enabled_prayer',
+    SyncCategory.settings => 'sync_enabled_settings',
+    SyncCategory.position => 'sync_enabled_position',
+    SyncCategory.notes => 'sync_enabled_notes',
+  };
+
+  bool isEnabled(SyncCategory category) =>
+      _prefs.getBool(enabledKeyOf(category)) ?? true;
+
+  /// Sizes of everything the app keeps in Drive.
+  Future<SyncUsageReport> fetchUsage() async {
+    final token = await _accessToken();
+    return categorizeUsage(await _api.listUsage(token));
+  }
+
+  /// Deletes the cloud copy of one category and switches its sync off on this
+  /// device, so the next sync does not simply upload it again. Data on this
+  /// device is untouched. Notes have their own tools.
+  Future<void> deleteCloudCopy(SyncCategory category) async {
+    if (category == SyncCategory.notes) {
+      throw ArgumentError('Notes are managed from the notes backup tools.');
+    }
+    final token = await _accessToken();
+    final files = await _api.listExtraFiles(token);
+    for (final file in files) {
+      if (categoryOfFileName(file.name) == category) {
+        await _api.deleteExtra(token, file.fileId);
+      }
+    }
+    await _prefs.setBool(enabledKeyOf(category), false);
+    switch (category) {
+      case SyncCategory.settings:
+        await _prefs.remove(settingsStateKey);
+      case SyncCategory.position:
+        await _prefs.remove(positionOfferedKey);
+      case SyncCategory.prayer:
+      case SyncCategory.notes:
+        break;
+    }
+  }
+
   Future<ExtrasSyncSummary> syncOnce() async {
     final token = await _accessToken();
     final files = await _api.listExtraFiles(token);
@@ -60,9 +104,13 @@ class ExtrasSyncRepository {
       byName.putIfAbsent(file.name, () => file);
     }
 
-    final settingsChanged = await _syncSettings(token, byName[_settingsFile]);
-    final offered = await _syncPosition(token, byName[_positionFile]);
-    final prayerChanged = await _syncPrayer(token, byName);
+    final settingsChanged = isEnabled(SyncCategory.settings) &&
+        await _syncSettings(token, byName[_settingsFile]);
+    final offered = isEnabled(SyncCategory.position)
+        ? await _syncPosition(token, byName[_positionFile])
+        : null;
+    final prayerChanged =
+        isEnabled(SyncCategory.prayer) && await _syncPrayer(token, byName);
 
     return ExtrasSyncSummary(
       settingsChanged: settingsChanged,

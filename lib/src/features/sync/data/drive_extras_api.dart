@@ -29,10 +29,33 @@ class DriveExtraFile {
   final bool? isDeleted;
 }
 
+/// Name, size and state of one file in the hidden Drive folder, for the
+/// "what is synced and how much space" overview.
+class DriveFileUsage {
+  const DriveFileUsage({
+    required this.name,
+    required this.sizeBytes,
+    this.isDeleted = false,
+  });
+
+  final String name;
+  final int sizeBytes;
+
+  /// True for tombstones (an entry deleted on a device, kept so the deletion
+  /// can reach the other devices).
+  final bool isDeleted;
+}
+
 /// Interface so the extras sync can be unit-tested against a fake Drive.
 abstract class DriveExtrasApi {
   Future<List<DriveExtraFile>> listExtraFiles(String accessToken);
   Future<String> downloadExtra(String accessToken, String fileId);
+
+  /// Every file in the app-data folder (notes included) with its size.
+  Future<List<DriveFileUsage>> listUsage(String accessToken);
+
+  /// Deletes one file. A file that is already gone counts as deleted.
+  Future<void> deleteExtra(String accessToken, String fileId);
   Future<void> uploadExtra({
     required String accessToken,
     required String fileName,
