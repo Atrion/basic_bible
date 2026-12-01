@@ -13,7 +13,6 @@ on:
       - '**.md'
       - 'docs/**'
       - '.vscode/**'
-      - '.claude/**'
   workflow_dispatch:
     inputs:
       version_override:

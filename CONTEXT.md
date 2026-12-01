@@ -167,7 +167,7 @@ This split is a structural maintenance improvement, not a feature change. Treat 
 - If a type needs to survive across layers, make it a model instead of hiding it inside a widget or repository.
 - Avoid adding fresh business logic directly into screens when the same logic could be tested as a ViewModel or repository method.
 
-### Anti-drift rules for future AI work
+### Anti-drift rules for future work
 - Treat the MVVM-style feature layout as the default architecture for all new work.
 - Do not recreate old top-level feature provider files under `application/`.
   - Add the real implementation under `application/view_models/`.
@@ -203,7 +203,7 @@ This split is a structural maintenance improvement, not a feature change. Treat 
 - If a widget file has multiple major `switch` branches, multiple modal/sheet builders, and multiple long callbacks, that is usually a signal to extract subwidgets or view-model helpers.
 - If a provider file starts owning unrelated concerns, split it into focused `view_models/` files instead of creating another "god provider" file.
 
-### Review checklist for maintainers and AI
+### Review checklist for maintainers
 - Ask:
   - Does this code live in the right layer?
   - Would this logic be easier to test outside the widget tree?

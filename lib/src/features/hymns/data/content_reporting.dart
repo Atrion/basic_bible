@@ -33,7 +33,7 @@ const kImportGuideUrl = String.fromEnvironment(
       'https://github.com/Atrion/bible-data/blob/main/docs/importing-hymn-books.md',
 );
 
-/// How to make a hymn book file: by hand, or with ChatGPT / Claude.
+/// How to make a hymn book file: by hand or with a text editor.
 const kMakeHymnbookGuideUrl = String.fromEnvironment(
   'MAKE_HYMNBOOK_GUIDE_URL',
   defaultValue:
