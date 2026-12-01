@@ -13,7 +13,7 @@ void main() {
       body: 'Line one\nLine two',
     )!;
     expect(uri.scheme, 'mailto');
-    expect(uri.path, 'contact@joshuamc.ca');
+    expect(uri.path, 'info@fromgravelhill.ca');
     expect(
       uri.toString(),
       contains('subject=Copyright%20concern%3A%20My%20Book'),
@@ -69,7 +69,7 @@ void main() {
     );
     await tester.tap(find.text('report'));
     await tester.pumpAndSettle();
-    expect(find.text('Email contact@joshuamc.ca'), findsOneWidget);
+    expect(find.text('Email info@fromgravelhill.ca'), findsOneWidget);
     expect(find.text('Private. Opens your email app.'), findsOneWidget);
     expect(find.text('Open a GitHub issue'), findsOneWidget);
     expect(
