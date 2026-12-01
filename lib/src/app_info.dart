@@ -7,8 +7,10 @@ const String appRepositoryUrl = 'https://github.com/Atrion/basic_bible';
 const String originalProjectUrl = 'https://github.com/PopGTN/basic_bible';
 const String publisherUrl = 'https://fromgravelhill.ca/';
 
-/// The Hymns tab (from the original project) is built in but hidden: its
-/// bundled hymn books are copyrighted works the original author has publisher
-/// permission for, which this app does not. Set to true only once From Gravel
-/// Hill Enterprises has its own hymn content or permission.
-const bool kShowHymnsTab = false;
+/// The Hymns tab sits between Bible and Settings on the bottom bar.
+///
+/// The two bundled hymn books (BHB and NBHB) are copyrighted works that the
+/// original author has publisher permission for, so this build does not bundle
+/// them: the tab works with hymn books the user imports or downloads. Bundling
+/// them needs the publisher's permission for From Gravel Hill Bible.
+const bool kShowHymnsTab = true;
