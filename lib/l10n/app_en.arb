@@ -1106,5 +1106,43 @@
     "placeholders": {
       "email": {}
     }
+  },
+  "prayerBackupExport": "Export prayer list",
+  "prayerBackupImport": "Import prayer list",
+  "prayerBackupHint": "Save your prayer list to a file, or add names from a file. A text file with one name per line also works.",
+  "prayerBackupSubject": "Prayer list",
+  "prayerBackupExported": "Prayer list exported.",
+  "prayerBackupEmpty": "Your prayer list is empty, so there is nothing to export.",
+  "prayerBackupExportFailed": "Export failed: {error}",
+  "@prayerBackupExportFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "prayerBackupInvalid": "This file is not a prayer list. Use a file exported from this app, or a text file with one name per line.",
+  "prayerBackupImportFailed": "Import failed: {error}",
+  "@prayerBackupImportFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "prayerBackupImportApplied": "Imported {applied} of {total} entries.",
+  "@prayerBackupImportApplied": {
+    "placeholders": {
+      "applied": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "prayerBackupImportNothing": "Nothing new: all {total} entries are already on your list.",
+  "@prayerBackupImportNothing": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

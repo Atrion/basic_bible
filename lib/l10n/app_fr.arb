@@ -568,5 +568,16 @@
   "webSyncIntroPrivacy": "Elles sont enregistrées uniquement dans un dossier privé de l'application, dans votre propre Google Drive. L'application ne peut pas voir vos autres fichiers, et il n'existe aucun serveur From Gravel Hill Bible.",
   "webSyncIntroLater": "Vous pouvez l'activer à tout moment dans Paramètres → Synchronisation.",
   "notNowAction": "Plus tard",
-  "syncSignedInAs": "Connecté en tant que {email}. Vos notes seront synchronisées."
+  "syncSignedInAs": "Connecté en tant que {email}. Vos notes seront synchronisées.",
+  "prayerBackupExport": "Exporter la liste de prières",
+  "prayerBackupImport": "Importer la liste de prières",
+  "prayerBackupHint": "Enregistrez votre liste de prières dans un fichier, ou ajoutez des noms depuis un fichier. Un fichier texte avec un nom par ligne fonctionne aussi.",
+  "prayerBackupSubject": "Liste de prières",
+  "prayerBackupExported": "Liste de prières exportée.",
+  "prayerBackupEmpty": "Votre liste de prières est vide : il n'y a rien à exporter.",
+  "prayerBackupExportFailed": "Échec de l'exportation : {error}",
+  "prayerBackupInvalid": "Ce fichier n'est pas une liste de prières. Utilisez un fichier exporté depuis cette application ou un fichier texte avec un nom par ligne.",
+  "prayerBackupImportFailed": "Échec de l'importation : {error}",
+  "prayerBackupImportApplied": "{applied} entrées sur {total} importées.",
+  "prayerBackupImportNothing": "Rien de nouveau : les {total} entrées sont déjà dans votre liste."
 }

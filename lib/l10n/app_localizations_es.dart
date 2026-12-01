@@ -2004,4 +2004,45 @@ class AppLocalizationsEs extends AppLocalizations {
   String syncSignedInAs(Object email) {
     return 'Sesión iniciada como $email. Tus notas se sincronizarán.';
   }
+
+  @override
+  String get prayerBackupExport => 'Exportar lista de oración';
+
+  @override
+  String get prayerBackupImport => 'Importar lista de oración';
+
+  @override
+  String get prayerBackupHint => 'Guarda tu lista de oración en un archivo o añade nombres desde un archivo. También sirve un archivo de texto con un nombre por línea.';
+
+  @override
+  String get prayerBackupSubject => 'Lista de oración';
+
+  @override
+  String get prayerBackupExported => 'Lista de oración exportada.';
+
+  @override
+  String get prayerBackupEmpty => 'Tu lista de oración está vacía, así que no hay nada que exportar.';
+
+  @override
+  String prayerBackupExportFailed(Object error) {
+    return 'Error al exportar: $error';
+  }
+
+  @override
+  String get prayerBackupInvalid => 'Este archivo no es una lista de oración. Usa un archivo exportado desde esta aplicación o un archivo de texto con un nombre por línea.';
+
+  @override
+  String prayerBackupImportFailed(Object error) {
+    return 'Error al importar: $error';
+  }
+
+  @override
+  String prayerBackupImportApplied(int applied, int total) {
+    return 'Se importaron $applied de $total entradas.';
+  }
+
+  @override
+  String prayerBackupImportNothing(int total) {
+    return 'Nada nuevo: las $total entradas ya están en tu lista.';
+  }
 }

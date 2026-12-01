@@ -9,7 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// "Export Notes" / "Import Notes" tiles for the settings screen's Notes
 /// section. Disabled on web, matching the translation database exporter.
 class NotesBackupTiles extends ConsumerStatefulWidget {
-  const NotesBackupTiles({super.key});
+  const NotesBackupTiles({super.key, this.showStorage = true});
+
+  /// The storage line duplicates the Sync & Backup notes card, which hides it.
+  final bool showStorage;
 
   @override
   ConsumerState<NotesBackupTiles> createState() => _NotesBackupTilesState();
@@ -176,6 +179,7 @@ class _NotesBackupTilesState extends ConsumerState<NotesBackupTiles> {
 
     return Column(
       children: [
+        if (widget.showStorage)
         FutureBuilder<AnnotationStorageSummary>(
           future: _storageSummaryFuture,
           builder: (context, snapshot) {

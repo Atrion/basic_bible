@@ -3397,6 +3397,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Signed in as {email}. Your notes will sync.'**
   String syncSignedInAs(Object email);
+
+  /// No description provided for @prayerBackupExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export prayer list'**
+  String get prayerBackupExport;
+
+  /// No description provided for @prayerBackupImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import prayer list'**
+  String get prayerBackupImport;
+
+  /// No description provided for @prayerBackupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your prayer list to a file, or add names from a file. A text file with one name per line also works.'**
+  String get prayerBackupHint;
+
+  /// No description provided for @prayerBackupSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer list'**
+  String get prayerBackupSubject;
+
+  /// No description provided for @prayerBackupExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer list exported.'**
+  String get prayerBackupExported;
+
+  /// No description provided for @prayerBackupEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your prayer list is empty, so there is nothing to export.'**
+  String get prayerBackupEmpty;
+
+  /// No description provided for @prayerBackupExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Export failed: {error}'**
+  String prayerBackupExportFailed(Object error);
+
+  /// No description provided for @prayerBackupInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a prayer list. Use a file exported from this app, or a text file with one name per line.'**
+  String get prayerBackupInvalid;
+
+  /// No description provided for @prayerBackupImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed: {error}'**
+  String prayerBackupImportFailed(Object error);
+
+  /// No description provided for @prayerBackupImportApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {applied} of {total} entries.'**
+  String prayerBackupImportApplied(int applied, int total);
+
+  /// No description provided for @prayerBackupImportNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing new: all {total} entries are already on your list.'**
+  String prayerBackupImportNothing(int total);
 }
 
 class _AppLocalizationsDelegate

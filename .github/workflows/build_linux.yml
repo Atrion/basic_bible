@@ -1,6 +1,6 @@
-name: Build Linux (manual)
+name: Build Linux Release (Manual)
 
-# Manual only: Actions tab > "Build Linux (manual)" > Run workflow.
+# Manual only: Actions tab > "Build Linux Release (Manual)" > Run workflow.
 # Nothing here runs on push. The result is a downloadable build artifact
 # (Actions run page > Artifacts). It is also added to the newest GitHub Release
 # (next to the Android APK) unless you untick "Attach to the latest release".

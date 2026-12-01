@@ -1897,4 +1897,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String syncSignedInAs(Object email) {
     return '已登录为 $email。您的笔记将会同步。';
   }
+
+  @override
+  String get prayerBackupExport => '导出祷告清单';
+
+  @override
+  String get prayerBackupImport => '导入祷告清单';
+
+  @override
+  String get prayerBackupHint => '将祷告清单保存为文件，或从文件中添加名字。每行一个名字的文本文件也可以。';
+
+  @override
+  String get prayerBackupSubject => '祷告清单';
+
+  @override
+  String get prayerBackupExported => '祷告清单已导出。';
+
+  @override
+  String get prayerBackupEmpty => '祷告清单为空，没有可导出的内容。';
+
+  @override
+  String prayerBackupExportFailed(Object error) {
+    return '导出失败：$error';
+  }
+
+  @override
+  String get prayerBackupInvalid => '此文件不是祷告清单。请使用从本应用导出的文件，或每行一个名字的文本文件。';
+
+  @override
+  String prayerBackupImportFailed(Object error) {
+    return '导入失败：$error';
+  }
+
+  @override
+  String prayerBackupImportApplied(int applied, int total) {
+    return '已导入 $applied / $total 条。';
+  }
+
+  @override
+  String prayerBackupImportNothing(int total) {
+    return '没有新内容：所有 $total 条都已在你的清单中。';
+  }
 }

@@ -1,4 +1,7 @@
+import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/features/prayer/application/prayer_list_view_model.dart';
+import 'package:basic_bible/src/features/prayer/presentation/prayer_backup_actions.dart';
+import 'package:basic_bible/src/platform/runtime_support.dart';
 import 'package:basic_bible/src/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,7 +68,35 @@ class _PrayerListScreenState extends ConsumerState<PrayerListScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(),
-        title: const Text('Prayer List'),
+        title: Text(AppLocalizations.of(context)!.menuPrayerList),
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) => value == 'export'
+                ? PrayerBackupActions.export(context, ref)
+                : PrayerBackupActions.import(context, ref),
+            itemBuilder: (context) {
+              final t = AppLocalizations.of(context)!;
+              return [
+                if (!isWebRuntime)
+                  PopupMenuItem(
+                    value: 'export',
+                    child: ListTile(
+                      leading: const Icon(Icons.upload_file_outlined),
+                      title: Text(t.prayerBackupExport),
+                    ),
+                  ),
+                PopupMenuItem(
+                  value: 'import',
+                  child: ListTile(
+                    leading: const Icon(Icons.download_outlined),
+                    title: Text(t.prayerBackupImport),
+                  ),
+                ),
+              ];
+            },
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,

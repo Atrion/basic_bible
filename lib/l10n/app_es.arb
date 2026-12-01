@@ -568,5 +568,16 @@
   "webSyncIntroPrivacy": "Se guardan solo en una carpeta privada de la aplicación en tu propio Google Drive. La aplicación no puede ver tus otros archivos y no existe ningún servidor de From Gravel Hill Bible.",
   "webSyncIntroLater": "Puedes activarlo en cualquier momento en Ajustes → Sincronización.",
   "notNowAction": "Ahora no",
-  "syncSignedInAs": "Sesión iniciada como {email}. Tus notas se sincronizarán."
+  "syncSignedInAs": "Sesión iniciada como {email}. Tus notas se sincronizarán.",
+  "prayerBackupExport": "Exportar lista de oración",
+  "prayerBackupImport": "Importar lista de oración",
+  "prayerBackupHint": "Guarda tu lista de oración en un archivo o añade nombres desde un archivo. También sirve un archivo de texto con un nombre por línea.",
+  "prayerBackupSubject": "Lista de oración",
+  "prayerBackupExported": "Lista de oración exportada.",
+  "prayerBackupEmpty": "Tu lista de oración está vacía, así que no hay nada que exportar.",
+  "prayerBackupExportFailed": "Error al exportar: {error}",
+  "prayerBackupInvalid": "Este archivo no es una lista de oración. Usa un archivo exportado desde esta aplicación o un archivo de texto con un nombre por línea.",
+  "prayerBackupImportFailed": "Error al importar: {error}",
+  "prayerBackupImportApplied": "Se importaron {applied} de {total} entradas.",
+  "prayerBackupImportNothing": "Nada nuevo: las {total} entradas ya están en tu lista."
 }
