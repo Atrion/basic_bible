@@ -441,6 +441,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         widget: const SettingsTab(),
         title: t.settings,
         icon: Icons.settings,
+      ),
+      _HomeTabDefinition(
         widget: const MenuTab(),
         title: t.menu, // shown as "Extras"
         icon: Icons.apps,

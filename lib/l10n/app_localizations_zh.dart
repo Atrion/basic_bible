@@ -45,9 +45,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get german => '德语';
 
   @override
-  String get german => 'German';
-
-  @override
   String get menu => 'Extras';
 
   @override
