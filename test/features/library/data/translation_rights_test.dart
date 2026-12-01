@@ -59,7 +59,7 @@ void main() {
       expect(rights.sourceUrl, 'https://ebible.org/Scriptures/');
       expect(
         rights.notesUrl,
-        'https://github.com/PopGTN/bible-data/blob/main/licenses/bibles/kjv.md',
+        'https://github.com/Atrion/bible-data/blob/main/licenses/bibles/kjv.md',
       );
       expect(rights.allowDownload, isTrue);
       expect(rights.allowBundling, isTrue);
@@ -82,7 +82,7 @@ void main() {
       expect(rights.sourceUrl, 'https://example.org/');
       expect(
         rights.notesUrl,
-        'https://github.com/PopGTN/bible-data/blob/main/licenses/bibles/x.md',
+        'https://github.com/Atrion/bible-data/blob/main/licenses/bibles/x.md',
       );
     });
 

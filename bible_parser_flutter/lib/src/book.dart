@@ -13,8 +13,15 @@ class Book {
   /// The title of the book.
   final String title;
 
-  /// The file's short book name (e.g. "Gen"), or null when the source has none.
-  final String? shortTitle;
+  /// The file's short book name (the level-2 TOC label, e.g. "Gen"), or null
+  /// when the source has none.
+  String? get shortTitle {
+    for (final label in tocLabels) {
+      final text = label.text.trim();
+      if (label.level == 2 && text.isNotEmpty) return text;
+    }
+    return null;
+  }
 
   /// Optional navigation labels or alternate titles for this book.
   final List<TocLabel> tocLabels;
@@ -30,7 +37,6 @@ class Book {
     required this.id,
     required this.num,
     required this.title,
-    this.shortTitle,
     this.tocLabels = const [],
     this.introductionBlocks = const [],
   });
