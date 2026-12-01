@@ -17,7 +17,9 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    # Pinned: windows-latest now ships a Visual Studio that Flutter 3.35 does not
+    # recognise (it asks for "Visual Studio 16 2019"). windows-2022 has VS 2022.
+    runs-on: windows-2022
 
     steps:
       - name: Checkout
