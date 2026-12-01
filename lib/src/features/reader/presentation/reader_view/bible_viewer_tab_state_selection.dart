@@ -57,7 +57,11 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
       if (!mounted) return;
       if (translation == null) {
         messenger.showSnackBar(
-          const SnackBar(content: Text('Translation not available.')),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.translationNotAvailable,
+            ),
+          ),
         );
         return;
       }
@@ -156,9 +160,9 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          references.length == 1
-              ? 'Highlight saved.'
-              : 'Highlights saved for ${references.length} verses.',
+          AppLocalizations.of(
+            context,
+          )!.highlightSavedMessage(references.length),
         ),
       ),
     );
@@ -174,9 +178,9 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
     if (highlightAnnotations.isEmpty) {
       ref.read(highlightPaletteExpandedProvider.notifier).state = false;
       messenger.showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Only standalone highlights can be removed here. Edit a note to change its highlight.',
+            AppLocalizations.of(context)!.onlyStandaloneHighlightsRemovable,
           ),
         ),
       );
@@ -198,9 +202,9 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          highlightAnnotations.length == 1
-              ? 'Highlight removed.'
-              : 'Highlights removed.',
+          AppLocalizations.of(
+            context,
+          )!.highlightRemovedMessage(highlightAnnotations.length),
         ),
       ),
     );
@@ -219,8 +223,9 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              'Notes can be linked to up to $_maxVersesPerNoteSelection verses at once. '
-              'Please select a smaller range.',
+              AppLocalizations.of(
+                context,
+              )!.noteVerseLimit(_maxVersesPerNoteSelection),
             ),
           ),
         );
@@ -231,12 +236,20 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
       if (!mounted) return;
       if (translation == null) {
         messenger.showSnackBar(
-          const SnackBar(content: Text('Translation not available.')),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.translationNotAvailable,
+            ),
+          ),
         );
         return;
       }
+      // Selection is kept in tap order; store the note in reading order so
+      // the earliest verse is the primary one and the rest read as ranges.
+      final orderedReferences = [...selectedReferences]
+        ..sort(compareReferencesInReadingOrder);
       final selectedLinks = [
-        for (final reference in selectedReferences)
+        for (final reference in orderedReferences)
           buildAnnotationVerseLink(
             reference: reference,
             translation: translation,
@@ -248,9 +261,12 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
       // explicitly edit an existing annotation to combine them.
       final saved = await navigator.push<bool>(
         MaterialPageRoute(
-          builder: (context) => NoteEditorScreen(
-            primaryVerse: selectedLinks.first,
-            initialLinkedVerses: selectedLinks.skip(1).toList(),
+          builder: inReaderScope(
+            context,
+            (context) => NoteEditorScreen(
+              primaryVerse: selectedLinks.first,
+              initialLinkedVerses: selectedLinks.skip(1).toList(),
+            ),
           ),
         ),
       );

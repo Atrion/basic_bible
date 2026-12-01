@@ -18,7 +18,6 @@ type: project
 - **library** — translation management: 3 built-in (KJV, WEB, ASV), downloadable, user-importable
 - **home** — bottom-tab navigation shell
 - **settings** — font size, layout, reading preferences
-- **auth** — stub/in-progress login screen
 - **menu** — additional nav tab
 
 ## Data layer
@@ -45,6 +44,7 @@ type: project
 
 ## Localization
 - `lib/l10n/` — English, German, Spanish, French, Chinese (`.arb` + generated `.dart`)
+- `app_en.arb` is the template; all five ARBs should have every key. Language choice lives in `languageProvider` (device language on first launch). Enum labels are localized in `lib/src/utils/localized_labels.dart`.
 
 ## Git branches
 - Active dev: `development-work`

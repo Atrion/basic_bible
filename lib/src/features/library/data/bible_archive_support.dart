@@ -1,3 +1,4 @@
+import 'package:basic_bible/src/utils/app_strings.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -50,9 +51,7 @@ void ensureArchiveEntryWithinLimits({
 }) {
   if (declaredSize > kMaxArchiveEntryBytes ||
       totalSoFar + declaredSize > kMaxArchiveTotalBytes) {
-    throw const InvalidBibleArchiveException(
-      'This ZIP file declares more uncompressed data than the app allows and was rejected.',
-    );
+    throw InvalidBibleArchiveException(AppStrings.current.archiveTooLarge);
   }
 }
 
@@ -71,9 +70,7 @@ BibleArchiveText decodeBibleArchiveText(
     } on BibleArchiveException {
       rethrow;
     } catch (_) {
-      throw const InvalidBibleArchiveException(
-        'This ZIP file could not be opened. The archive appears to be invalid or corrupted.',
-      );
+      throw InvalidBibleArchiveException(AppStrings.current.archiveInvalid);
     }
   }
 
@@ -81,9 +78,7 @@ BibleArchiveText decodeBibleArchiveText(
   try {
     content = utf8.decode(bytes);
   } on FormatException {
-    throw const InvalidBibleArchiveException(
-      'This file could not be decoded as Bible text.',
-    );
+    throw InvalidBibleArchiveException(AppStrings.current.archiveNotText);
   }
   return BibleArchiveText(
     content: content,
@@ -111,11 +106,10 @@ BibleArchiveText _decodeBibleZip(
 }) {
   final archive = ZipDecoder().decodeBytes(Uint8List.fromList(bytes));
   if (archive.files.isEmpty) {
-    throw const InvalidBibleArchiveException(
-      'This ZIP file could not be opened. The archive appears to be invalid or corrupted.',
-    );
+    throw InvalidBibleArchiveException(AppStrings.current.archiveInvalid);
   }
   final xmlCandidates = <BibleArchiveText>[];
+  final hintOnlyCandidates = <BibleArchiveText>[];
   var sawUsfm = false;
   var totalDecodedBytes = 0;
 
@@ -145,12 +139,15 @@ BibleArchiveText _decodeBibleZip(
 
     try {
       final content = utf8.decode(rawEntryBytes);
-      final format = _detectBibleFormatFromContent(
-        content,
-        hintedFormat: hintedFormat,
-      );
+      // Sniff without the hint first: archives often ship sidecar XML
+      // (BookNames.xml, *metadata.xml, VernacularParms.xml) that the hint
+      // alone would misclassify as Bible text.
+      final sniffed = _detectBibleFormatFromContent(content);
+      final format = _isXmlBibleFormat(sniffed)
+          ? sniffed
+          : _detectBibleFormatFromContent(content, hintedFormat: hintedFormat);
       if (_isXmlBibleFormat(format)) {
-        xmlCandidates.add(
+        (_isXmlBibleFormat(sniffed) ? xmlCandidates : hintOnlyCandidates).add(
           BibleArchiveText(
             content: content,
             format: format,
@@ -164,11 +161,12 @@ BibleArchiveText _decodeBibleZip(
     }
   }
 
+  if (xmlCandidates.isEmpty) xmlCandidates.addAll(hintOnlyCandidates);
   if (xmlCandidates.isNotEmpty) {
     xmlCandidates.sort((a, b) {
-      final formatRank = _formatPreferenceRank(a.format).compareTo(
-        _formatPreferenceRank(b.format),
-      );
+      final formatRank = _formatPreferenceRank(
+        a.format,
+      ).compareTo(_formatPreferenceRank(b.format));
       if (formatRank != 0) return formatRank;
       return a.sourceName.length.compareTo(b.sourceName.length);
     });
@@ -176,14 +174,12 @@ BibleArchiveText _decodeBibleZip(
   }
 
   if (sawUsfm) {
-    throw const UnsupportedBibleArchiveException(
-      'This ZIP contains USFM files, but USFM import is not connected yet. Please use a USFX ZIP or XML translation instead.',
+    throw UnsupportedBibleArchiveException(
+      AppStrings.current.archiveUsfmUnsupported,
     );
   }
 
-  throw const UnsupportedBibleArchiveException(
-    'This ZIP file did not contain a supported Bible XML file.',
-  );
+  throw UnsupportedBibleArchiveException(AppStrings.current.archiveNoXml);
 }
 
 BibleFormat detectBibleFormatFromSourceName(String sourceName) {

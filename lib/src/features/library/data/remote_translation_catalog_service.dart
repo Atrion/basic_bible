@@ -43,6 +43,21 @@ class RemoteTranslationCatalogService {
         'https://raw.githubusercontent.com/Atrion/bible-data/main/catalog/production/bibles.json',
   );
 
+  /// Extra catalogs whose translations are added to the main one (ids the main
+  /// catalog already has are skipped). The eBible list carries well over a
+  /// thousand translations in hundreds of languages. Turn it off with the
+  /// "More translations" switch in Advanced settings.
+  static const List<String> extraCatalogUrls = [
+    'https://raw.githubusercontent.com/Atrion/bible-data/main/catalog/testing/ebible_list.json',
+  ];
+
+  /// SharedPreferences key of the "More translations" switch (default on).
+  static const String includeExtraCatalogsPrefKey =
+      'catalog_include_extra_translations';
+
+  bool get _includeExtras =>
+      _prefs?.getBool(includeExtraCatalogsPrefKey) ?? true;
+
   /// Ordered list of (url, parser) pairs tried in sequence on primary failure.
   /// Each entry uses the parser appropriate for that endpoint's schema so a
   /// format mismatch on one fallback does not silently discard data from another.
@@ -152,7 +167,7 @@ class RemoteTranslationCatalogService {
 
         final translations = _translationsFromRawList(endpoint.parser(decoded));
         _persistCatalog(url: endpoint.url, body: body);
-        return translations;
+        return _withExtraCatalogs(translations);
       } catch (e) {
         errors.add('${endpoint.url}: $e');
       }
@@ -169,6 +184,34 @@ class RemoteTranslationCatalogService {
       'Failed to fetch translation catalog after ${errors.length} attempt(s):\n'
       '${errors.join('\n')}',
     );
+  }
+
+  /// Adds the translations of [extraCatalogUrls] that [main] does not have.
+  /// A failure here never fails the main catalog.
+  Future<List<BibleTranslation>> _withExtraCatalogs(
+    List<BibleTranslation> main,
+  ) async {
+    if (!_includeExtras) return main;
+    final known = {for (final t in main) t.id};
+    final merged = [...main];
+    for (final url in extraCatalogUrls) {
+      try {
+        final response = await _client
+            .get(Uri.parse(url))
+            .timeout(const Duration(seconds: 30));
+        if (response.statusCode != 200) continue;
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        if (decoded is! Map<String, dynamic>) continue;
+        for (final t in _translationsFromRawList(
+          _parseTranslationsEnvelope(decoded),
+        )) {
+          if (known.add(t.id)) merged.add(t);
+        }
+      } catch (_) {
+        // Offline or the list moved: the main catalog is still usable.
+      }
+    }
+    return merged;
   }
 
   List<BibleTranslation> _translationsFromRawList(
@@ -208,10 +251,11 @@ class RemoteTranslationCatalogService {
     try {
       final decoded = jsonDecode(body);
       if (decoded is! Map<String, dynamic>) return null;
-      final parser = _catalogEndpoints
-          .where((endpoint) => endpoint.url == url)
-          .map((endpoint) => endpoint.parser)
-          .firstOrNull ??
+      final parser =
+          _catalogEndpoints
+              .where((endpoint) => endpoint.url == url)
+              .map((endpoint) => endpoint.parser)
+              .firstOrNull ??
           _parseTranslationsEnvelope;
       return _translationsFromRawList(parser(decoded));
     } catch (_) {
@@ -251,24 +295,8 @@ class RemoteTranslationCatalogService {
       bundledByDefault: json['bundledByDefault'] == true,
       displayOrder: (json['displayOrder'] as num?)?.toInt() ?? 0,
       artifacts: artifacts,
-      rights: _rightsFromJson(json),
+      rights: rightsFromCatalogJson(json),
     );
-  }
-
-  /// Copyright / license fields (#18); null when the entry has none.
-  BibleTranslationRights? _rightsFromJson(Map<String, dynamic> json) {
-    String? field(String key) {
-      final value = (json[key] as String?)?.trim();
-      return value == null || value.isEmpty ? null : value;
-    }
-
-    final rights = BibleTranslationRights(
-      license: field('license'),
-      licenseUrl: field('licenseUrl'),
-      copyrightNotice: field('copyrightNotice'),
-      sourceUrl: field('officialSourceUrl'),
-    );
-    return rights.isEmpty ? null : rights;
   }
 
   BibleTranslationArtifact? _artifactFromJson(Map<String, dynamic> json) {
@@ -306,6 +334,49 @@ class RemoteTranslationCatalogService {
     final normalized = raw.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
     return normalized.replaceAll(RegExp(r'^_+|_+$'), '');
   }
+}
+
+/// Where catalog `licenseNotesPath` values (repo-relative) are browsable.
+const kLicenseNotesBaseUrl = 'https://github.com/Atrion/bible-data/blob/main/';
+
+/// Reads a catalog entry's rights fields. Null when it has none at all.
+///
+/// Lenient on types: these fields are optional metadata, and one malformed
+/// value must not throw and take the whole catalog down with it.
+BibleTranslationRights? rightsFromCatalogJson(Map<String, dynamic> json) {
+  String text(String key) {
+    final value = json[key];
+    return value is String ? value.trim() : '';
+  }
+
+  String? url(String key) {
+    final value = text(key);
+    return value.isEmpty ? null : value;
+  }
+
+  // Repo-relative; a leading '/' would resolve against the GitHub host root.
+  final notesPath = text('licenseNotesPath').replaceFirst(RegExp('^/+'), '');
+  final rights = BibleTranslationRights(
+    status: text('rightsStatus'),
+    license: text('license'),
+    licenseUrl: url('licenseUrl'),
+    copyrightNotice: text('copyrightNotice'),
+    sourceUrl: url('officialSourceUrl'),
+    notesUrl: notesPath.isEmpty
+        ? null
+        : Uri.parse(kLicenseNotesBaseUrl).resolve(notesPath).toString(),
+    allowDownload: json['allowDownload'] != false,
+    allowBundling: json['allowBundling'] == true,
+  );
+  final hasAny =
+      rights.status.isNotEmpty ||
+      rights.license.isNotEmpty ||
+      rights.copyrightNotice.isNotEmpty ||
+      rights.licenseUrl != null ||
+      rights.sourceUrl != null ||
+      rights.notesUrl != null ||
+      !rights.allowDownload;
+  return hasAny ? rights : null;
 }
 
 BibleTranslationArtifact? firstPreferredRemoteArtifact(

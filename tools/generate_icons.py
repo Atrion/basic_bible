@@ -24,10 +24,20 @@ COLORS = {
     "book": (255, 255, 255),
     "flame": (244, 183, 64),        # warm lantern gold #F4B740
 }
+# "flame": open Bible under the lantern flame. "book": no flame, a larger open
+# Bible (the style of the Hymns app icon). The installed one is "navy-book".
 VARIANTS = {
-    "navy": COLORS,
-    "burgundy": {**COLORS, "background": (110, 22, 40)},  # Rosebank maroon family
+    "navy": {**COLORS, "style": "flame"},
+    "burgundy": {**COLORS, "background": (110, 22, 40), "style": "flame"},  # Rosebank maroon family
+    "navy-book": {**COLORS, "style": "book"},
+    "burgundy-book": {**COLORS, "background": (110, 22, 40), "style": "book"},
 }
+DEFAULT_VARIANT = "navy-book"
+
+
+def sc(colors, flame_value, book_value):
+    """Glyph scale for the current style (the book fills more of the icon)."""
+    return book_value if colors.get("style") == "book" else flame_value
 
 SS = 4  # supersampling factor for smooth edges
 
@@ -81,6 +91,43 @@ def glyph_shapes():
     return left_page, right_page, cover, flame, inner
 
 
+def book_shapes():
+    """Large open Bible, no flame (1024 design space).
+
+    Returns (outer, hollow_left, hollow_right): the white silhouette and the two
+    page areas cut out of it, which leaves the page edges, the spine and the
+    cover as white lines.
+    """
+    left_top = bezier((196, 258), (270, 245), (360, 262), (430, 305))
+    outer = [(146, 305), (196, 305)] + left_top + mirror(left_top)[::-1] + [(828, 305), (878, 305),
+             (878, 700), (834, 716)]
+    bottom_r = bezier((834, 716), (694, 716), (594, 745), (512, 792))
+    outer += bottom_r + mirror(bottom_r)[::-1] + [(190, 716), (146, 700)]
+    top_in = bezier((218, 288), (330, 270), (450, 330), (498, 405))
+    bot_in = bezier((498, 700), (430, 650), (330, 618), (218, 620))
+    hollow_l = top_in + bot_in
+    return outer, hollow_l, mirror(hollow_l)
+
+
+def draw_book_icon(size, colors, shape, glyph_scale, mono):
+    big = size * SS
+    scale = big / 1024.0
+    outer, hl, hr = book_shapes()
+
+    def tx(pts):
+        return [((512 + (x - 512) * glyph_scale) * scale,
+                 (525 + (y - 525) * glyph_scale) * scale) for x, y in pts]
+
+    layer = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    ImageDraw.Draw(layer).polygon(tx(outer), fill=colors["book"] + (255,))
+    cut = Image.new("L", (big, big), 0)
+    cd = ImageDraw.Draw(cut)
+    cd.polygon(tx(hl), fill=255)
+    cd.polygon(tx(hr), fill=255)
+    layer.putalpha(ImageChops.subtract(layer.getchannel("A"), cut))
+    return layer
+
+
 def draw_icon(size, colors, shape="square", glyph_scale=1.0, transparent_bg=False,
               mono=False):
     """Draws the icon at `size` px.
@@ -92,6 +139,10 @@ def draw_icon(size, colors, shape="square", glyph_scale=1.0, transparent_bg=Fals
     """
     big = size * SS
     scale = big / 1024.0
+    bg_c = colors["background"] + (255,)
+    if colors.get("style") == "book":
+        layer = draw_book_icon(size, colors, shape, glyph_scale, mono)
+        return finish(layer, big, bg_c, shape, size)
 
     def tx(pts):
         out = []
@@ -132,6 +183,10 @@ def draw_icon(size, colors, shape="square", glyph_scale=1.0, transparent_bg=Fals
         a = layer.getchannel("A")
         layer.putalpha(ImageChops.subtract(a, cut))
 
+    return finish(layer, big, bg_c, shape, size)
+
+
+def finish(layer, big, bg_c, shape, size):
     if shape == "none":
         canvas = layer
     else:
@@ -142,10 +197,7 @@ def draw_icon(size, colors, shape="square", glyph_scale=1.0, transparent_bg=Fals
             r = int(big * 0.2237)  # iOS-style continuous-corner approximation
             ImageDraw.Draw(mask).rounded_rectangle([0, 0, big - 1, big - 1], radius=r, fill=255)
             canvas.putalpha(mask)
-    out = canvas.resize((size, size), Image.LANCZOS)
-    if transparent_bg and shape == "square":
-        pass
-    return out
+    return canvas.resize((size, size), Image.LANCZOS)
 
 
 def opaque(img):
@@ -212,13 +264,13 @@ def generate_all(variant="navy"):
 
     # --- Android: legacy launcher icons -------------------------------------
     for density, px in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
-        icon = draw_icon(px, colors, "rounded", 0.92)
+        icon = draw_icon(px, colors, "rounded", sc(colors, 0.92, 0.98))
         for name in ("launcher_icon.png", "ic_launcher.png"):
             save_png(icon, f"{res}/mipmap-{density}/{name}")
     # --- Android: adaptive icon (API 26+) and themed/monochrome icon (API 33+)
     for density, px in {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}.items():
-        save_png(draw_icon(px, colors, "none", 0.80), f"{res}/mipmap-{density}/launcher_foreground.png")
-        save_png(draw_icon(px, colors, "none", 0.80, mono=True), f"{res}/mipmap-{density}/launcher_monochrome.png")
+        save_png(draw_icon(px, colors, "none", sc(colors, 0.80, 0.70)), f"{res}/mipmap-{density}/launcher_foreground.png")
+        save_png(draw_icon(px, colors, "none", sc(colors, 0.80, 0.70), mono=True), f"{res}/mipmap-{density}/launcher_monochrome.png")
     bg_hex = "#%02X%02X%02X" % colors["background"]
     write(f"{res}/mipmap-anydpi-v26/launcher_icon.xml", """<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -255,18 +307,18 @@ def generate_all(variant="navy"):
         px = round(float(entry["size"].split("x")[0]) * int(entry["scale"][:-1]))
         inner = max(1, round(px * 0.82))
         canvas = Image.new("RGBA", (px, px), (0, 0, 0, 0))
-        canvas.alpha_composite(draw_icon(inner, colors, "rounded", 0.92), ((px - inner) // 2, (px - inner) // 2))
+        canvas.alpha_composite(draw_icon(inner, colors, "rounded", sc(colors, 0.92, 0.98)), ((px - inner) // 2, (px - inner) // 2))
         save_png(canvas, f"{mac_dir}/{entry['filename']}")
 
     # --- Web / PWA -----------------------------------------------------------
-    save_png(draw_icon(32, colors, "rounded", 0.95), "web/favicon.png")
+    save_png(draw_icon(32, colors, "rounded", sc(colors, 0.95, 1.0)), "web/favicon.png")
     for px in (192, 512):
         save_png(draw_icon(px, colors, "square"), f"web/icons/Icon-{px}.png", opaque_rgb=True)
-        save_png(draw_icon(px, colors, "square", 0.80), f"web/icons/Icon-maskable-{px}.png", opaque_rgb=True)
+        save_png(draw_icon(px, colors, "square", sc(colors, 0.80, 0.72)), f"web/icons/Icon-maskable-{px}.png", opaque_rgb=True)
 
     # --- Windows -------------------------------------------------------------
     ico_sizes = [16, 24, 32, 48, 64, 128, 256]
-    master = draw_icon(256, colors, "rounded", 0.92)
+    master = draw_icon(256, colors, "rounded", sc(colors, 0.92, 0.98))
     ico_path = os.path.join(ROOT, "windows/runner/resources/app_icon.ico")
     master.save(ico_path, format="ICO", sizes=[(s, s) for s in ico_sizes])
     print("  wrote windows/runner/resources/app_icon.ico", ico_sizes)
@@ -289,7 +341,7 @@ if __name__ == "__main__":
         make_preview(os.path.join(ROOT, "tools", "icon_preview.png"))
         print("wrote tools/icon_preview.png")
     else:
-        variant = "navy"
+        variant = DEFAULT_VARIANT
         for arg in sys.argv[1:]:
             if arg.startswith("--variant="):
                 variant = arg.split("=", 1)[1]

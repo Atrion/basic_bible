@@ -3,23 +3,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/features/annotations/application/view_models/annotation_preferences_view_models.dart';
-import 'package:basic_bible/src/features/library/data/app_bible_repository.dart';
+import 'package:basic_bible/src/features/settings/application/view_models/reader_font_view_models.dart';
+import 'package:basic_bible/src/features/settings/presentation/reader_font_screen.dart';
 import 'package:basic_bible/src/features/home/application/view_models/home_navigation_view_model.dart';
 import 'package:basic_bible/src/features/settings/presentation/settings_screen.dart';
 import 'package:basic_bible/src/features/sync/application/view_models/sync_view_models.dart';
 import 'package:basic_bible/src/features/sync/data/extras_merge.dart';
 import 'package:basic_bible/src/utils/reference_utils.dart';
+import 'package:basic_bible/src/app_info.dart';
+import 'package:basic_bible/src/features/hymns/presentation/hymns_tab.dart';
 import 'package:basic_bible/src/features/menu/presentation/menu_tab.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/split_view_view_models.dart';
 import 'package:basic_bible/src/features/reader/presentation/split_view/split_reader_layout.dart';
 import 'package:basic_bible/src/features/reader/presentation/search/bible_search_screen.dart';
+import 'package:basic_bible/src/features/reader/presentation/translation_chip.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/bible_library_view_models.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/reader_preferences_view_models.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/reader_session_view_models.dart';
 import 'package:basic_bible/src/features/reader/presentation/reader_view/bible_viewer_tab.dart';
 import 'package:basic_bible/src/features/settings/application/view_models/theme_view_model.dart';
+import 'package:basic_bible/src/features/sync/presentation/web_sync_intro.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:basic_bible/src/services/font_size_service.dart';
+import 'package:basic_bible/src/services/line_spacing_service.dart';
+import 'package:basic_bible/src/widgets/collapsing_bottom_bar_inset.dart';
 import 'package:basic_bible/src/widgets/horizontal_mouse_scroll_list.dart';
 import 'package:basic_bible/src/widgets/theme_preview_card.dart';
 
@@ -28,11 +35,18 @@ class _HomeTabDefinition {
     required this.widget,
     required this.title,
     required this.icon,
+    this.titleWidget,
+    this.actions,
   });
 
   final Widget widget;
   final String title;
   final IconData icon;
+
+  /// Replaces the plain [title] text in the app bar (e.g. the Hymns tab's
+  /// book switcher).
+  final Widget? titleWidget;
+  final List<Widget>? actions;
 }
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -71,6 +85,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       // Warm the current translation metadata from the shell provider so
       // navigation and chapter pickers are ready without hydrating all verses.
       ref.read(bibleBooksShellProvider.notifier).preloadCurrentTranslation();
+      maybeOfferWebSync(context, ref);
     });
   }
 
@@ -94,9 +109,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   void hideBottomNav() {}
 
-  void showAppBar() => _appBarController.forward();
+  void showAppBar() => _show(_appBarController);
 
-  void hideAppBar() => _appBarController.reverse();
+  void hideAppBar() => _hide(_appBarController);
+
+  static void _show(AnimationController bar) {
+    if (!bar.isForwardOrCompleted) bar.forward();
+  }
+
+  static void _hide(AnimationController bar) {
+    if (bar.isForwardOrCompleted) bar.reverse();
+  }
 
   Future<void> _anchorVisibleContinuousReferenceIfNeeded(WidgetRef ref) async {
     if (!ref.read(continuousScrollingProvider)) return;
@@ -128,63 +151,89 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       // this very sheet left its background on the old theme (#83). Letting
       // the sheet resolve its colour from the live theme keeps it in sync and
       // matches every other bottom sheet in the app.
+      // A light scrim keeps the Bible text readable behind the sheet so size
+      // and spacing changes can be judged live.
+      barrierColor: Colors.black12,
       builder: (sheetContext) {
-        return Consumer(
-          builder: (context, ref, child) {
-            final themeMode = ref.watch(themeProvider);
-            final layoutMode = ref.watch(readerLayoutModeProvider);
+        // Opens at half height with the text controls on top, leaving the
+        // reader visible; drag up for the remaining settings.
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.5,
+          minChildSize: 0.25,
+          maxChildSize: 0.92,
+          snap: true,
+          snapSizes: const [0.5, 0.92],
+          shouldCloseOnMinExtent: true,
+          builder: (context, scrollController) => Consumer(
+            builder: (context, ref, child) {
+              final themeMode = ref.watch(themeProvider);
+              final layoutMode = ref.watch(readerLayoutModeProvider);
 
-            return _BibleViewerSettingsSheet(
-              themeMode: themeMode,
-              layoutMode: layoutMode,
-              continuousScrolling: ref.watch(continuousScrollingProvider),
-              showNotesAcrossTranslations: ref.watch(
-                showNotesAcrossTranslationsProvider,
-              ),
-              onDecreaseFont: () {
-                final nextSize = (FontSizeService.instance.size - 2).clamp(
-                  12.0,
-                  28.0,
-                );
-                FontSizeService.instance.setSize(nextSize);
-              },
-              onIncreaseFont: () {
-                final nextSize = (FontSizeService.instance.size + 2).clamp(
-                  12.0,
-                  28.0,
-                );
-                FontSizeService.instance.setSize(nextSize);
-              },
-              onThemeSelected: (mode) {
-                ref.read(themeProvider.notifier).setTheme(mode);
-              },
-              onLayoutSelected: (mode) async {
-                await _anchorVisibleContinuousReferenceIfNeeded(ref);
-                ref.read(readerLayoutModeProvider.notifier).setLayoutMode(mode);
-              },
-              onContinuousScrollingChanged: (value) {
-                if (!value) {
-                  _anchorVisibleContinuousReferenceIfNeeded(ref);
-                }
-                ref
-                    .read(continuousScrollingProvider.notifier)
-                    .setEnabled(value);
-              },
-              onShowNotesAcrossTranslationsChanged: (value) {
-                ref
-                    .read(showNotesAcrossTranslationsProvider.notifier)
-                    .setEnabled(value);
-              },
-              onOpenAllSettings: () {
-                Navigator.of(sheetContext).pop();
-                setState(() => _currentIndex = settingsTabIndex);
-                ref.read(homeTabIndexProvider.notifier).state =
-                    settingsTabIndex;
-              },
-            );
-          },
+              return _BibleViewerSettingsSheet(
+                scrollController: scrollController,
+                themeMode: themeMode,
+                layoutMode: layoutMode,
+                continuousScrolling: ref.watch(continuousScrollingProvider),
+                showNotesAcrossTranslations: ref.watch(
+                  showNotesAcrossTranslationsProvider,
+                ),
+                onDecreaseFont: () => _stepFontSize(-2),
+                onIncreaseFont: () => _stepFontSize(2),
+                onLineSpacingSelected: LineSpacingService.instance.setSpacing,
+                onThemeSelected: (mode) {
+                  ref.read(themeProvider.notifier).setTheme(mode);
+                },
+                onLayoutSelected: (mode) async {
+                  await _anchorVisibleContinuousReferenceIfNeeded(ref);
+                  ref
+                      .read(readerLayoutModeProvider.notifier)
+                      .setLayoutMode(mode);
+                },
+                onContinuousScrollingChanged: (value) {
+                  if (!value) {
+                    _anchorVisibleContinuousReferenceIfNeeded(ref);
+                  }
+                  ref
+                      .read(continuousScrollingProvider.notifier)
+                      .setEnabled(value);
+                },
+                onShowNotesAcrossTranslationsChanged: (value) {
+                  ref
+                      .read(showNotesAcrossTranslationsProvider.notifier)
+                      .setEnabled(value);
+                },
+                fontName: readerFontDisplayName(
+                  ref.watch(
+                    readerFontProvider.select((state) => state.selected),
+                  ),
+                  AppLocalizations.of(context)!,
+                ),
+                onOpenFontSettings: () {
+                  Navigator.of(sheetContext).pop();
+                  context.push('/home/font');
+                },
+                onOpenAllSettings: () {
+                  Navigator.of(sheetContext).pop();
+                  setState(() => _currentIndex = settingsTabIndex);
+                  ref.read(homeTabIndexProvider.notifier).state =
+                      settingsTabIndex;
+                },
+              );
+            },
+          ),
         );
       },
+    );
+  }
+
+  void _stepFontSize(double delta) {
+    final service = FontSizeService.instance;
+    service.setSize(
+      (service.size + delta).clamp(
+        FontSizeService.minSize,
+        FontSizeService.maxSize,
+      ),
     );
   }
 
@@ -257,7 +306,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
 
     // Responsive checks
-    final width = MediaQuery.of(context).size.width;
+    final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= 1100; // large screen breakpoint
     final isSmall = !isWide;
 
@@ -278,7 +327,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
     final tabs = _buildTabs(t, isSmall);
     final currentTab = tabs[_currentIndex];
-    final isBibleTab = _currentIndex == 0; // Bible is the first (main) tab
+    final isBibleTab = _currentIndex == bibleTabIndex;
 
     return PopScope(
       // Back on any other tab (e.g. Menu) returns to the Bible tab first.
@@ -318,7 +367,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 Expanded(child: currentTab.widget),
               ],
             )
-          : currentTab.widget,
+          : CollapsingBottomBarInset(
+              // The bottom bar is always visible, so the inset never collapses.
+              barVisibility: const AlwaysStoppedAnimation<double>(1.0),
+              child: currentTab.widget,
+            ),
 
       // Bottom navigation only for small screens
       bottomNavigationBar: isWide
@@ -335,6 +388,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 hoverColor: Colors.transparent,
               ),
               child: BottomNavigationBar(
+                // Must stay fixed: with 4+ items Flutter defaults to the
+                // "shifting" style, which draws the bar transparent.
+                type: BottomNavigationBarType.fixed,
                 currentIndex: _currentIndex,
                 onTap: (i) => setState(() {
                   _currentIndex = i;
@@ -355,27 +411,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   List<_HomeTabDefinition> _buildTabs(AppLocalizations t, bool isSmall) {
+    // Both split-view panes are the same reader (#84).
+    BibleViewerTab reader({Key? key}) => BibleViewerTab(
+      key: key,
+      showBottomNav: showBottomNav,
+      hideBottomNav: hideBottomNav,
+      showAppBar: showAppBar,
+      hideAppBar: hideAppBar,
+      isSmallDevice: isSmall,
+    );
     return [
       _HomeTabDefinition(
         widget: SplitReaderLayout(
-          primary: BibleViewerTab(
-            key: _bibleViewerKey,
-            showBottomNav: showBottomNav,
-            hideBottomNav: hideBottomNav,
-            showAppBar: showAppBar,
-            hideAppBar: hideAppBar,
-            isSmallDevice: isSmall,
-          ),
+          primary: reader(key: _bibleViewerKey),
+          secondary: reader(),
         ),
         title: t.bible,
         icon: Icons.menu_book,
       ),
+      if (kShowHymnsTab)
+        _HomeTabDefinition(
+          widget: const HymnsTab(),
+          title: t.hymnsTab,
+          icon: Icons.library_music,
+          titleWidget: const HymnalTitleButton(),
+          actions: hymnsTabActions(context),
+        ),
       _HomeTabDefinition(
         widget: const SettingsTab(),
         title: t.settings,
         icon: Icons.settings,
-      ),
-      _HomeTabDefinition(
         widget: const MenuTab(),
         title: t.menu, // shown as "Extras"
         icon: Icons.apps,
@@ -383,152 +448,114 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     ];
   }
 
+  /// The reader toolbar. In split view (#84) it starts with the second
+  /// pane's translation chip, left of the tools as in YouVersion.
+  List<Widget> _readerActions() => [
+    const SplitPaneTranslationChip(),
+    Consumer(
+      builder: (context, ref, _) {
+        // Hidden where split view isn't offered (a phone held upright).
+        if (!SplitReaderLayout.isAvailable(context)) {
+          return const SizedBox.shrink();
+        }
+        final split = ref.watch(splitViewEnabledProvider);
+        return IconButton(
+          isSelected: split,
+          icon: const Icon(Icons.vertical_split_outlined),
+          selectedIcon: const Icon(Icons.vertical_split),
+          tooltip: split
+              ? AppLocalizations.of(context)!.closeSplitViewTooltip
+              : AppLocalizations.of(context)!.splitViewTooltip,
+          onPressed: () => ref.read(splitViewEnabledProvider.notifier).toggle(),
+        );
+      },
+    ),
+    // Audio settings: will open a sheet for playback speed, audio track,
+    // etc. Hidden until audio playback exists (the play button itself is in
+    // the chapter bar, also commented out).
+    // IconButton(
+    //   icon: const Icon(Icons.volume_up),
+    //   onPressed: () => _showAudioSettingsSheet(context),
+    //   tooltip: AppLocalizations.of(context)!.audioOptionsTooltip,
+    // ),
+    IconButton(
+      icon: const Icon(Icons.search),
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const BibleSearchScreen()),
+      ),
+      tooltip: AppLocalizations.of(context)!.searchTooltip,
+    ),
+    Consumer(
+      builder: (context, ref, child) {
+        final colors = Theme.of(context).colorScheme;
+        return PopupMenuButton<_BibleViewerMenuAction>(
+          color: colors.surfaceContainerHigh,
+          tooltip: AppLocalizations.of(context)!.readerOptionsTooltip,
+          style: IconButton.styleFrom(
+            backgroundColor: colors.surfaceContainerHighest,
+            foregroundColor: colors.onSurface,
+            minimumSize: const Size(40, 40),
+            padding: const EdgeInsets.all(8),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: colors.outlineVariant),
+            ),
+          ),
+          onSelected: (action) =>
+              _handleBibleViewerMenuAction(context, ref, action),
+          itemBuilder: (context) => [
+            PopupMenuItem(
+              value: _BibleViewerMenuAction.relatedContent,
+              child: Row(
+                children: [
+                  Icon(Icons.library_books_outlined, color: colors.onSurface),
+                  const SizedBox(width: 12),
+                  Text(
+                    AppLocalizations.of(context)!.relatedContentAction,
+                    style: TextStyle(color: colors.onSurface),
+                  ),
+                ],
+              ),
+            ),
+            PopupMenuItem(
+              value: _BibleViewerMenuAction.fontsAndSettings,
+              child: Row(
+                children: [
+                  Icon(Icons.text_fields, color: colors.onSurface),
+                  const SizedBox(width: 12),
+                  Text(
+                    AppLocalizations.of(context)!.fontsAndSettingsAction,
+                    style: TextStyle(color: colors.onSurface),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          // The overflow trigger needs its own surface so it remains
+          // legible on darker reader app bars instead of reading like
+          // a low-contrast floating glyph.
+          icon: Icon(Icons.more_horiz, color: colors.onSurface),
+        );
+      },
+    ),
+    // Translation entry point for the dedicated Versions screen.
+    TranslationChip(onPressed: () => context.push('/home/translations')),
+  ];
+
   /// Builds the AppBar depending on screen size & active tab
   PreferredSizeWidget _buildAppBar(
     _HomeTabDefinition tab,
     bool isWide,
     bool isBible,
   ) {
-    final title = Text(tab.title);
+    final title = tab.titleWidget ?? Text(tab.title);
 
-    // Extra buttons only appear on Bible tab
-    final actions = isBible
-        ? [
-            Consumer(
-              builder: (context, ref, _) {
-                final split = ref.watch(splitViewEnabledProvider);
-                return IconButton(
-                  isSelected: split,
-                  icon: const Icon(Icons.vertical_split_outlined),
-                  selectedIcon: const Icon(Icons.vertical_split),
-                  tooltip: split ? 'Close split view' : 'Split view',
-                  onPressed: () =>
-                      ref.read(splitViewEnabledProvider.notifier).toggle(),
-                );
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.volume_up),
-              onPressed: () {},
-              tooltip: 'Play Audio',
-            ),
-            IconButton(
-              icon: const Icon(Icons.search),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const BibleSearchScreen(),
-                ),
-              ),
-              tooltip: 'Search',
-            ),
-            Consumer(
-              builder: (context, ref, child) {
-                final colors = Theme.of(context).colorScheme;
-                return PopupMenuButton<_BibleViewerMenuAction>(
-                  color: colors.surfaceContainerHigh,
-                  tooltip: 'Reader options',
-                  style: IconButton.styleFrom(
-                    backgroundColor: colors.surfaceContainerHighest,
-                    foregroundColor: colors.onSurface,
-                    minimumSize: const Size(40, 40),
-                    padding: const EdgeInsets.all(8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: BorderSide(color: colors.outlineVariant),
-                    ),
-                  ),
-                  onSelected: (action) =>
-                      _handleBibleViewerMenuAction(context, ref, action),
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: _BibleViewerMenuAction.relatedContent,
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.library_books_outlined,
-                            color: colors.onSurface,
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            'Related Content',
-                            style: TextStyle(color: colors.onSurface),
-                          ),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: _BibleViewerMenuAction.fontsAndSettings,
-                      child: Row(
-                        children: [
-                          Icon(Icons.text_fields, color: colors.onSurface),
-                          const SizedBox(width: 12),
-                          Text(
-                            'Fonts & Settings',
-                            style: TextStyle(color: colors.onSurface),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  // The overflow trigger needs its own surface so it remains
-                  // legible on darker reader app bars instead of reading like
-                  // a low-contrast floating glyph.
-                  icon: Icon(Icons.more_horiz, color: colors.onSurface),
-                );
-              },
-            ),
-            // Translation entry point for the dedicated Versions screen.
-            Consumer(
-              builder: (context, ref, child) {
-                final currentTranslation = ref.watch(
-                  currentTranslationProvider,
-                );
-                final translationsAsync = ref.watch(
-                  availableTranslationsProvider,
-                );
-                final colors = Theme.of(context).colorScheme;
-                final translations =
-                    translationsAsync.value ??
-                    AppBibleRepository.builtInTranslations;
-                String? currentTranslationLabel;
-                for (final translation in translations) {
-                  if (translation.id == currentTranslation) {
-                    currentTranslationLabel = translation.id.toUpperCase();
-                    break;
-                  }
-                }
-                return Card(
-                  color: colors.secondary,
-                  elevation: 2,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () => context.push('/home/translations'),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.language, color: colors.onSecondary),
-                          const SizedBox(width: 6),
-                          Text(
-                            currentTranslationLabel ??
-                                currentTranslation.toUpperCase(),
-                            style: TextStyle(color: colors.onSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ]
+    // The Bible tab's reader tools, or the tab's own actions.
+    final actions = isBible ? _readerActions() : tab.actions;
+    // Split view side by side: the second pane's chip, lined up with the
+    // divider instead of in the actions row (#84).
+    final flexibleSpace = isBible
+        ? const SplitPaneTranslationChip(alignToDivider: true)
         : null;
 
     // === Wide screen → static AppBar ===
@@ -537,6 +564,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         title: title,
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        flexibleSpace: flexibleSpace,
         actions: actions,
       );
     }
@@ -553,6 +581,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           title: title,
           backgroundColor: Theme.of(context).colorScheme.primary,
           foregroundColor: Theme.of(context).colorScheme.onPrimary,
+          flexibleSpace: flexibleSpace,
           actions: actions,
         ),
       ),
@@ -564,45 +593,60 @@ enum _BibleViewerMenuAction { relatedContent, fontsAndSettings }
 
 class _BibleViewerSettingsSheet extends StatelessWidget {
   const _BibleViewerSettingsSheet({
+    required this.scrollController,
     required this.themeMode,
     required this.layoutMode,
     required this.continuousScrolling,
     required this.showNotesAcrossTranslations,
     required this.onDecreaseFont,
     required this.onIncreaseFont,
+    required this.onLineSpacingSelected,
     required this.onThemeSelected,
     required this.onLayoutSelected,
     required this.onContinuousScrollingChanged,
     required this.onShowNotesAcrossTranslationsChanged,
+    required this.fontName,
+    required this.onOpenFontSettings,
     required this.onOpenAllSettings,
   });
 
+  final ScrollController scrollController;
   final AppThemeMode themeMode;
   final ReaderLayoutMode layoutMode;
   final bool continuousScrolling;
   final bool showNotesAcrossTranslations;
   final VoidCallback onDecreaseFont;
   final VoidCallback onIncreaseFont;
+  final ValueChanged<LineSpacing> onLineSpacingSelected;
   final ValueChanged<AppThemeMode> onThemeSelected;
   final ValueChanged<ReaderLayoutMode> onLayoutSelected;
   final ValueChanged<bool> onContinuousScrollingChanged;
   final ValueChanged<bool> onShowNotesAcrossTranslationsChanged;
+  final String fontName;
+  final VoidCallback onOpenFontSettings;
   final VoidCallback onOpenAllSettings;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
 
     return SafeArea(
       child: SingleChildScrollView(
+        controller: scrollController,
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ValueListenableBuilder<double>(
-              valueListenable: FontSizeService.instance.notifier,
-              builder: (context, size, child) {
+            ListenableBuilder(
+              listenable: Listenable.merge([
+                FontSizeService.instance.notifier,
+                LineSpacingService.instance.notifier,
+              ]),
+              builder: (context, child) {
+                final size = FontSizeService.instance.size;
+                final spacing = LineSpacingService.instance.spacing;
                 return Container(
                   decoration: BoxDecoration(
                     color: colors.surfaceContainerHigh,
@@ -614,7 +658,10 @@ class _BibleViewerSettingsSheet extends StatelessWidget {
                         child: _FontAdjustButton(
                           label: 'A',
                           fontSize: 18,
-                          onPressed: onDecreaseFont,
+                          semanticLabel: l10n.readerDecreaseTextSize,
+                          onPressed: size > FontSizeService.minSize
+                              ? onDecreaseFont
+                              : null,
                         ),
                       ),
                       Container(
@@ -626,7 +673,24 @@ class _BibleViewerSettingsSheet extends StatelessWidget {
                         child: _FontAdjustButton(
                           label: 'A',
                           fontSize: 32,
-                          onPressed: onIncreaseFont,
+                          semanticLabel: l10n.readerIncreaseTextSize,
+                          onPressed: size < FontSizeService.maxSize
+                              ? onIncreaseFont
+                              : null,
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 54,
+                        color: colors.outlineVariant.withValues(alpha: 0.5),
+                      ),
+                      _LineSpacingButton(
+                        spacing: spacing,
+                        title: l10n.readerLineSpacingTitle,
+                        valueLabel: _lineSpacingLabel(l10n, spacing),
+                        onPressed: () => onLineSpacingSelected(
+                          LineSpacing.values[(spacing.index + 1) %
+                              LineSpacing.values.length],
                         ),
                       ),
                     ],
@@ -644,17 +708,19 @@ class _BibleViewerSettingsSheet extends StatelessWidget {
               child: Column(
                 children: [
                   _SettingsRow(
-                    title: 'Font',
-                    value: 'System Default',
+                    title: AppLocalizations.of(context)!.readerFontTitle,
+                    value: fontName,
                     icon: Icons.chevron_right,
-                    onTap: onOpenAllSettings,
+                    onTap: onOpenFontSettings,
                   ),
                   Divider(
                     height: 1,
                     color: colors.outlineVariant.withValues(alpha: 0.7),
                   ),
                   _ToggleSettingsRow(
-                    title: 'Continuous Scrolling',
+                    title: AppLocalizations.of(
+                      context,
+                    )!.continuousScrollingTitle,
                     value: continuousScrolling,
                     onChanged: onContinuousScrollingChanged,
                   ),
@@ -663,7 +729,7 @@ class _BibleViewerSettingsSheet extends StatelessWidget {
                     color: colors.outlineVariant.withValues(alpha: 0.7),
                   ),
                   _ToggleSettingsRow(
-                    title: 'Document Mode',
+                    title: AppLocalizations.of(context)!.documentModeTitle,
                     value: layoutMode == ReaderLayoutMode.document,
                     onChanged: (value) {
                       onLayoutSelected(
@@ -678,7 +744,9 @@ class _BibleViewerSettingsSheet extends StatelessWidget {
                     color: colors.outlineVariant.withValues(alpha: 0.7),
                   ),
                   _ToggleSettingsRow(
-                    title: 'Show Notes On Other Translations',
+                    title: AppLocalizations.of(
+                      context,
+                    )!.showNotesAcrossTranslationsTitle,
                     value: showNotesAcrossTranslations,
                     onChanged: onShowNotesAcrossTranslationsChanged,
                   ),
@@ -686,7 +754,10 @@ class _BibleViewerSettingsSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
-            Text('Theme', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              AppLocalizations.of(context)!.theme,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 14),
             SizedBox(
               height: 146,
@@ -709,7 +780,7 @@ class _BibleViewerSettingsSheet extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: onOpenAllSettings,
                 icon: const Icon(Icons.settings),
-                label: const Text('All Settings'),
+                label: Text(AppLocalizations.of(context)!.allSettingsAction),
               ),
             ),
           ],
@@ -719,29 +790,143 @@ class _BibleViewerSettingsSheet extends StatelessWidget {
   }
 }
 
+String _lineSpacingLabel(AppLocalizations l10n, LineSpacing spacing) {
+  return switch (spacing) {
+    LineSpacing.compact => l10n.readerLineSpacingCompact,
+    LineSpacing.normal => l10n.readerLineSpacingNormal,
+    LineSpacing.relaxed => l10n.readerLineSpacingRelaxed,
+    LineSpacing.loose => l10n.readerLineSpacingLoose,
+  };
+}
+
+/// Cycles the reader line spacing. The icon is a few "text lines" whose gaps
+/// match the current spacing, so each tap shows the change at a glance.
+class _LineSpacingButton extends StatelessWidget {
+  const _LineSpacingButton({
+    required this.spacing,
+    required this.title,
+    required this.valueLabel,
+    required this.onPressed,
+  });
+
+  final LineSpacing spacing;
+  final String title;
+  final String valueLabel;
+  final VoidCallback onPressed;
+
+  /// Gap between the icon's lines for each preset, in logical pixels.
+  static double _gapFor(LineSpacing spacing) => switch (spacing) {
+    LineSpacing.compact => 2.5,
+    LineSpacing.normal => 4.5,
+    LineSpacing.relaxed => 6.5,
+    LineSpacing.loose => 8.5,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurface;
+    return Tooltip(
+      message: '$title: $valueLabel',
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: title,
+        value: valueLabel,
+        onTap: onPressed,
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(28),
+          child: SizedBox(
+            width: 76,
+            height: 56,
+            child: Center(
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: _gapFor(spacing)),
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                builder: (context, gap, _) => CustomPaint(
+                  size: const Size(26, 34),
+                  painter: _SpacingLinesPainter(gap: gap, color: color),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Four rounded lines, vertically centred, [gap] apart; the last one is
+/// shorter, like the end of a paragraph.
+class _SpacingLinesPainter extends CustomPainter {
+  const _SpacingLinesPainter({required this.gap, required this.color});
+
+  final double gap;
+  final Color color;
+
+  static const _lineCount = 4;
+  static const _stroke = 2.4;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = _stroke
+      ..strokeCap = StrokeCap.round;
+    const half = _stroke / 2;
+    final blockHeight = (_lineCount - 1) * (gap + _stroke);
+    var y = (size.height - blockHeight) / 2;
+    for (var i = 0; i < _lineCount; i++) {
+      final end = i == _lineCount - 1 ? size.width * 0.6 : size.width;
+      canvas.drawLine(Offset(half, y), Offset(end - half, y), paint);
+      y += gap + _stroke;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SpacingLinesPainter old) =>
+      old.gap != gap || old.color != color;
+}
+
 class _FontAdjustButton extends StatelessWidget {
   const _FontAdjustButton({
     required this.label,
     required this.fontSize,
+    required this.semanticLabel,
     required this.onPressed,
   });
 
   final String label;
   final double fontSize;
-  final VoidCallback onPressed;
+  final String semanticLabel;
+
+  /// Null disables the button (size already at its limit).
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return InkWell(
+    final color = onPressed == null
+        ? colors.onSurface.withValues(alpha: 0.38)
+        : colors.onSurface;
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: semanticLabel,
       onTap: onPressed,
-      borderRadius: BorderRadius.circular(28),
-      child: SizedBox(
-        height: 56,
-        child: Center(
-          child: Text(
-            label,
-            style: TextStyle(fontSize: fontSize, color: colors.onSurface),
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(28),
+        child: SizedBox(
+          height: 56,
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: fontSize, color: color),
+            ),
           ),
         ),
       ),
@@ -821,4 +1006,3 @@ class _ToggleSettingsRow extends StatelessWidget {
     );
   }
 }
-

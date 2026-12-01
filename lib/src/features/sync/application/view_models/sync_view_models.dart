@@ -89,12 +89,17 @@ class SyncState {
     this.phase = SyncPhase.idle,
     this.errorMessage,
     this.lastSyncedAt,
+    this.needsReconnect = false,
   });
 
   final GoogleAccount? account;
   final SyncPhase phase;
   final String? errorMessage;
   final DateTime? lastSyncedAt;
+
+  /// Still signed in, but Drive access lapsed and needs a tap on "Sync now"
+  /// (web). Automatic syncs are paused until then.
+  final bool needsReconnect;
 
   bool get isSignedIn => account != null;
   bool get isSyncing => phase == SyncPhase.syncing;
@@ -106,12 +111,14 @@ class SyncState {
     String? errorMessage,
     bool clearError = false,
     DateTime? lastSyncedAt,
+    bool? needsReconnect,
   }) {
     return SyncState(
       account: clearAccount ? null : (account ?? this.account),
       phase: phase ?? this.phase,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      needsReconnect: needsReconnect ?? this.needsReconnect,
     );
   }
 }
@@ -154,6 +161,11 @@ class SyncController extends StateNotifier<SyncState> {
 
   bool get _hasLocalChanges => _prefs.getBool(_dirtyKey) ?? true;
 
+  /// Whether this install has signed in to sync, even if access has lapsed
+  /// since. Read from storage, so it is right before [_restore] finishes.
+  bool get hasSignedIn =>
+      _prefs.getBool(_signedInKey) ?? _prefs.containsKey(_lastSyncKey);
+
   Future<void> _restore() async {
     final lastRaw = _prefs.getString(_lastSyncKey);
     final last = lastRaw == null ? null : DateTime.tryParse(lastRaw);
@@ -165,9 +177,7 @@ class SyncController extends StateNotifier<SyncState> {
     // and wakes Play Services on every cold start.
     // Installs that signed in before this flag existed have a last-sync
     // timestamp instead.
-    final wasSignedIn =
-        _prefs.getBool(_signedInKey) ?? _prefs.containsKey(_lastSyncKey);
-    if (!wasSignedIn) return;
+    if (!hasSignedIn) return;
     if (!_auth.isSupported || !_auth.isConfigured) return;
     try {
       final account = await _auth.restoreExistingSignIn();
@@ -196,7 +206,11 @@ class SyncController extends StateNotifier<SyncState> {
       final account = await _auth.signIn();
       await _prefs.setBool(_signedInKey, true);
       if (!mounted) return;
-      state = state.copyWith(account: account, clearError: true);
+      state = state.copyWith(
+        account: account,
+        clearError: true,
+        needsReconnect: false,
+      );
       await triggerSync();
     } catch (e) {
       if (!mounted) return;
@@ -216,6 +230,7 @@ class SyncController extends StateNotifier<SyncState> {
       clearAccount: true,
       clearError: true,
       phase: SyncPhase.idle,
+      needsReconnect: false,
     );
   }
 
@@ -223,7 +238,8 @@ class SyncController extends StateNotifier<SyncState> {
   /// restored). Applies the min-interval throttle and failure backoff so
   /// frequent app switching or flaky networks don't keep the radio awake.
   Future<void> requestAutoSync() async {
-    if (!state.isSignedIn) return;
+    // Reconnecting needs a tap, so automatic triggers wait for one.
+    if (!state.isSignedIn || state.needsReconnect) return;
     final now = _now();
     final nextAttempt = _nextAutoAttemptAt;
     if (nextAttempt != null && now.isBefore(nextAttempt)) return;
@@ -239,7 +255,10 @@ class SyncController extends StateNotifier<SyncState> {
   /// Runs a sync now (also used by "Sync now"; bypasses throttling). If a
   /// sync is already running, one more pass runs right after it so changes
   /// made mid-sync aren't left behind.
-  Future<void> triggerSync() async {
+  ///
+  /// [interactive] is for a user's tap: it may reconnect Google Drive with a
+  /// consent popup (web).
+  Future<void> triggerSync({bool interactive = false}) async {
     if (!state.isSignedIn) return;
     if (state.isSyncing) {
       _pendingResync = true;
@@ -248,25 +267,37 @@ class SyncController extends StateNotifier<SyncState> {
     state = state.copyWith(phase: SyncPhase.syncing, clearError: true);
     do {
       _pendingResync = false;
-      final ok = await _runOnePass();
+      final ok = await _runOnePass(interactive: interactive);
+      interactive = false; // reconnected (or not) on the first pass
       if (!ok || !mounted) return;
     } while (_pendingResync);
     state = state.copyWith(phase: SyncPhase.idle);
   }
 
   /// Returns false when the pass failed (state already set to error).
-  Future<bool> _runOnePass() async {
+  Future<bool> _runOnePass({required bool interactive}) async {
     // Clear before reading local notes: edits made during the pass set it
     // again and are picked up by the next sync.
     await _prefs.setBool(_dirtyKey, false);
     try {
+      // Renew access first (the auth service caches it for the pass).
+      if (interactive) await _auth.getAccessToken(interactive: true);
       await _repository.syncOnce();
       await _syncExtras();
       final now = _now();
       await _prefs.setString(_lastSyncKey, now.toIso8601String());
       _resetBackoff();
-      if (mounted) state = state.copyWith(lastSyncedAt: now);
+      if (mounted) {
+        state = state.copyWith(lastSyncedAt: now, needsReconnect: false);
+      }
       return true;
+    } on GoogleReconnectRequiredException {
+      // Not a failure: no backoff, no error. Wait for "Sync now".
+      await _prefs.setBool(_dirtyKey, true);
+      if (mounted) {
+        state = state.copyWith(phase: SyncPhase.idle, needsReconnect: true);
+      }
+      return false;
     } on GoogleSignInRequiredException catch (e) {
       await _prefs.setBool(_dirtyKey, true);
       await _prefs.setBool(_signedInKey, false);

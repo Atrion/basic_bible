@@ -6,3 +6,9 @@ const String appVersion = String.fromEnvironment('APP_VERSION');
 const String appRepositoryUrl = 'https://github.com/Atrion/basic_bible';
 const String originalProjectUrl = 'https://github.com/PopGTN/basic_bible';
 const String publisherUrl = 'https://fromgravelhill.ca/';
+
+/// The Hymns tab (from the original project) is built in but hidden: its
+/// bundled hymn books are copyrighted works the original author has publisher
+/// permission for, which this app does not. Set to true only once From Gravel
+/// Hill Enterprises has its own hymn content or permission.
+const bool kShowHymnsTab = false;

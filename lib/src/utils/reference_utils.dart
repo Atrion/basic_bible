@@ -1,4 +1,6 @@
 import 'package:basic_bible/src/models/bible_models.dart';
+import 'package:basic_bible/src/utils/book_name_shortener.dart';
+import 'package:basic_bible/src/utils/book_names.dart';
 
 /// Parse a reference string like "John 3:16" into a [BibleReference].
 BibleReference? parseReferenceString(String refString) {
@@ -75,10 +77,9 @@ String? resolveBookIdFromName(String rawName) {
 /// "1SAMUEL" -> "1SA" etc., built once from the canonical name table.
 final Map<String, String> _canonicalBookIdsByCompactName = {
   for (final id in _canonicalBookIdOrder)
-    _canonicalBookNameOrNull(id)!
-            .replaceAll(RegExp(r'[^A-Za-z0-9]'), '')
-            .toUpperCase():
-        id,
+    _canonicalBookNameOrNull(
+      id,
+    )!.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase(): id,
 };
 
 const _canonicalBookIdOrder = [
@@ -103,10 +104,70 @@ bool isFrontMatterChapter(int chapterNumber) =>
 String chapterReferenceLabel(String bookName, int chapterNumber) =>
     isFrontMatterChapter(chapterNumber) ? bookName : '$bookName $chapterNumber';
 
+/// Position of a book in the canonical 66-book order (Genesis = 0). Accepts
+/// IDs or names. Unknown books sort after the canon, alphabetically.
+int canonicalBookIndex(String bookId) {
+  final id = resolveBookIdFromName(bookId) ?? bookId.toUpperCase();
+  final index = _canonicalBookIdOrder.indexOf(id);
+  return index < 0 ? _canonicalBookIdOrder.length : index;
+}
+
+/// Reading order: book (canonical), then chapter, then verse; a reference
+/// without a verse (whole chapter) sorts before its verses.
+int compareReferencesInReadingOrder(BibleReference a, BibleReference b) {
+  final byBook = canonicalBookIndex(
+    a.bookId,
+  ).compareTo(canonicalBookIndex(b.bookId));
+  if (byBook != 0) return byBook;
+  final byId = a.bookId.compareTo(b.bookId); // only matters for unknown books
+  if (byId != 0) return byId;
+  final byChapter = a.chapter.compareTo(b.chapter);
+  if (byChapter != 0) return byChapter;
+  return (a.verse ?? 0).compareTo(b.verse ?? 0);
+}
+
 /// Prefer parser-provided targets and only fall back to display-label parsing.
 BibleReference? parseAnyReference({String? target, required String label}) {
   return parseStructuredReferenceTarget(target) ?? parseReferenceString(label);
 }
+
+/// The chapter [direction] steps (+1 next, -1 previous) from [from], crossing
+/// book boundaries and skipping chapterless books. A book missing from
+/// [books] falls back to the first book and an unknown chapter to the book's
+/// first, matching what the reader displays. Null at either end of [books].
+BibleReference? adjacentChapterReference(
+  List<BibleBook> books,
+  BibleReference from,
+  int direction,
+) {
+  if (books.isEmpty) return null;
+  final book = resolveBookFromReference(books, from.bookId) ?? books.first;
+  var bookIndex = books.indexOf(book);
+  final found = book.chapters.indexWhere((c) => c.number == from.chapter);
+  var chapterIndex = (found < 0 ? 0 : found) + direction;
+  while (chapterIndex < 0 || chapterIndex >= books[bookIndex].chapters.length) {
+    bookIndex += direction;
+    if (bookIndex < 0 || bookIndex >= books.length) return null;
+    chapterIndex = direction > 0 ? 0 : books[bookIndex].chapters.length - 1;
+  }
+  final target = books[bookIndex];
+  return BibleReference(
+    bookId: target.id,
+    chapter: target.chapters[chapterIndex].number,
+  );
+}
+
+// Compiled once: this runs per span per verse per frame, and building the
+// RegExps inside it showed up as allocation churn.
+final _leadingNoSpace = RegExp(r"^[.,;:!?)}\]”’]");
+final _trailingNoSpace = RegExp(r"[(\[{“‘/]$");
+
+/// Whether a space belongs between two adjacent verse spans, so punctuation
+/// hugs its word ("word," not "word ,").
+bool needsSpaceBetweenSpans(String previous, String current) =>
+    previous.isNotEmpty &&
+    !current.startsWith(_leadingNoSpace) &&
+    !_trailingNoSpace.hasMatch(previous);
 
 /// Resolve a reference book ID against the books currently available in the
 /// loaded translation. This keeps the reader usable when translations expose
@@ -138,41 +199,209 @@ BibleBook? resolveBookFromReference(
   return null;
 }
 
-String preferredBookName(BibleBook book) {
-  final primaryName = book.name.trim();
-  if (primaryName.isNotEmpty && !_isPlaceholderBookName(primaryName, book.id)) {
-    return primaryName;
-  }
+/// Where the reader gets book names from (#99).
+enum BookNameMode {
+  /// The names written in the Bible translation's own file.
+  translation,
 
-  for (final tocLabel in book.tocLabels) {
-    final text = tocLabel.text.trim();
-    if (text.isNotEmpty && !_isPlaceholderBookName(text, book.id)) {
+  /// The app language's standard names, whatever language the translation is.
+  appLanguage,
+
+  /// The translation's names, with the app-language name shown underneath
+  /// when it is different.
+  both,
+}
+
+/// How book names are shown right now. [current] is kept in sync with the
+/// "Book names" setting and the app language by `bookNameStyleProvider`, so
+/// the many places that format a reference don't each need the settings.
+class BookNameStyle {
+  const BookNameStyle({
+    this.mode = BookNameMode.translation,
+    this.languageCode = 'en',
+  });
+
+  final BookNameMode mode;
+  final String languageCode;
+
+  static BookNameStyle current = const BookNameStyle();
+
+  @override
+  bool operator ==(Object other) =>
+      other is BookNameStyle &&
+      other.mode == mode &&
+      other.languageCode == languageCode;
+
+  @override
+  int get hashCode => Object.hash(mode, languageCode);
+}
+
+/// A book's standard name in [languageCode], or null when the book is not one
+/// of the 66 canonical books (front matter, deuterocanon, ...).
+String? canonicalBookName(String bookId, String languageCode) {
+  final id = bookId.trim().toUpperCase();
+  if (languageCode != 'en') {
+    final localized = kLocalizedBookNames[languageCode]?[id];
+    if (localized != null) return localized;
+  }
+  return _canonicalBookNameOrNull(bookId);
+}
+
+/// [fileBookName] results. Book names are formatted for every visible verse,
+/// reference and picker row (and in sort comparators), so each book's name is
+/// worked out once; books are immutable, and the cache goes with them.
+final _fileBookNames = Expando<String>('fileBookName');
+
+/// The name the Bible translation's own file gives the book, in its
+/// language, for navigation: "Genesis", not "The First Book of Moses...".
+///
+/// [BibleBook.name] can't be used for this: the parser fills it from a
+/// built-in English table. In order of preference:
+/// 1. [BibleBook.shortName]: the file's own short name (USFM `\h`/`\toc2`,
+///    OSIS `short`). It holds the book id when the file has none, or when the
+///    translation was parsed before short names were kept.
+/// 2. The table-of-contents short name (level 2), then long title (level 1).
+/// 3. The parser's name, the English name, then the id made readable.
+String fileBookName(BibleBook book) =>
+    _fileBookNames[book] ??= _computeFileBookName(book);
+
+String _computeFileBookName(BibleBook book) {
+  final shortName = book.shortName.trim();
+  if (_isUsableName(shortName, book.id)) return shortName;
+
+  for (final level in const [2, 1]) {
+    for (final label in book.tocLabels) {
+      if (label.level != level) continue;
+      final text = label.text.trim();
+      if (!_isUsableName(text, book.id)) continue;
+      if (level == 2 && _isLegacyOsisHeading(book, text)) continue;
       return text;
     }
   }
 
-  // If parser-side names are weak, prefer a full canonical name when the ID is
-  // recognizable instead of collapsing the reader UI to short codes like MAT.
-  final canonicalName = _canonicalBookNameOrNull(book.id);
-  if (canonicalName != null) return canonicalName;
-
-  final shortName = book.shortName.trim();
-  if (shortName.isNotEmpty && !_isPlaceholderBookName(shortName, book.id)) {
-    return shortName;
+  final primaryName = book.name.trim();
+  if (primaryName.isNotEmpty && !_isPlaceholderBookName(primaryName, book.id)) {
+    return primaryName;
   }
+  return _canonicalBookNameOrNull(book.id) ?? humanizeBookId(book.id);
+}
 
-  return humanizeBookId(book.id);
+/// Whether [text] is an introduction heading that an older OSIS parse stored
+/// as a TOC label (it numbered every title before chapter 1). Those blocks
+/// are tagged `sourceTag: title`; USFX's `<h>` header (often the same text as
+/// a real short name) is not. Remove once a parser version bump has
+/// re-parsed every cached translation.
+bool _isLegacyOsisHeading(BibleBook book, String text) =>
+    book.introductionBlocks.any(
+      (block) =>
+          block.metadata['sourceTag'] == 'title' && block.text.trim() == text,
+    );
+
+/// A name fit for a list row or the reference bar.
+bool _isUsableName(String text, String bookId) =>
+    text.length >= 2 &&
+    text.length <= 60 &&
+    !text.contains('\n') &&
+    !_isPlaceholderBookName(text, bookId);
+
+/// The book name to show, following the "Book names" setting.
+String preferredBookName(BibleBook book, {BookNameStyle? style}) {
+  style ??= BookNameStyle.current;
+  final own = fileBookName(book);
+  if (style.mode == BookNameMode.appLanguage) {
+    return canonicalBookName(book.id, style.languageCode) ?? own;
+  }
+  return own;
+}
+
+/// [shortenBookName] of [fileBookName], worked out once per book: the
+/// reference screen formats every row on each rebuild and while scrolling.
+final _shortFileBookNames = Expando<String>('shortFileBookName');
+
+/// Just the book's name, for the reference bar and reference screen:
+/// "Solomon", not "The Song of Solomon". Spelled as in the translation's
+/// file, or the app language's standard name in [BookNameMode.appLanguage].
+String shortBookName(BibleBook book, {BookNameStyle? style}) {
+  style ??= BookNameStyle.current;
+  if (style.mode == BookNameMode.appLanguage) {
+    final canonical = canonicalBookName(book.id, style.languageCode);
+    if (canonical != null) return canonical;
+  }
+  return _shortFileBookNames[book] ??= shortenBookName(fileBookName(book));
+}
+
+/// [shortBookName] for a reference's book id, like
+/// [displayBookNameForReference].
+String shortBookNameForReference(List<BibleBook> books, String bookId) {
+  final book = resolveBookFromReference(books, bookId);
+  return book != null
+      ? shortBookName(book)
+      : displayBookNameForReference(books, bookId);
+}
+
+/// The app-language name shown in brackets under the translation's name on
+/// the reference screen, or null when there is nothing to add.
+///
+/// With [translationLanguage] known, it is shown whenever the translation is
+/// in another language than the app (unless the setting already shows
+/// app-language names), and never when they match: KJV "Song of Solomon"
+/// gets no "(Song of Songs)" in an English app. Without it, only the
+/// [BookNameMode.both] setting adds it.
+String? secondaryBookName(
+  BibleBook book, {
+  BookNameStyle? style,
+  String? translationLanguage,
+}) {
+  style ??= BookNameStyle.current;
+  if (style.mode == BookNameMode.appLanguage) return null;
+  if (translationLanguage == null) {
+    if (style.mode != BookNameMode.both) return null;
+  } else if (_baseLanguage(translationLanguage) ==
+      _baseLanguage(style.languageCode)) {
+    return null;
+  }
+  final other = canonicalBookName(book.id, style.languageCode);
+  if (other == null) return null;
+  final own = shortBookName(book, style: style).toLowerCase();
+  final otherLower = other.toLowerCase();
+  return otherLower == own || otherLower == fileBookName(book).toLowerCase()
+      ? null
+      : other;
+}
+
+final _languageSeparator = RegExp('[-_]');
+
+/// "en" for "en", "en-US", "en_GB", "eng"; used to compare language codes.
+String _baseLanguage(String code) {
+  final base = code.trim().toLowerCase().split(_languageSeparator).first;
+  const iso3 = {
+    'eng': 'en',
+    'spa': 'es',
+    'fra': 'fr',
+    'fre': 'fr',
+    'deu': 'de',
+    'ger': 'de',
+    'zho': 'zh',
+    'chi': 'zh',
+  };
+  return iso3[base] ?? base;
 }
 
 bool _isPlaceholderBookName(String rawName, String bookId) {
-  final normalizedName = rawName.trim().toUpperCase();
+  final name = rawName.trim();
+  final normalizedName = name.toUpperCase();
   if (normalizedName.isEmpty) return true;
 
   // Some parser/source combinations still fall back to generic placeholders
   // like "Unknown". When richer labels such as TOC entries exist, prefer
   // those over carrying the placeholder into the reader UI.
-  return normalizedName == 'UNKNOWN' ||
-      normalizedName == bookId.trim().toUpperCase();
+  if (normalizedName == 'UNKNOWN') return true;
+  // A name that is just the book id ("JOB", "SNG") is a placeholder, unless
+  // the book's real name happens to match its id: KJV's "Job" for JOB.
+  // Without this, "Job" was skipped and the long title "The Book of Job"
+  // shown instead.
+  return normalizedName == bookId.trim().toUpperCase() &&
+      name != _canonicalBookNameOrNull(bookId);
 }
 
 String displayBookNameForReference(
@@ -184,8 +413,11 @@ String displayBookNameForReference(
     return preferredBookName(currentBook);
   }
 
-  return _canonicalBookNameOrNull(referenceBookId) ??
-      humanizeBookId(referenceBookId);
+  final style = BookNameStyle.current;
+  final canonical = style.mode == BookNameMode.appLanguage
+      ? canonicalBookName(referenceBookId, style.languageCode)
+      : _canonicalBookNameOrNull(referenceBookId);
+  return canonical ?? humanizeBookId(referenceBookId);
 }
 
 /// When a translation exposes a source-specific book ID we don't recognize,

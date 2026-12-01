@@ -1,3 +1,4 @@
+import 'package:basic_bible/src/utils/app_strings.dart';
 import 'dart:io';
 
 const bool usesFileBackedStorage = true;
@@ -17,7 +18,7 @@ Future<List<int>> readBinaryFile(String path) => File(path).readAsBytes();
 Future<void> copyFile(String sourcePath, String destinationPath) async {
   final sourceFile = File(sourcePath);
   if (!await sourceFile.exists()) {
-    throw Exception('Selected Bible file does not exist.');
+    throw Exception(AppStrings.current.importFileMissing);
   }
 
   final destinationFile = File(destinationPath);
@@ -42,9 +43,7 @@ Future<void> clearDirectoryFiles(
   final files = await dir
       .list()
       .where(
-        (e) =>
-            e is File &&
-            (extension == null || e.path.endsWith(extension)),
+        (e) => e is File && (extension == null || e.path.endsWith(extension)),
       )
       .cast<File>()
       .toList();

@@ -1,3 +1,5 @@
+import 'package:basic_bible/l10n/app_localizations.dart';
+import 'package:basic_bible/src/utils/localized_labels.dart';
 import 'package:basic_bible/src/features/annotations/application/view_models/annotation_data_view_models.dart';
 import 'package:basic_bible/src/features/annotations/models/annotation_verse_ranges.dart';
 import 'package:basic_bible/src/features/annotations/models/note_filters.dart';
@@ -105,8 +107,11 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                '"$preferredTranslationName" is not installed. '
-                'Opening in ${fallbackTranslationName ?? 'the current translation'}.',
+                AppLocalizations.of(context)!.translationNotInstalledOpeningIn(
+                  preferredTranslationName,
+                  fallbackTranslationName ??
+                      AppLocalizations.of(context)!.currentTranslationLabel,
+                ),
               ),
             ),
           );
@@ -115,7 +120,11 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '"$preferredTranslationName" is not installed. Opening in current translation.',
+              AppLocalizations.of(
+                context,
+              )!.translationNotInstalledOpeningCurrent(
+                preferredTranslationName,
+              ),
             ),
           ),
         );
@@ -127,7 +136,11 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to open reference.')),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.couldNotOpenReferenceMessage,
+            ),
+          ),
         );
       }
     }
@@ -135,7 +148,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
 
   Future<void> _showLinkedVersePreview(
     BuildContext context, {
-    required AnnotationVerseLink link,
+    required AnnotationVerseRange verses,
     required List<BibleBook> books,
   }) {
     final currentTranslationId = ref.read(currentTranslationProvider);
@@ -147,7 +160,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
             .where((translation) => translation.id == currentTranslationId)
             .firstOrNull
             ?.name ??
-        'Current translation';
+        AppLocalizations.of(context)!.currentTranslationLabel;
 
     return showModalBottomSheet<void>(
       context: context,
@@ -155,15 +168,17 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
       showDragHandle: true,
       builder: (sheetContext) {
         return ReferencePreviewSheet(
-          referenceLabel:
-              '${displayBookNameForReference(books, link.bookId)} ${link.chapter}:${link.verse}',
-          reference: link.reference,
-          preferredTranslationId: link.translationId,
-          preferredTranslationName: link.translationName,
+          referenceLabel: verses.label(
+            displayBookNameForReference(books, verses.bookId),
+          ),
+          reference: verses.first.reference,
+          range: verses.passage,
+          preferredTranslationId: verses.first.translationId,
+          preferredTranslationName: verses.first.translationName,
           fallbackTranslationId: currentTranslationId,
           fallbackTranslationName: currentTranslationName,
           books: books,
-          returnLabel: 'Back to Note',
+          returnLabel: AppLocalizations.of(context)!.backToNoteAction,
           onOpenInBible: (previewContext, preview) async {
             Navigator.of(previewContext).pop();
             await _openReferenceInReader(
@@ -190,11 +205,11 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
       body: annotationsAsync.when(
         data: (annotations) {
           if (annotations.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Text(
-                  'No saved notes or highlights yet. Select a verse in the reader to create one.',
+                  AppLocalizations.of(context)!.notesEmptyMessage,
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -213,31 +228,34 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
               _dateField != NoteDateField.modified;
           final now = DateTime.now();
 
-          final filteredAnnotations = sortNotesByDate(annotations.where((annotation) {
-            final matchesQuery =
-                _searchQuery.isEmpty ||
-                _annotationMatchesQuery(annotation, books, _searchQuery);
-            final matchesTags =
-                _selectedTags.isEmpty ||
-                annotation.labels.any(_selectedTags.contains);
-            final matchesTranslation =
-                _selectedTranslationIds.isEmpty ||
-                _selectedTranslationIds.contains(
-                  annotation.primaryVerse.translationId,
-                );
-            final matchesType = matchesNoteTypes(annotation, _selectedTypes);
-            final matchesDate = matchesNoteDateRange(
-              annotation,
-              field: _dateField,
-              range: _dateRange,
-              now: now,
-            );
-            return matchesQuery &&
-                matchesTags &&
-                matchesTranslation &&
-                matchesType &&
-                matchesDate;
-          }).toList(), _dateField);
+          final filteredAnnotations = sortNotesByDate(
+            annotations.where((annotation) {
+              final matchesQuery =
+                  _searchQuery.isEmpty ||
+                  _annotationMatchesQuery(annotation, books, _searchQuery);
+              final matchesTags =
+                  _selectedTags.isEmpty ||
+                  annotation.labels.any(_selectedTags.contains);
+              final matchesTranslation =
+                  _selectedTranslationIds.isEmpty ||
+                  _selectedTranslationIds.contains(
+                    annotation.primaryVerse.translationId,
+                  );
+              final matchesType = matchesNoteTypes(annotation, _selectedTypes);
+              final matchesDate = matchesNoteDateRange(
+                annotation,
+                field: _dateField,
+                range: _dateRange,
+                now: now,
+              );
+              return matchesQuery &&
+                  matchesTags &&
+                  matchesTranslation &&
+                  matchesType &&
+                  matchesDate;
+            }).toList(),
+            _dateField,
+          );
 
           return Column(
             children: [
@@ -289,14 +307,20 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Text(
-                                'No notes match your search or filters.',
+                              Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.notesNoMatchMessage,
                                 textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 12),
                               TextButton(
                                 onPressed: _clearAllFilters,
-                                child: const Text('Clear filters'),
+                                child: Text(
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.clearFiltersAction,
+                                ),
                               ),
                             ],
                           ),
@@ -311,95 +335,105 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                             const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           final annotation = filteredAnnotations[index];
-                          Future<void> openDetails() =>
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (context) => AnnotationDetailScreen(
-                                    annotation: annotation,
-                                    books: books,
-                                    onPreviewLinkedVerse: (link) =>
-                                        _showLinkedVersePreview(
+                          Future<void>
+                          openDetails() => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => AnnotationDetailScreen(
+                                annotation: annotation,
+                                books: books,
+                                onPreviewVerses: (verses) =>
+                                    _showLinkedVersePreview(
+                                      context,
+                                      verses: verses,
+                                      books: books,
+                                    ),
+                                onOpenReference: () async {
+                                  await _openReferenceInReader(
+                                    context,
+                                    reference:
+                                        annotation.primaryVerse.reference,
+                                    preferredTranslationId:
+                                        annotation.primaryVerse.translationId,
+                                    preferredTranslationName:
+                                        annotation.primaryVerse.translationName,
+                                  );
+                                },
+                                onEdit: () async {
+                                  Navigator.of(context).pop();
+                                  await Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (context) => NoteEditorScreen(
+                                        primaryVerse: annotation.primaryVerse,
+                                        existingAnnotation: annotation,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                onDelete: () async {
+                                  final id = annotation.id;
+                                  if (id == null) return;
+                                  final confirmed = await showDialog<bool>(
+                                    context: context,
+                                    builder: (ctx) => AlertDialog(
+                                      title: Text(
+                                        AppLocalizations.of(
                                           context,
-                                          link: link,
-                                          books: books,
-                                        ),
-                                    onOpenReference: () async {
-                                      await _openReferenceInReader(
-                                        context,
-                                        reference:
-                                            annotation.primaryVerse.reference,
-                                        preferredTranslationId: annotation
-                                            .primaryVerse
-                                            .translationId,
-                                        preferredTranslationName: annotation
-                                            .primaryVerse
-                                            .translationName,
-                                      );
-                                    },
-                                    onEdit: () async {
-                                      Navigator.of(context).pop();
-                                      await Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              NoteEditorScreen(
-                                                primaryVerse:
-                                                    annotation.primaryVerse,
-                                                existingAnnotation: annotation,
-                                              ),
-                                        ),
-                                      );
-                                    },
-                                    onDelete: () async {
-                                      final id = annotation.id;
-                                      if (id == null) return;
-                                      final confirmed = await showDialog<bool>(
-                                        context: context,
-                                        builder: (ctx) => AlertDialog(
-                                          title: const Text('Delete?'),
-                                          content: const Text(
-                                            'This note and all its linked verses will be permanently removed.',
+                                        )!.deleteAnnotationTitle,
+                                      ),
+                                      content: Text(
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.deleteNoteDescription,
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.of(ctx).pop(false),
+                                          child: Text(
+                                            AppLocalizations.of(
+                                              context,
+                                            )!.cancelAction,
                                           ),
-                                          actions: [
-                                            TextButton(
-                                              onPressed: () =>
-                                                  Navigator.of(ctx).pop(false),
-                                              child: const Text('Cancel'),
-                                            ),
-                                            TextButton(
-                                              onPressed: () =>
-                                                  Navigator.of(ctx).pop(true),
-                                              child: const Text('Delete'),
-                                            ),
-                                          ],
+                                        ),
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.of(ctx).pop(true),
+                                          child: Text(
+                                            AppLocalizations.of(
+                                              context,
+                                            )!.deleteAction,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (confirmed != true) return;
+                                  try {
+                                    await ref
+                                        .read(userAnnotationRepositoryProvider)
+                                        .deleteAnnotation(id);
+                                    if (context.mounted) {
+                                      Navigator.of(context).pop();
+                                    }
+                                  } catch (_) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            AppLocalizations.of(
+                                              context,
+                                            )!.failedToDeleteNote,
+                                          ),
                                         ),
                                       );
-                                      if (confirmed != true) return;
-                                      try {
-                                        await ref
-                                            .read(
-                                              userAnnotationRepositoryProvider,
-                                            )
-                                            .deleteAnnotation(id);
-                                        if (context.mounted) {
-                                          Navigator.of(context).pop();
-                                        }
-                                      } catch (_) {
-                                        if (context.mounted) {
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                'Failed to delete note.',
-                                              ),
-                                            ),
-                                          );
-                                        }
-                                      }
-                                    },
-                                  ),
-                                ),
-                              );
+                                    }
+                                  }
+                                },
+                              ),
+                            ),
+                          );
                           return _AnnotationListCard(
                             annotation: annotation,
                             books: books,
@@ -430,20 +464,34 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                               final confirmed = await showDialog<bool>(
                                 context: context,
                                 builder: (ctx) => AlertDialog(
-                                  title: const Text('Delete?'),
-                                  content: const Text(
-                                    'This note and all its linked verses will be permanently removed.',
+                                  title: Text(
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.deleteAnnotationTitle,
+                                  ),
+                                  content: Text(
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.deleteNoteDescription,
                                   ),
                                   actions: [
                                     TextButton(
                                       onPressed: () =>
                                           Navigator.of(ctx).pop(false),
-                                      child: const Text('Cancel'),
+                                      child: Text(
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.cancelAction,
+                                      ),
                                     ),
                                     TextButton(
                                       onPressed: () =>
                                           Navigator.of(ctx).pop(true),
-                                      child: const Text('Delete'),
+                                      child: Text(
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.deleteAction,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -456,17 +504,21 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                               } catch (_) {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Failed to delete note.'),
+                                    SnackBar(
+                                      content: Text(
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.failedToDeleteNote,
+                                      ),
                                     ),
                                   );
                                 }
                               }
                             },
-                            onPreviewLinkedVerse: (link) =>
+                            onPreviewVerses: (verses) =>
                                 _showLinkedVersePreview(
                                   context,
-                                  link: link,
+                                  verses: verses,
                                   books: books,
                                 ),
                           );
@@ -477,20 +529,23 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) =>
-            Center(child: Text('Failed to load notes: $error')),
+        error: (error, stack) => Center(
+          child: Text(
+            AppLocalizations.of(context)!.failedToLoadNotes('$error'),
+          ),
+        ),
       ),
     );
   }
 
   AppBar _buildNormalAppBar() {
     return AppBar(
-      title: const Text('Notes'),
+      title: Text(AppLocalizations.of(context)!.notesTitle),
       actions: [
         IconButton(
           onPressed: _startSearch,
           icon: const Icon(Icons.search),
-          tooltip: 'Search notes',
+          tooltip: AppLocalizations.of(context)!.searchNotesTooltip,
         ),
       ],
     );
@@ -505,8 +560,8 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
       title: TextField(
         controller: _searchController,
         autofocus: true,
-        decoration: const InputDecoration(
-          hintText: 'Search notes, tags, or a verse like John 3:16',
+        decoration: InputDecoration(
+          hintText: AppLocalizations.of(context)!.searchNotesHint,
           border: InputBorder.none,
         ),
         onChanged: (value) => setState(() => _searchQuery = value.trim()),
@@ -603,9 +658,13 @@ class _NotesFilterBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final dropdowns = [
       _MultiSelectDropdown(
-        label: 'Type',
+        label: AppLocalizations.of(context)!.filterTypeLabel,
         options: [
-          for (final type in NoteTypeFilter.values) MapEntry(type.name, type.label),
+          for (final type in NoteTypeFilter.values)
+            MapEntry(
+              type.name,
+              type.localizedLabel(AppLocalizations.of(context)!),
+            ),
         ],
         selectedValues: {for (final type in selectedTypes) type.name},
         onToggled: (name, selected) =>
@@ -614,14 +673,14 @@ class _NotesFilterBar extends StatelessWidget {
       dateFilter,
       if (translationOptions.isNotEmpty)
         _MultiSelectDropdown(
-          label: 'Translation',
+          label: AppLocalizations.of(context)!.filterTranslationLabel,
           options: translationOptions,
           selectedValues: selectedTranslationIds,
           onToggled: onTranslationToggled,
         ),
       if (tagOptions.isNotEmpty)
         _MultiSelectDropdown(
-          label: 'Tags',
+          label: AppLocalizations.of(context)!.filterTagsLabel,
           options: [for (final tag in tagOptions) MapEntry(tag, tag)],
           selectedValues: selectedTags,
           onToggled: onTagToggled,
@@ -636,12 +695,18 @@ class _NotesFilterBar extends StatelessWidget {
             child: HorizontalMouseScrollList(
               children: [
                 for (final dropdown in dropdowns)
-                  Padding(padding: const EdgeInsets.only(right: 8), child: dropdown),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: dropdown,
+                  ),
               ],
             ),
           ),
           if (onClearAll != null)
-            TextButton(onPressed: onClearAll, child: const Text('Clear filters')),
+            TextButton(
+              onPressed: onClearAll,
+              child: Text(AppLocalizations.of(context)!.clearFiltersAction),
+            ),
         ],
       ),
     );
@@ -681,12 +746,17 @@ class _MultiSelectDropdown extends StatelessWidget {
     return MenuAnchor(
       builder: (context, controller, child) {
         return OutlinedButton.icon(
-          onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+          onPressed: () =>
+              controller.isOpen ? controller.close() : controller.open(),
           icon: const Icon(Icons.arrow_drop_down),
           label: Text(_buttonLabel, overflow: TextOverflow.ellipsis),
           style: OutlinedButton.styleFrom(
-            foregroundColor: hasSelection ? colors.onSurface : colors.onSurfaceVariant,
-            backgroundColor: hasSelection ? colors.surfaceContainerHighest : null,
+            foregroundColor: hasSelection
+                ? colors.onSurface
+                : colors.onSurfaceVariant,
+            backgroundColor: hasSelection
+                ? colors.surfaceContainerHighest
+                : null,
             side: BorderSide(
               color: hasSelection ? colors.onSurface : colors.outlineVariant,
             ),
@@ -719,7 +789,7 @@ class _AnnotationListCard extends StatelessWidget {
     required this.onOpenReference,
     required this.onEdit,
     required this.onDelete,
-    required this.onPreviewLinkedVerse,
+    required this.onPreviewVerses,
   });
 
   final UserAnnotation annotation;
@@ -728,7 +798,7 @@ class _AnnotationListCard extends StatelessWidget {
   final Future<void> Function() onOpenReference;
   final Future<void> Function() onEdit;
   final Future<void> Function() onDelete;
-  final Future<void> Function(AnnotationVerseLink link) onPreviewLinkedVerse;
+  final Future<void> Function(AnnotationVerseRange verses) onPreviewVerses;
 
   @override
   Widget build(BuildContext context) {
@@ -751,128 +821,139 @@ class _AnnotationListCard extends StatelessWidget {
       onTap: onViewDetails,
       borderRadius: BorderRadius.circular(18),
       child: Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    _TypePill(
-                      label: annotation.hasNoteText ? 'Note' : 'Highlight',
-                    ),
-                    if (highlightColor != null)
-                      Container(
-                        width: 18,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          color: highlightColor,
-                          shape: BoxShape.circle,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _TypePill(
+                        label: annotation.hasNoteText
+                            ? AppLocalizations.of(context)!.noteAction
+                            : AppLocalizations.of(context)!.highlightAction,
+                      ),
+                      if (highlightColor != null)
+                        Container(
+                          width: 18,
+                          height: 18,
+                          decoration: BoxDecoration(
+                            color: highlightColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      Text(
+                        annotation.primaryVerse.translationName,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                    Text(
-                      annotation.primaryVerse.translationName,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  onSelected: (value) async {
+                    switch (value) {
+                      case 'edit':
+                        await onEdit();
+                      case 'delete':
+                        await onDelete();
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(AppLocalizations.of(context)!.editAction),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(AppLocalizations.of(context)!.deleteAction),
                     ),
                   ],
                 ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              referenceLabel,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
-              PopupMenuButton<String>(
-                onSelected: (value) async {
-                  switch (value) {
-                    case 'edit':
-                      await onEdit();
-                    case 'delete':
-                      await onDelete();
-                  }
-                },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Edit')),
-                  PopupMenuItem(value: 'delete', child: Text('Delete')),
+            ),
+            const SizedBox(height: 4),
+            InkWell(
+              onTap: annotation.hasNoteText
+                  ? () async => onViewDetails()
+                  : null,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: annotation.hasNoteText
+                      ? theme.colorScheme.surfaceContainerHighest
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  annotation.noteText?.trim().isNotEmpty == true
+                      ? annotation.noteText!.trim()
+                      : AppLocalizations.of(context)!.savedHighlightLabel,
+                  style: theme.textTheme.bodyLarge,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            if (linkedRanges.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              LinkedVersesSection.grouped(
+                books: books,
+                ranges: linkedRanges,
+                onPreviewVerses: onPreviewVerses,
+                maxVisible: kLinkedReferencesPreviewLimit,
+              ),
+            ],
+            if (annotation.labels.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final label in annotation.labels)
+                    Chip(label: Text(label)),
                 ],
               ),
             ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            referenceLabel,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          InkWell(
-            onTap: annotation.hasNoteText ? () async => onViewDetails() : null,
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: annotation.hasNoteText
-                    ? theme.colorScheme.surfaceContainerHighest
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                annotation.noteText?.trim().isNotEmpty == true
-                    ? annotation.noteText!.trim()
-                    : 'Saved highlight',
-                style: theme.textTheme.bodyLarge,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
-          if (linkedRanges.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            LinkedVersesSection.grouped(
-              books: books,
-              ranges: linkedRanges,
-              onPreviewLinkedVerse: onPreviewLinkedVerse,
-              maxVisible: kLinkedReferencesPreviewLimit,
-            ),
-          ],
-          if (annotation.labels.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            const SizedBox(height: 14),
+            Row(
               children: [
-                for (final label in annotation.labels) Chip(label: Text(label)),
+                TextButton.icon(
+                  onPressed: onOpenReference,
+                  icon: const Icon(Icons.menu_book_outlined),
+                  label: Text(AppLocalizations.of(context)!.openInReaderAction),
+                ),
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(AppLocalizations.of(context)!.editAction),
+                ),
               ],
             ),
           ],
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              TextButton.icon(
-                onPressed: onOpenReference,
-                icon: const Icon(Icons.menu_book_outlined),
-                label: const Text('Open in Reader'),
-              ),
-              const SizedBox(width: 8),
-              TextButton.icon(
-                onPressed: onEdit,
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Edit'),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
-    ),
     );
   }
 }

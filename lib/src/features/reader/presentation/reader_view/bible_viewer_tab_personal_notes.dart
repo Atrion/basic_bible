@@ -11,7 +11,7 @@ class _PersonalNotesSheet extends StatelessWidget {
     required this.books,
     required this.annotations,
     required this.onCreate,
-    required this.onPreviewLinkedVerse,
+    required this.onPreviewVerses,
     required this.onOpenReference,
     required this.onViewDetails,
     required this.onEdit,
@@ -23,7 +23,7 @@ class _PersonalNotesSheet extends StatelessWidget {
   final List<BibleBook> books;
   final List<UserAnnotation> annotations;
   final Future<void> Function() onCreate;
-  final Future<void> Function(AnnotationVerseLink link) onPreviewLinkedVerse;
+  final Future<void> Function(AnnotationVerseRange verses) onPreviewVerses;
   final ValueChanged<UserAnnotation> onOpenReference;
   final ValueChanged<UserAnnotation> onViewDetails;
   final ValueChanged<UserAnnotation> onEdit;
@@ -67,16 +67,22 @@ class _PersonalNotesSheet extends StatelessWidget {
                     ),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: Text(
-                    verseText,
-                    style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+                  // Only the verse uses the reader font; the rest is app UI.
+                  child: Consumer(
+                    builder: (context, ref, _) => Text(
+                      verseText,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        height: 1.5,
+                        fontFamily: ref.watch(readerFontFamilyProvider),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  annotations.length == 1
-                      ? 'Saved Annotation'
-                      : 'Saved Annotations',
+                  AppLocalizations.of(
+                    context,
+                  )!.savedAnnotationsTitle(annotations.length),
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -87,7 +93,7 @@ class _PersonalNotesSheet extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => onCreate(),
                     icon: const Icon(Icons.note_add_outlined),
-                    label: const Text('Add Note'),
+                    label: Text(AppLocalizations.of(context)!.addNoteAction),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -95,7 +101,7 @@ class _PersonalNotesSheet extends StatelessWidget {
                   _PersonalNoteCard(
                     annotation: annotation,
                     books: books,
-                    onPreviewLinkedVerse: onPreviewLinkedVerse,
+                    onPreviewVerses: onPreviewVerses,
                     onOpenReference: () => onOpenReference(annotation),
                     onViewDetails: () => onViewDetails(annotation),
                     onEdit: () => onEdit(annotation),
@@ -116,7 +122,7 @@ class _PersonalNoteCard extends StatelessWidget {
   const _PersonalNoteCard({
     required this.annotation,
     required this.books,
-    required this.onPreviewLinkedVerse,
+    required this.onPreviewVerses,
     required this.onOpenReference,
     required this.onViewDetails,
     required this.onEdit,
@@ -125,7 +131,7 @@ class _PersonalNoteCard extends StatelessWidget {
 
   final UserAnnotation annotation;
   final List<BibleBook> books;
-  final Future<void> Function(AnnotationVerseLink link) onPreviewLinkedVerse;
+  final Future<void> Function(AnnotationVerseRange verses) onPreviewVerses;
   final VoidCallback onOpenReference;
   final VoidCallback onViewDetails;
   final VoidCallback onEdit;
@@ -211,7 +217,7 @@ class _PersonalNoteCard extends StatelessWidget {
                   child: Text(
                     annotation.noteText?.trim().isNotEmpty == true
                         ? annotation.noteText!.trim()
-                        : 'Saved highlight',
+                        : AppLocalizations.of(context)!.savedHighlightLabel,
                     style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
@@ -223,7 +229,7 @@ class _PersonalNoteCard extends StatelessWidget {
                 LinkedVersesSection.grouped(
                   books: books,
                   ranges: linkedRanges,
-                  onPreviewLinkedVerse: onPreviewLinkedVerse,
+                  onPreviewVerses: onPreviewVerses,
                   maxVisible: kLinkedReferencesPreviewLimit,
                 ),
               ],
@@ -240,7 +246,7 @@ class _PersonalNoteCard extends StatelessWidget {
                   TextButton.icon(
                     onPressed: onViewDetails,
                     icon: const Icon(Icons.visibility_outlined),
-                    label: const Text('View'),
+                    label: Text(AppLocalizations.of(context)!.viewAction),
                   ),
                   TextButton.icon(
                     onPressed: onEdit,
@@ -250,7 +256,7 @@ class _PersonalNoteCard extends StatelessWidget {
                   TextButton.icon(
                     onPressed: onDelete,
                     icon: const Icon(Icons.delete_outline),
-                    label: const Text('Delete'),
+                    label: Text(AppLocalizations.of(context)!.deleteAction),
                   ),
                 ],
               ),
