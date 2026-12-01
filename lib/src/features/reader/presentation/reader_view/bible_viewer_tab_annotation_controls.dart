@@ -15,24 +15,28 @@ class _VerseAnnotationButton extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
 
-    return Tooltip(
-      message: l10n.readerFootnotesTooltip,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(14),
-          child: Ink(
-            width: compact ? 22 : 30,
-            height: compact ? 22 : 30,
-            decoration: BoxDecoration(
-              color: colors.surfaceContainerHighest.withValues(alpha: 0.38),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              Icons.notes_outlined,
-              size: compact ? 14 : 18,
-              color: colors.onSurfaceVariant,
+    // The tooltip is interface text, so it keeps the app font (#100).
+    return Theme(
+      data: ReaderFontScope.appTheme(context),
+      child: Tooltip(
+        message: l10n.readerFootnotesTooltip,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(14),
+            child: Ink(
+              width: compact ? 22 : 30,
+              height: compact ? 22 : 30,
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest.withValues(alpha: 0.38),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                Icons.notes_outlined,
+                size: compact ? 14 : 18,
+                color: colors.onSurfaceVariant,
+              ),
             ),
           ),
         ),
@@ -52,24 +56,28 @@ class _VerseNoteButton extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
 
-    return Tooltip(
-      message: l10n.readerNotesTooltip,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(14),
-          child: Ink(
-            width: compact ? 22 : 30,
-            height: compact ? 22 : 30,
-            decoration: BoxDecoration(
-              color: colors.surfaceContainerHighest.withValues(alpha: 0.38),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(
-              Icons.sticky_note_2_outlined,
-              size: compact ? 14 : 18,
-              color: colors.secondary,
+    // The tooltip is interface text, so it keeps the app font (#100).
+    return Theme(
+      data: ReaderFontScope.appTheme(context),
+      child: Tooltip(
+        message: l10n.readerNotesTooltip,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(14),
+            child: Ink(
+              width: compact ? 22 : 30,
+              height: compact ? 22 : 30,
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerHighest.withValues(alpha: 0.38),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                Icons.sticky_note_2_outlined,
+                size: compact ? 14 : 18,
+                color: colors.secondary,
+              ),
             ),
           ),
         ),
@@ -81,15 +89,22 @@ class _VerseNoteButton extends StatelessWidget {
 class _InlineVerseSelector extends StatelessWidget {
   const _InlineVerseSelector({
     required this.verseNumber,
+    required this.fontSize,
     required this.color,
     required this.isSelected,
     required this.hasNote,
     required this.onTap,
+    this.fontFamily,
     this.inlineOnly = false,
     this.backgroundColor,
   });
 
   final int verseNumber;
+
+  /// Text inside a WidgetSpan doesn't inherit the paragraph's TextStyle, so
+  /// the reader size and font have to be passed in explicitly.
+  final double fontSize;
+  final String? fontFamily;
   final Color color;
   final bool isSelected;
   final bool hasNote;
@@ -102,8 +117,15 @@ class _InlineVerseSelector extends StatelessWidget {
     final theme = Theme.of(context);
     final numberText = Text(
       '$verseNumber',
-      style: TextStyle(fontWeight: FontWeight.bold, color: color),
+      style: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: fontSize,
+        fontWeight: FontWeight.bold,
+        color: color,
+      ),
     );
+    // Keep the note marker proportional to the number it sits beside.
+    final iconScale = fontSize / (FontSizeService.defaultSize - 2);
 
     if (inlineOnly) {
       return GestureDetector(
@@ -123,7 +145,7 @@ class _InlineVerseSelector extends StatelessWidget {
                 const SizedBox(width: 3),
                 Icon(
                   Icons.bookmark_rounded,
-                  size: 11,
+                  size: 11 * iconScale,
                   color: theme.colorScheme.secondary,
                 ),
               ],
@@ -156,7 +178,7 @@ class _InlineVerseSelector extends StatelessWidget {
               const SizedBox(width: 3),
               Icon(
                 Icons.bookmark_rounded,
-                size: 12,
+                size: 12 * iconScale,
                 color: theme.colorScheme.secondary,
               ),
             ],
@@ -203,7 +225,7 @@ class _VerseSelectionBar extends StatelessWidget {
     final referenceLabel = references.length == 1
         ? '${displayBookNameForReference(books, firstReference.bookId)} '
               '${firstReference.chapter}:${firstReference.verse ?? ''}'
-        : '${references.length} verses selected';
+        : AppLocalizations.of(context)!.versesSelectedLabel(references.length);
     final hasSavedNote = existingAnnotations.any(
       (annotation) => annotation.hasNoteText,
     );
@@ -250,8 +272,10 @@ class _VerseSelectionBar extends StatelessWidget {
                 if (hasSavedNote || hasHighlight)
                   Text(
                     [
-                      if (hasSavedNote) 'saved note',
-                      if (hasHighlight) 'saved highlight',
+                      if (hasSavedNote)
+                        AppLocalizations.of(context)!.savedNoteBadge,
+                      if (hasHighlight)
+                        AppLocalizations.of(context)!.savedHighlightBadge,
                     ].join(' • '),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.secondary,
@@ -265,28 +289,28 @@ class _VerseSelectionBar extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            // Mouse wheel / drag scrolling on desktop too, not just touch.
+            HorizontalMouseScrollView(
               child: Row(
                 children: [
                   _SelectionActionButton(
                     icon: Icons.highlight_alt_rounded,
-                    label: 'Highlight',
+                    label: AppLocalizations.of(context)!.highlightAction,
                     onPressed: isBusy ? null : onHighlightPressed,
                   ),
                   _SelectionActionButton(
                     icon: Icons.note_alt_outlined,
-                    label: 'Note',
+                    label: AppLocalizations.of(context)!.noteAction,
                     onPressed: isBusy ? null : onNotePressed,
                   ),
                   _SelectionActionButton(
                     icon: Icons.copy_all_outlined,
-                    label: 'Copy',
+                    label: AppLocalizations.of(context)!.copyAction,
                     onPressed: isBusy ? null : onCopyPressed,
                   ),
                   _SelectionActionButton(
                     icon: Icons.share_outlined,
-                    label: 'Share',
+                    label: AppLocalizations.of(context)!.shareAction,
                     onPressed: isBusy ? null : onSharePressed,
                   ),
                 ],
@@ -342,7 +366,7 @@ class _VerseSelectionBar extends StatelessWidget {
               if (hasNoteHighlight && !hasStandaloneHighlight) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Note highlights are edited from the note itself.',
+                  AppLocalizations.of(context)!.noteHighlightsEditedFromNote,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

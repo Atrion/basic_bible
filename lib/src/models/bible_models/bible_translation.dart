@@ -46,32 +46,63 @@ class BibleTranslationArtifact extends Equatable {
   ];
 }
 
-/// Copyright / licensing details for a translation, from the catalog (#18).
+/// Copyright and license facts for a translation, from the remote catalog
+/// (`license`, `copyrightNotice`, …) or the built-in fallbacks.
 class BibleTranslationRights extends Equatable {
   const BibleTranslationRights({
-    this.license,
+    this.status = '',
+    this.license = '',
     this.licenseUrl,
-    this.copyrightNotice,
+    this.copyrightNotice = '',
     this.sourceUrl,
+    this.notesUrl,
+    this.allowDownload = true,
+    this.allowBundling = false,
   });
 
-  /// Short label, e.g. "Public Domain".
-  final String? license;
+  /// Machine-readable status, e.g. `public_domain`.
+  final String status;
+
+  /// Human-readable license name, e.g. "Public Domain".
+  final String license;
   final String? licenseUrl;
 
-  /// Longer statement about the rights, shown in the details sheet.
-  final String? copyrightNotice;
+  /// The rights holder's statement, shown verbatim.
+  final String copyrightNotice;
 
-  /// Where the text was published (e.g. the translation's website).
+  /// Where the text was obtained from.
   final String? sourceUrl;
 
+  /// Full rights review notes (a web page).
+  final String? notesUrl;
+
+  /// False when the rights holder doesn't permit in-app download.
+  final bool allowDownload;
+  final bool allowBundling;
+
+  bool get isPublicDomain => status == 'public_domain';
+
+  /// True when there is nothing to show (no text, links or restrictions).
   bool get isEmpty =>
-      [license, licenseUrl, copyrightNotice, sourceUrl].every(
-        (value) => value == null || value.trim().isEmpty,
-      );
+      status.trim().isEmpty &&
+      license.trim().isEmpty &&
+      copyrightNotice.trim().isEmpty &&
+      (licenseUrl?.trim().isEmpty ?? true) &&
+      (sourceUrl?.trim().isEmpty ?? true) &&
+      (notesUrl?.trim().isEmpty ?? true) &&
+      allowDownload;
 
   @override
-  List<Object?> get props => [license, licenseUrl, copyrightNotice, sourceUrl];
+  List<Object?> get props => [
+    status,
+    license,
+    licenseUrl,
+    copyrightNotice,
+    sourceUrl,
+    notesUrl,
+    allowDownload,
+    allowBundling,
+  ];
 }
 
 class BibleTranslation extends Equatable {
@@ -89,7 +120,7 @@ class BibleTranslation extends Equatable {
   final int displayOrder;
   final List<BibleTranslationArtifact> artifacts;
 
-  /// Null when nothing is known (e.g. an imported file).
+  /// Null when unknown, e.g. for a user-imported file.
   final BibleTranslationRights? rights;
 
   const BibleTranslation({

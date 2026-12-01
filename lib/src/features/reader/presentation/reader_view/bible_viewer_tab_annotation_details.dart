@@ -22,6 +22,7 @@ class _VerseDetailsSheet extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final boldDivineName = ref.watch(boldDivineNameProvider);
+    final boldWordsOfJesus = ref.watch(boldWordsOfJesusProvider);
     final underlineProperNames = ref.watch(underlineProperNamesProvider);
     final underlineWordMetadata = ref.watch(underlineWordMetadataProvider);
     final bracketTranslatorAdditions = ref.watch(
@@ -29,6 +30,9 @@ class _VerseDetailsSheet extends ConsumerWidget {
     );
     final useSourceBoldStyling = ref.watch(useSourceBoldStylingProvider);
     final showSourceDetails = ref.watch(showSourceDetailsProvider);
+    // The verse and the footnote/reference text use the reader font; the
+    // rest of the sheet is app UI.
+    final readerFontFamily = ref.watch(readerFontFamilyProvider);
     final versePreview = _VersePreviewText(
       verse: verse,
       annotationEntries: annotationEntries,
@@ -76,10 +80,12 @@ class _VerseDetailsSheet extends ConsumerWidget {
                     height: 1.55,
                     fontSize: 18,
                     color: theme.textTheme.bodyLarge?.color,
+                    fontFamily: readerFontFamily,
                   ),
                   children: versePreview.inlineSpans(
                     colors,
                     boldDivineName: boldDivineName,
+                    boldWordsOfJesus: boldWordsOfJesus,
                     bracketTranslatorAdditions: bracketTranslatorAdditions,
                     underlineProperNames: underlineProperNames,
                     underlineWordMetadata: underlineWordMetadata,
@@ -96,6 +102,7 @@ class _VerseDetailsSheet extends ConsumerWidget {
               for (final entry in annotationEntries)
                 _VerseAnnotationRow(
                   entry: entry,
+                  fontFamily: readerFontFamily,
                   onReferenceTap: onReferenceTap,
                 ),
             ],
@@ -215,7 +222,7 @@ class _VerseMetadataSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Source details',
+            AppLocalizations.of(context)!.sourceDetailsTitle,
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
               color: colors.onSurface,
@@ -224,25 +231,25 @@ class _VerseMetadataSection extends StatelessWidget {
           const SizedBox(height: 10),
           if (summary.quoteSpeakers.isNotEmpty)
             _VerseMetadataGroup(
-              label: 'Quote speaker',
+              label: AppLocalizations.of(context)!.quoteSpeakerLabel,
               values: summary.quoteSpeakers,
               icon: Icons.record_voice_over_outlined,
             ),
           if (summary.strongs.isNotEmpty)
             _VerseMetadataGroup(
-              label: "Strong's",
+              label: AppLocalizations.of(context)!.strongsLabel,
               values: summary.strongs,
               icon: Icons.tag_outlined,
             ),
           if (summary.lemmas.isNotEmpty)
             _VerseMetadataGroup(
-              label: 'Lemma',
+              label: AppLocalizations.of(context)!.lemmaLabel,
               values: summary.lemmas,
               icon: Icons.translate_outlined,
             ),
           if (summary.morphologies.isNotEmpty)
             _VerseMetadataGroup(
-              label: 'Morphology',
+              label: AppLocalizations.of(context)!.morphologyLabel,
               values: summary.morphologies,
               icon: Icons.account_tree_outlined,
             ),
@@ -331,6 +338,7 @@ class _VersePreviewText {
   List<InlineSpan> inlineSpans(
     ColorScheme colors, {
     bool boldDivineName = false,
+    bool boldWordsOfJesus = false,
     bool bracketTranslatorAdditions = true,
     bool underlineProperNames = true,
     bool underlineWordMetadata = false,
@@ -352,12 +360,18 @@ class _VersePreviewText {
             bracketTranslatorAdditions: bracketTranslatorAdditions,
           ),
           style: TextStyle(
-            color: _spanColor(span.kind, colors),
+            color: _spanColor(
+              span.kind,
+              colors,
+              styleWordMetadata: underlineWordMetadata,
+            ),
             fontStyle: _spanFontStyle(span.kind),
             fontWeight: _spanFontWeight(
               span.kind,
               boldDivineName: boldDivineName,
+              boldWordsOfJesus: boldWordsOfJesus,
               useSourceBoldStyling: useSourceBoldStyling,
+              styleWordMetadata: underlineWordMetadata,
             ),
             decoration: _spanDecoration(
               span.kind,
@@ -413,7 +427,7 @@ class _VersePreviewText {
 
       if (startsNewLine) {
         text = '\n$text';
-      } else if (_shouldInsertSpace(previousText, text)) {
+      } else if (needsSpaceBetweenSpans(previousText, text)) {
         text = ' $text';
       }
 
@@ -424,13 +438,6 @@ class _VersePreviewText {
     }
 
     return displaySpans;
-  }
-
-  bool _shouldInsertSpace(String previousText, String currentText) {
-    if (previousText.isEmpty) return false;
-    if (currentText.startsWith(RegExp(r"[.,;:!?)}\]”’]"))) return false;
-    if (RegExp(r"[(\[{“‘/]$").hasMatch(previousText)) return false;
-    return true;
   }
 
   String _spanText(
@@ -492,12 +499,17 @@ class _VersePreviewText {
         .toList();
   }
 
-  Color? _spanColor(BibleVerseSpanKind kind, ColorScheme colors) {
+  Color? _spanColor(
+    BibleVerseSpanKind kind,
+    ColorScheme colors, {
+    bool styleWordMetadata = false,
+  }) {
     switch (kind) {
       case BibleVerseSpanKind.wordsOfJesus:
         return Colors.red.shade700;
+      // Strong's-tagged words: accent colour only with "Highlight Strong's Words".
       case BibleVerseSpanKind.word:
-        return colors.secondary;
+        return styleWordMetadata ? colors.secondary : colors.onSurface;
       default:
         return colors.onSurface;
     }
@@ -521,11 +533,13 @@ class _VersePreviewText {
   FontWeight _spanFontWeight(
     BibleVerseSpanKind kind, {
     bool boldDivineName = false,
+    bool boldWordsOfJesus = false,
     bool useSourceBoldStyling = true,
+    bool styleWordMetadata = false,
   }) {
     switch (kind) {
       case BibleVerseSpanKind.wordsOfJesus:
-        return FontWeight.w600;
+        return boldWordsOfJesus ? FontWeight.w600 : FontWeight.normal;
       case BibleVerseSpanKind.divineNameTag:
         return boldDivineName ? FontWeight.w700 : FontWeight.normal;
       case BibleVerseSpanKind.acrosticHeading:
@@ -533,7 +547,7 @@ class _VersePreviewText {
       case BibleVerseSpanKind.keyword:
         return useSourceBoldStyling ? FontWeight.w700 : FontWeight.normal;
       case BibleVerseSpanKind.word:
-        return FontWeight.w500;
+        return styleWordMetadata ? FontWeight.w500 : FontWeight.normal;
       default:
         return FontWeight.normal;
     }
@@ -556,9 +570,16 @@ class _VersePreviewText {
 }
 
 class _VerseAnnotationRow extends StatelessWidget {
-  const _VerseAnnotationRow({required this.entry, this.onReferenceTap});
+  const _VerseAnnotationRow({
+    required this.entry,
+    this.fontFamily,
+    this.onReferenceTap,
+  });
 
   final _VerseAnnotationEntry entry;
+
+  /// The reader font, for the footnote or reference text (not its label).
+  final String? fontFamily;
   final ValueChanged<_ReferenceTarget>? onReferenceTap;
 
   @override
@@ -611,11 +632,15 @@ class _VerseAnnotationRow extends StatelessWidget {
                                   color: colors.onSurfaceVariant,
                                 ),
                               ),
-                            TextSpan(text: entry.bodyText),
+                            TextSpan(
+                              text: entry.bodyText,
+                              style: TextStyle(fontFamily: fontFamily),
+                            ),
                             if (entry.quotedText != null)
                               TextSpan(
                                 text: ' \u201c${entry.quotedText}\u201d',
-                                style: const TextStyle(
+                                style: TextStyle(
+                                  fontFamily: fontFamily,
                                   fontStyle: FontStyle.italic,
                                 ),
                               ),
@@ -628,6 +653,7 @@ class _VerseAnnotationRow extends StatelessWidget {
                           fontSize: 18,
                           fontWeight: FontWeight.w400,
                           height: 1.5,
+                          fontFamily: fontFamily,
                         ),
                       ),
                 if (entry.showTargetChips) ...[

@@ -80,7 +80,7 @@ class MobileGoogleAuthService implements api.GoogleAuthService {
   }
 
   @override
-  Future<String> getAccessToken() async {
+  Future<String> getAccessToken({bool interactive = false}) async {
     await _ensureInitialized();
     var account = _account;
     if (account == null) {

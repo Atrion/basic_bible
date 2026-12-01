@@ -26,9 +26,12 @@ class TranslationDatabaseManager {
   }
 
   /// Closes and removes the connection for [translationId].
-  /// Call this (and await it) before deleting or replacing the underlying
-  /// storage: on web, closing writes the connection's copy of the database
-  /// back, which would otherwise race with — and overwrite — a replacement.
+  ///
+  /// Await this before deleting or replacing the underlying storage. Until
+  /// the close completes, the old connection still owns the `-wal`/`-shm`
+  /// files (native), and on web closing writes the connection's copy of the
+  /// database back, which would otherwise race with — and overwrite — a
+  /// replacement.
   Future<void> close(String translationId) async {
     await _cache.remove(translationId)?.close();
   }

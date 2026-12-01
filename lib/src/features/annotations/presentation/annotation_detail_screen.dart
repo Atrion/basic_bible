@@ -1,3 +1,4 @@
+import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/features/annotations/models/annotation_verse_ranges.dart';
 import 'package:basic_bible/src/features/annotations/models/user_annotations.dart';
 import 'package:basic_bible/src/features/annotations/presentation/annotation_theme.dart';
@@ -12,7 +13,7 @@ class AnnotationDetailScreen extends StatelessWidget {
     super.key,
     required this.annotation,
     required this.books,
-    required this.onPreviewLinkedVerse,
+    required this.onPreviewVerses,
     required this.onOpenReference,
     required this.onEdit,
     required this.onDelete,
@@ -20,7 +21,7 @@ class AnnotationDetailScreen extends StatelessWidget {
 
   final UserAnnotation annotation;
   final List<BibleBook> books;
-  final Future<void> Function(AnnotationVerseLink link) onPreviewLinkedVerse;
+  final Future<void> Function(AnnotationVerseRange verses) onPreviewVerses;
   final Future<void> Function() onOpenReference;
   final Future<void> Function() onEdit;
   final Future<void> Function() onDelete;
@@ -35,6 +36,10 @@ class AnnotationDetailScreen extends StatelessWidget {
             theme.colorScheme.primary,
           );
     final primary = annotation.primaryVerse;
+    // Verses read as sections ("Luke 15:5-7") or single verses: the range
+    // holding the primary verse is the heading, the rest are chips. Only the
+    // new/edit note screens list every verse individually (so each can be
+    // removed).
     final verseRanges = annotation.verseRanges;
     final referenceLabel = verseRanges.first.label(
       displayBookNameForReference(books, verseRanges.first.bookId),
@@ -44,18 +49,20 @@ class AnnotationDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          annotation.hasNoteText ? 'Note Details' : 'Highlight Details',
+          annotation.hasNoteText
+              ? AppLocalizations.of(context)!.noteDetailsTitle
+              : AppLocalizations.of(context)!.highlightDetailsTitle,
         ),
         actions: [
           IconButton(
             onPressed: () async => onEdit(),
             icon: const Icon(Icons.edit_outlined),
-            tooltip: 'Edit',
+            tooltip: AppLocalizations.of(context)!.editAction,
           ),
           IconButton(
             onPressed: () async => onDelete(),
             icon: const Icon(Icons.delete_outline),
-            tooltip: 'Delete',
+            tooltip: AppLocalizations.of(context)!.deleteAction,
           ),
         ],
       ),
@@ -78,7 +85,9 @@ class AnnotationDetailScreen extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     _TypePill(
-                      label: annotation.hasNoteText ? 'Note' : 'Highlight',
+                      label: annotation.hasNoteText
+                          ? AppLocalizations.of(context)!.noteAction
+                          : AppLocalizations.of(context)!.highlightAction,
                     ),
                     if (highlightColor != null)
                       Container(
@@ -120,7 +129,7 @@ class AnnotationDetailScreen extends StatelessWidget {
                     child: Text(
                       annotation.noteText?.trim().isNotEmpty == true
                           ? annotation.noteText!.trim()
-                          : 'Saved highlight',
+                          : AppLocalizations.of(context)!.savedHighlightLabel,
                       style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
                     ),
                   ),
@@ -130,13 +139,13 @@ class AnnotationDetailScreen extends StatelessWidget {
                   LinkedVersesSection.grouped(
                     books: books,
                     ranges: linkedRanges,
-                    onPreviewLinkedVerse: onPreviewLinkedVerse,
+                    onPreviewVerses: onPreviewVerses,
                   ),
                 ],
                 if (annotation.labels.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(
-                    'Labels',
+                    AppLocalizations.of(context)!.labelsFieldLabel,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -157,13 +166,15 @@ class AnnotationDetailScreen extends StatelessWidget {
                     TextButton.icon(
                       onPressed: () async => onOpenReference(),
                       icon: const Icon(Icons.menu_book_outlined),
-                      label: const Text('Open in Reader'),
+                      label: Text(
+                        AppLocalizations.of(context)!.openInReaderAction,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     TextButton.icon(
                       onPressed: () async => onEdit(),
                       icon: const Icon(Icons.edit_outlined),
-                      label: const Text('Edit'),
+                      label: Text(AppLocalizations.of(context)!.editAction),
                     ),
                   ],
                 ),

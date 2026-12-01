@@ -20,6 +20,7 @@ extension _BibleTextViewStateDocument on _BibleTextViewState {
                       _DocumentBlockView(
                         block: block,
                         fontSize: widget.fontSize,
+                        lineSpacing: widget.lineSpacing,
                       ),
                   _isDocumentPoetrySection(section)
                       ? _buildDocumentPoetrySection(
@@ -66,6 +67,7 @@ extension _BibleTextViewStateDocument on _BibleTextViewState {
                       _DocumentBlockView(
                         block: block,
                         fontSize: widget.fontSize,
+                        lineSpacing: widget.lineSpacing,
                       ),
                   _isDocumentPoetrySection(section)
                       ? _buildDocumentPoetrySection(
@@ -179,9 +181,10 @@ extension _BibleTextViewStateDocument on _BibleTextViewState {
     return RichText(
       text: TextSpan(
         style: TextStyle(
+          fontFamily: _readerFontFamily(context),
           fontSize: widget.fontSize,
           color: Theme.of(context).textTheme.bodyLarge?.color,
-          height: 1.7,
+          height: 1.7 * widget.lineSpacing,
         ),
         children: [
           const WidgetSpan(
@@ -288,9 +291,10 @@ extension _BibleTextViewStateDocument on _BibleTextViewState {
                 child: RichText(
                   text: TextSpan(
                     style: TextStyle(
+                      fontFamily: _readerFontFamily(context),
                       fontSize: widget.fontSize,
                       color: Theme.of(context).textTheme.bodyLarge?.color,
-                      height: 1.7,
+                      height: 1.7 * widget.lineSpacing,
                     ),
                     children: [
                       WidgetSpan(
@@ -391,6 +395,9 @@ extension _BibleTextViewStateDocument on _BibleTextViewState {
     final state = _docVerseRenderState(context, bookId, chapterNumber, verse);
     return _InlineVerseSelector(
       verseNumber: verse.number,
+      // Matches the verse-list number size (body size - 2).
+      fontSize: widget.fontSize - 2,
+      fontFamily: _readerFontFamily(context),
       color: _verseNumberColor(context, bookId, chapterNumber, verse),
       isSelected: state.isSelected,
       hasNote: false,

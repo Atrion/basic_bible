@@ -44,7 +44,8 @@ Create one **OAuth client ID** per platform you ship:
 
 ### Android
 - Type: **Android**.
-- Package name: `ca.joshuamc.basic_bible`
+- Package name: `ca.fromgravelhill.bible` (this is the app ID, not the Kotlin
+  package name)
 - SHA-1: from the repo's `android/` folder run `./gradlew signingReport`
   and copy the debug (and later, release) SHA-1.
 - Also create a **Web application** OAuth client. Copy its **Client ID** and
@@ -54,9 +55,15 @@ Create one **OAuth client ID** per platform you ship:
 
 ### iOS (only if you ship iOS)
 - Type: **iOS**, bundle ID from `ios/Runner.xcodeproj`
-  (currently `com.example.basicBible` — change it to a real ID first).
+  (currently a placeholder ID — change it to a real one first, e.g. `ca.fromgravelhill.bible`).
 - Add the **reversed client ID** as a URL scheme in `ios/Runner/Info.plist`
   (`CFBundleURLTypes`), per the google_sign_in package README.
+
+### Web (the browser app)
+- Uses the same **Web application** client as Android.
+- Under **Authorized JavaScript origins** add every address the app is
+  served from: `https://atrion.github.io` (GitHub Pages) and, for local testing,
+  `http://localhost:5000` (the port `make run-web` uses).
 
 ## 4. Run / build with the credentials
 
@@ -76,6 +83,17 @@ flutter build apk      --dart-define-from-file=dart_defines.json
 - Desktop needs `GOOGLE_DESKTOP_CLIENT_ID` and `GOOGLE_DESKTOP_CLIENT_SECRET`.
 - Android needs `GOOGLE_WEB_CLIENT_ID` (used as the server client id).
 - iOS needs `GOOGLE_IOS_CLIENT_ID`.
+- Web needs `GOOGLE_WEB_CLIENT_ID` only. **Never** build the web app with
+  `--dart-define-from-file`: that would put the desktop client secret in the
+  public JavaScript. `make run-web` and `make deploy` pass just the web client
+  id (public by design), and `make deploy` runs `tool/check_web_build.dart`,
+  which stops the deploy if any other value from `dart_defines.json` is in
+  the build.
+
+On the web, Google gives no refresh token: Drive access lasts about an hour
+and is lost on page reload, and renewing it opens a popup, which browsers
+allow only from a click. The account stays signed in; Settings → Sync shows
+"Tap Sync now to reconnect" and automatic syncs wait until then.
 
 The VS Code launch configurations already pass this flag.
 
@@ -112,3 +130,10 @@ The extras use the `.sync` extension on purpose: the note sync treats every
 
 When you add a new synced setting, add its key to `kSyncedSettingKeys` and its
 provider to `reloadSyncedSettings` (`sync/application/settings_refresh.dart`).
+
+
+## Also: the privacy policy link
+
+Google's OAuth consent screen asks for a privacy policy URL. Use
+https://fromgravelhill.ca/from-gravel-hill-bible/privacy/ (the same page the
+app links to) and list `https://fromgravelhill.ca` as an authorized domain.

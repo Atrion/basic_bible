@@ -1,10 +1,5 @@
 part of 'bible_viewer_tab.dart';
 
-// Compiled once — _shouldInsertSpace runs per span per verse per frame, and
-// constructing RegExp objects inside it showed up as pure allocation churn.
-final RegExp _leadingNoSpacePattern = RegExp(r"^[.,;:!?)}\]”’]");
-final RegExp _trailingNoSpacePattern = RegExp(r"[(\[{“‘/]$");
-
 extension _BibleTextViewStateAnnotations on _BibleTextViewState {
   void _showVerseDetailsSheet(
     BuildContext context,
@@ -18,11 +13,13 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
       references: references,
     );
 
+    // Above the reader font, so the sheet's interface keeps the app font.
+    final appContext = ReaderFontScope.outside(context);
     showModalBottomSheet<void>(
-      context: context,
+      context: appContext,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) {
+      builder: inReaderScope(appContext, (sheetContext) {
         return _VerseDetailsSheet(
           referenceLabel:
               '${displayBookNameForReference(widget.books, widget.reference.bookId)} $chapterNumber:${verse.number}',
@@ -31,7 +28,7 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
           onReferenceTap: (referenceEntry) =>
               _previewReferenceFromSheet(sheetContext, referenceEntry),
         );
-      },
+      }),
     );
   }
 
@@ -43,7 +40,7 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
       context: sheetContext,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (previewContext) {
+      builder: inReaderScope(sheetContext, (previewContext) {
         return ReferencePreviewSheet(
           referenceLabel: target.label,
           reference: target.range?.start,
@@ -60,9 +57,9 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
                   )
                   .firstOrNull
                   ?.name ??
-              'Current translation',
+              AppLocalizations.of(context)!.currentTranslationLabel,
           books: widget.books,
-          returnLabel: 'Back to Details',
+          returnLabel: AppLocalizations.of(context)!.backToDetailsAction,
           onOpenInBible: (previewSheetContext, preview) async {
             await ref
                 .read(currentReferenceProvider.notifier)
@@ -75,7 +72,7 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
             }
           },
         );
-      },
+      }),
     );
   }
 
@@ -262,6 +259,7 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
     final baseColor = bodyColor ?? Theme.of(context).textTheme.bodyLarge?.color;
     final secondaryColor = Theme.of(context).colorScheme.secondary;
     final boldDivineName = ref.watch(boldDivineNameProvider);
+    final boldWordsOfJesus = ref.watch(boldWordsOfJesusProvider);
     final underlineProperNames = ref.watch(underlineProperNamesProvider);
     final underlineWordMetadata = ref.watch(underlineWordMetadataProvider);
     final bracketTranslatorAdditions = ref.watch(
@@ -280,12 +278,19 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
           ),
           recognizer: recognizer,
           style: TextStyle(
-            color: _spanColor(span.kind, baseColor, secondaryColor),
+            color: _spanColor(
+              span.kind,
+              baseColor,
+              secondaryColor,
+              styleWordMetadata: underlineWordMetadata,
+            ),
             fontStyle: _spanFontStyle(span.kind),
             fontWeight: _spanFontWeight(
               span.kind,
               boldDivineName: boldDivineName,
+              boldWordsOfJesus: boldWordsOfJesus,
               useSourceBoldStyling: useSourceBoldStyling,
+              styleWordMetadata: underlineWordMetadata,
             ),
             decoration: _spanDecoration(
               span.kind,
@@ -319,7 +324,7 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
       // collapse into "wordstucktogether" when rendered span-by-span.
       if (startsNewLine) {
         text = '\n$text';
-      } else if (_shouldInsertSpace(previousText, text)) {
+      } else if (needsSpaceBetweenSpans(previousText, text)) {
         text = ' $text';
       }
 
@@ -330,13 +335,6 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
     }
 
     return displaySpans;
-  }
-
-  bool _shouldInsertSpace(String previousText, String currentText) {
-    if (previousText.isEmpty) return false;
-    if (currentText.startsWith(_leadingNoSpacePattern)) return false;
-    if (_trailingNoSpacePattern.hasMatch(previousText)) return false;
-    return true;
   }
 
   String _spanText(
@@ -405,16 +403,20 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
   Color? _spanColor(
     BibleVerseSpanKind kind,
     Color? baseColor,
-    Color secondaryColor,
-  ) {
+    Color secondaryColor, {
+    bool styleWordMetadata = false,
+  }) {
     // Carry the dimming alpha from baseColor so verse-focus fading applies
     // uniformly to all span kinds, including red-letter and word spans.
     final alpha = baseColor?.a ?? 1.0;
     switch (kind) {
       case BibleVerseSpanKind.wordsOfJesus:
         return Colors.red.shade700.withValues(alpha: alpha);
+      // Strong's-tagged words: accent colour only with "Highlight Strong's Words".
       case BibleVerseSpanKind.word:
-        return secondaryColor.withValues(alpha: alpha);
+        return styleWordMetadata
+            ? secondaryColor.withValues(alpha: alpha)
+            : baseColor;
       default:
         return baseColor;
     }
@@ -438,11 +440,13 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
   FontWeight _spanFontWeight(
     BibleVerseSpanKind kind, {
     bool boldDivineName = false,
+    bool boldWordsOfJesus = false,
     bool useSourceBoldStyling = true,
+    bool styleWordMetadata = false,
   }) {
     switch (kind) {
       case BibleVerseSpanKind.wordsOfJesus:
-        return FontWeight.w600;
+        return boldWordsOfJesus ? FontWeight.w600 : FontWeight.normal;
       case BibleVerseSpanKind.divineNameTag:
         return boldDivineName ? FontWeight.w700 : FontWeight.normal;
       case BibleVerseSpanKind.acrosticHeading:
@@ -450,7 +454,7 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
       case BibleVerseSpanKind.keyword:
         return useSourceBoldStyling ? FontWeight.w700 : FontWeight.normal;
       case BibleVerseSpanKind.word:
-        return FontWeight.w500;
+        return styleWordMetadata ? FontWeight.w500 : FontWeight.normal;
       default:
         return FontWeight.normal;
     }

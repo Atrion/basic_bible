@@ -1,9 +1,8 @@
+import 'package:basic_bible/src/utils/app_strings.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
-import 'dart:typed_data';
 import 'package:archive/archive.dart' show GZipDecoder;
-import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -19,6 +18,7 @@ import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:basic_bible/src/services/app_database.dart';
 import 'package:basic_bible/src/services/translation_database_executor.dart';
 import 'package:basic_bible/src/services/translation_database_manager.dart';
+import 'package:basic_bible/src/services/verified_download.dart';
 
 import 'library_source_io.dart';
 
@@ -44,8 +44,8 @@ class AppBibleRepository {
   final Map<String, List<BibleBook>> _memoryCacheByTranslation = {};
   final LinkedHashMap<String, List<BibleBook>> _fullTranslationLru =
       LinkedHashMap<String, List<BibleBook>>();
-  final Map<String, LinkedHashMap<String, BibleChapter>> _chapterCacheByTranslation =
-      {};
+  final Map<String, LinkedHashMap<String, BibleChapter>>
+  _chapterCacheByTranslation = {};
   final Set<String> _sessionTranslationIds = {};
   String? _currentTranslationId;
   List<BibleBook> _currentBooks = [];
@@ -90,10 +90,7 @@ class AppBibleRepository {
       for (final t in builtInTranslations)
         applySessionState(
           mergeStoredTranslation(
-            base: mergeCatalogTranslation(
-              builtIn: t,
-              remote: remoteById[t.id],
-            ),
+            base: mergeCatalogTranslation(builtIn: t, remote: remoteById[t.id]),
             stored: storedById[t.id],
             overrideSourceType: true,
           ),
@@ -145,10 +142,12 @@ class AppBibleRepository {
     final stored = await _db.getInstalledTranslations();
     final translation = stored.firstWhere(
       (t) => t.id == translationId,
-      orElse: () => throw Exception('Translation $translationId not found.'),
+      orElse: () => throw Exception(
+        AppStrings.current.translationNotFoundMessage(translationId),
+      ),
     );
     if (translation.sourceType != BibleSourceType.import) {
-      throw Exception('Only imported translations can be deleted.');
+      throw Exception(AppStrings.current.onlyImportedCanBeDeleted);
     }
     await _invalidateCache(translationId);
     await _importService.deleteSourceFile(translation);
@@ -160,7 +159,9 @@ class AppBibleRepository {
     final stored = await _db.getInstalledTranslations();
     final storedTranslation = stored.firstWhere(
       (t) => t.id == translationId,
-      orElse: () => throw Exception('Translation $translationId not found.'),
+      orElse: () => throw Exception(
+        AppStrings.current.translationNotFoundMessage(translationId),
+      ),
     );
 
     BibleTranslation? catalogTranslation;
@@ -176,11 +177,11 @@ class AppBibleRepository {
     final effectiveTranslation = catalogTranslation ?? storedTranslation;
     if (effectiveTranslation.sourceType == BibleSourceType.import ||
         storedTranslation.sourceType == BibleSourceType.import) {
-      throw Exception('Imported translations must be deleted, not removed as downloads.');
+      throw Exception(AppStrings.current.importedMustBeDeleted);
     }
     if (effectiveTranslation.sourceType == BibleSourceType.asset ||
         effectiveTranslation.bundledByDefault) {
-      throw Exception('Bundled translations cannot be removed.');
+      throw Exception(AppStrings.current.bundledCannotBeRemoved);
     }
 
     await _invalidateCache(translationId);
@@ -192,8 +193,7 @@ class AppBibleRepository {
       languageName: effectiveTranslation.languageName,
       description: effectiveTranslation.description,
       isLocal: false,
-      githubUrl:
-          effectiveTranslation.githubUrl ?? storedTranslation.githubUrl,
+      githubUrl: effectiveTranslation.githubUrl ?? storedTranslation.githubUrl,
       format: effectiveTranslation.format,
       sourceType: BibleSourceType.download,
       bundledByDefault: effectiveTranslation.bundledByDefault,
@@ -383,7 +383,8 @@ class AppBibleRepository {
 
   Future<bool> _isCacheValid(String translationId) async {
     final meta = await _db.getInstalledTranslation(translationId);
-    if (meta == null || meta.parserVersion < kCurrentParserVersion) return false;
+    if (meta == null || meta.parserVersion < kCurrentParserVersion)
+      return false;
     if (!usesFileBackedStorage) return true;
     return pathExists(await _sqlitePathFor(translationId));
   }
@@ -397,7 +398,7 @@ class AppBibleRepository {
       await _dbManager.close(translationId);
       return;
     }
-    await deleteFileIfExists(await _sqlitePathFor(translationId));
+    await deleteSqliteDatabaseFiles(await _sqlitePathFor(translationId));
   }
 
   void _evictFromCache(String translationId) {
@@ -492,8 +493,9 @@ class AppBibleRepository {
     String translationId, {
     bool includeRemoteCatalog = false,
   }) async {
-    final builtIn =
-        builtInTranslations.where((t) => t.id == translationId).firstOrNull;
+    final builtIn = builtInTranslations
+        .where((t) => t.id == translationId)
+        .firstOrNull;
     final storedMatch = await _db.getInstalledTranslationModel(translationId);
     final remote = includeRemoteCatalog
         ? (await _fetchRemoteTranslationsSafely())
@@ -520,16 +522,17 @@ class AppBibleRepository {
         _sessionTranslationIds,
       );
     }
-    if (remote != null) return applySessionState(remote, _sessionTranslationIds);
+    if (remote != null)
+      return applySessionState(remote, _sessionTranslationIds);
     throw Exception('Translation $translationId not found');
   }
 
   // FIX #7: apply the same timeout used for artifact fetches.
   Future<List<BibleTranslation>> _fetchRemoteTranslationsSafely() async {
     try {
-      return await _catalogService
-          .fetchTranslations()
-          .timeout(_remoteRequestTimeout);
+      return await _catalogService.fetchTranslations().timeout(
+        _remoteRequestTimeout,
+      );
     } catch (e) {
       assert(() {
         debugPrint('[AppBibleRepository] Remote catalog fetch failed: $e');

@@ -81,7 +81,10 @@ void main() {
       created: DateTime(2025, 1, 1),
       updated: DateTime(2026, 11, 14, 9),
     );
-    final lastWeek = _annotation(noteText: 'b', created: DateTime(2026, 11, 10));
+    final lastWeek = _annotation(
+      noteText: 'b',
+      created: DateTime(2026, 11, 10),
+    );
 
     test('any time keeps everything', () {
       expect(

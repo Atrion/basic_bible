@@ -21,13 +21,15 @@ class _BibleTextView extends ConsumerStatefulWidget {
     required this.book,
     required this.chapter,
     required this.reference,
-    required this.displayReference,
+    required this.visibleReference,
     required this.fontSize,
+    required this.lineSpacing,
     required this.layoutMode,
     required this.continuousScrolling,
     required this.showBookIntroductions,
     required this.isSmallDevice,
     required this.bottomOverlayPadding,
+    required this.barOverlayPadding,
     required this.onVisibleReferenceChanged,
   });
 
@@ -37,13 +39,28 @@ class _BibleTextView extends ConsumerStatefulWidget {
   final BibleBook book;
   final BibleChapter chapter;
   final BibleReference reference;
-  final BibleReference displayReference;
+
+  /// The chapter on screen in continuous scrolling (see [_displayReference]).
+  /// A listenable rather than a value so a new visible chapter doesn't rebuild
+  /// this widget.
+  final ValueListenable<BibleReference?> visibleReference;
   final double fontSize;
+
+  /// Multiplier on each view's base line height (see [LineSpacing]).
+  final double lineSpacing;
   final ReaderLayoutMode layoutMode;
   final bool continuousScrolling;
   final bool showBookIntroductions;
   final bool isSmallDevice;
+
+  /// Space reserved under the content for every bottom overlay (the reader
+  /// bar plus the verse-selection tray when it's showing). Changes with
+  /// selection state.
   final double bottomOverlayPadding;
+
+  /// The part of [bottomOverlayPadding] taken by the reader bar alone.
+  /// Constant, so it's safe to use for sizing the viewport.
+  final double barOverlayPadding;
   final ValueChanged<BibleReference> onVisibleReferenceChanged;
 
   @override
@@ -51,6 +68,11 @@ class _BibleTextView extends ConsumerStatefulWidget {
 }
 
 class _BibleTextViewState extends ConsumerState<_BibleTextView> {
+  /// The user's chosen reader font, or null for the app default. Used by the
+  /// RichText verse widgets, which don't inherit the theme's font.
+  String? _readerFontFamily(BuildContext context) =>
+      ref.read(readerFontFamilyProvider);
+
   // Owned here so each _BibleTextView instance has exactly one ScrollPosition.
   // Previously it was passed from the parent, causing a brief double-attach
   // when the widget key changed and old/new instances overlapped during disposal.
@@ -76,6 +98,12 @@ class _BibleTextViewState extends ConsumerState<_BibleTextView> {
   bool _verseFocusRequested = false;
   bool _showSelectedVerseFocus = false;
   bool _visibleSyncQueued = false;
+  // Section the last viewport sync settled on (see
+  // _syncVisibleChapterFromViewport); null after the sections are rebuilt.
+  int? _lastSyncedSectionIndex;
+  // First and last chapter on screen at the last sync, to tell which way the
+  // user is scrolling (see _prefetchAheadOfScroll).
+  (int, int)? _lastVisibleRange;
   // True while an animated programmatic scroll (chapter navigation) is
   // running. Scroll notifications are not forwarded to the bar auto-hide
   // handler during that window, so tapping next/previous chapter doesn't
@@ -97,11 +125,11 @@ class _BibleTextViewState extends ConsumerState<_BibleTextView> {
   // scrolling works in continuous mode without hitting that crash.
   int? _armedVerseSectionIndex;
 
-  void _onContinuousControllerChanged() {
-    // Safe to setState directly: the controller defers notifications to the
-    // next frame, so this never fires while SPL is mid-layout.
-    if (mounted) setState(() {});
-  }
+  /// What the reader shows: in continuous scrolling the chapter on screen,
+  /// otherwise [_BibleTextView.reference].
+  BibleReference get _displayReference =>
+      (widget.continuousScrolling ? widget.visibleReference.value : null) ??
+      widget.reference;
 
   void _onContinuousChapterHydrated(String bookId, int chapterNumber) {
     if (!mounted) return;
@@ -119,20 +147,17 @@ class _BibleTextViewState extends ConsumerState<_BibleTextView> {
   @override
   void initState() {
     super.initState();
-    _continuousController =
-        ContinuousReaderController(
-            loadChapter: (bookId, chapterNumber) => ref
-                .read(bibleRepositoryProvider)
-                .loadChapterVerses(widget.translationId, bookId, chapterNumber),
-          )
-          ..onChapterHydrated = _onContinuousChapterHydrated
-          ..addListener(_onContinuousControllerChanged);
+    _continuousController = ContinuousReaderController(
+      loadChapter: (bookId, chapterNumber) => ref
+          .read(bibleRepositoryProvider)
+          .loadChapterVerses(widget.translationId, bookId, chapterNumber),
+    )..onChapterHydrated = _onContinuousChapterHydrated;
     _takeVerseFocusRequest();
     _rebuildContinuousSections();
     final initialReference =
         widget.continuousScrolling &&
-            _continuousSectionIndexFor(widget.displayReference) != null
-        ? widget.displayReference
+            _continuousSectionIndexFor(_displayReference) != null
+        ? _displayReference
         : widget.reference;
     // Seed the initial scroll position so the list opens at the right chapter
     // without any scrollTo animation (avoids position estimation error on first
@@ -157,8 +182,8 @@ class _BibleTextViewState extends ConsumerState<_BibleTextView> {
       _rebuildContinuousSections();
       final targetReference =
           widget.continuousScrolling &&
-              _continuousSectionIndexFor(widget.displayReference) != null
-          ? widget.displayReference
+              _continuousSectionIndexFor(_displayReference) != null
+          ? _displayReference
           : widget.reference;
       if (widget.continuousScrolling) {
         final targetIndex = _continuousSectionIndexFor(targetReference);
@@ -230,9 +255,7 @@ class _BibleTextViewState extends ConsumerState<_BibleTextView> {
 
   @override
   void dispose() {
-    _continuousController
-      ..removeListener(_onContinuousControllerChanged)
-      ..dispose();
+    _continuousController.dispose();
     _scrollController.dispose();
     _resetVerseTapRecognizers();
     super.dispose();
@@ -240,6 +263,10 @@ class _BibleTextViewState extends ConsumerState<_BibleTextView> {
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild the text when the reader font changes. Verse text is drawn with
+    // RichText, which ignores the inherited theme/default text style, so the
+    // family has to be passed into each span explicitly (_readerFontFamily).
+    ref.watch(readerFontFamilyProvider);
     // Listener catches mouse-wheel scroll (PointerScrollEvent) on desktop,
     // which does not set dragDetails on ScrollStartNotification.
     return Listener(

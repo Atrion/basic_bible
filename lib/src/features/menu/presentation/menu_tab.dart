@@ -1,3 +1,4 @@
+import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,27 +10,28 @@ class MenuTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context)!;
     return ListView(
       padding: const EdgeInsets.all(8.0),
       children: [
         // Notes
         ListTile(
           leading: const Icon(Icons.note),
-          title: const Text("Notes"),
+          title: Text(t.notesTitle),
           onTap: () => context.go('/home/notes'),
         ),
 
         // Prayer List
         ListTile(
           leading: const Icon(Icons.list_alt),
-          title: const Text("Prayer List"),
+          title: Text(t.menuPrayerList),
           onTap: () => context.push('/home/prayer-list'),
         ),
 
         // Verse of the Day
         ListTile(
           leading: const Icon(Icons.auto_stories),
-          title: const Text("Verse of the Day"),
+          title: Text(t.menuVersesOfTheDay),
           onTap: () => context.push('/home/verse-of-the-day'),
         ),
       ],

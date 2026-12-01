@@ -57,3 +57,7 @@ native/**/target/
 android/key.properties
 *.jks
 *.keystore
+
+# Built hymnal assets contain the full hymn text: generated from the private
+# tool/hymnals/sources submodule, never committed to this public repo.
+/assets/hymnals/*.json.gz

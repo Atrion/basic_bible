@@ -30,7 +30,9 @@ extension AppBibleRepositoryLoading on AppBibleRepository {
   /// without making [translationId] the repository's active translation, so
   /// the main reader's state is untouched. Falls back to the normal shell
   /// load only when nothing is cached yet.
-  Future<List<BibleBook>> loadShellWithoutActivating(String translationId) async {
+  Future<List<BibleBook>> loadShellWithoutActivating(
+    String translationId,
+  ) async {
     final inMemory = peekLoadedTranslation(translationId);
     if (inMemory != null) return inMemory;
     if (await _isCacheValid(translationId)) {
@@ -52,10 +54,7 @@ extension AppBibleRepositoryLoading on AppBibleRepository {
       activateLoadedTranslation(translationId);
       return Future.value(memoryCached);
     }
-    return _inFlight.run(
-      translationId,
-      () => _doLoadLocalBible(translationId),
-    );
+    return _inFlight.run(translationId, () => _doLoadLocalBible(translationId));
   }
 
   Future<List<BibleBook>> _doLoadLocalBible(String translationId) async {
@@ -69,7 +68,9 @@ extension AppBibleRepositoryLoading on AppBibleRepository {
       final path = await _sqlitePathFor(translationId);
       final translationDb = await _dbManager.open(translationId, path);
       final books = await translationDb.getBible();
-      if (books.isNotEmpty) return _rememberLoadedTranslation(translationId, books);
+      if (books.isNotEmpty) {
+        return _rememberLoadedTranslation(translationId, books);
+      }
     }
 
     try {
@@ -136,6 +137,11 @@ extension AppBibleRepositoryLoading on AppBibleRepository {
       final content = await _loadLocalContent(translation);
       // parse + model mapping both happen inside the worker isolate.
       final books = await compute(parseBibleContentToBooks, content);
+      // Never cache and version-stamp an empty parse: it would be treated as
+      // a valid translation and the reader would show nothing.
+      if (books.isEmpty) {
+        throw Exception('Translation ${translation.id} parsed to zero books.');
+      }
 
       final path = await _sqlitePathFor(translationId);
       final translationDb = await _dbManager.open(translationId, path);
@@ -164,7 +170,11 @@ extension AppBibleRepositoryLoading on AppBibleRepository {
     String bookId,
     int chapterNumber,
   ) async {
-    final cachedChapter = _lookupCachedChapter(translationId, bookId, chapterNumber);
+    final cachedChapter = _lookupCachedChapter(
+      translationId,
+      bookId,
+      chapterNumber,
+    );
     if (cachedChapter != null) {
       return cachedChapter;
     }
@@ -253,13 +263,13 @@ extension AppBibleRepositoryLoading on AppBibleRepository {
   Future<bool> _canReadWithoutNetwork(BibleTranslation translation) async {
     return switch (translation.sourceType) {
       BibleSourceType.asset => true,
-      BibleSourceType.session =>
-        peekLoadedTranslation(translation.id) != null,
+      BibleSourceType.session => peekLoadedTranslation(translation.id) != null,
       BibleSourceType.download => _isCacheValid(translation.id),
-      BibleSourceType.import => await _isCacheValid(translation.id) ||
-          (translation.filePath != null &&
-              translation.filePath!.isNotEmpty &&
-              await pathExists(translation.filePath!)),
+      BibleSourceType.import =>
+        await _isCacheValid(translation.id) ||
+            (translation.filePath != null &&
+                translation.filePath!.isNotEmpty &&
+                await pathExists(translation.filePath!)),
     };
   }
 
@@ -294,7 +304,9 @@ extension AppBibleRepositoryLoading on AppBibleRepository {
     return document.content;
   }
 
-  Future<List<BibleBook>> _loadImportedBooks(BibleTranslation translation) async {
+  Future<List<BibleBook>> _loadImportedBooks(
+    BibleTranslation translation,
+  ) async {
     final filePath = translation.filePath;
     if (filePath == null || filePath.isEmpty) {
       throw Exception(
@@ -362,12 +374,14 @@ extension AppBibleRepositoryLoading on AppBibleRepository {
             byteData.offsetInBytes,
             byteData.lengthInBytes,
           );
+    final path = await _sqlitePathFor(translation.id);
     await _dbManager.close(translation.id);
+    await deleteSqliteDatabaseFiles(path);
     // Works on web too (IndexedDB): the browser opens the prebuilt database
     // instead of parsing the XML and inserting ~31k verses on the main
     // thread, which took ~6 s of the first visit.
     await seedTranslationDatabase(
-      await _sqlitePathFor(translation.id),
+      path,
       bytes is Uint8List ? bytes : Uint8List.fromList(bytes),
     );
   }
@@ -388,7 +402,9 @@ extension AppBibleRepositoryLoading on AppBibleRepository {
     if (!await pathExists(sourcePath)) {
       throw Exception('Imported translation file was not found: $sourcePath');
     }
+    final path = await _sqlitePathFor(translation.id);
     await _dbManager.close(translation.id);
-    await copyFile(sourcePath, await _sqlitePathFor(translation.id));
+    await deleteSqliteDatabaseFiles(path);
+    await copyFile(sourcePath, path);
   }
 }

@@ -10,6 +10,10 @@ import 'package:basic_bible/l10n/app_localizations.dart';
 // Screens
 import 'features/home/application/view_models/reader_link_opener.dart';
 import 'features/home/presentation/home_screen.dart';
+import 'features/hymns/application/hymn_links.dart';
+import 'features/hymns/presentation/hymnal_library_screen.dart';
+import 'features/hymns/presentation/legal_takedown_screen.dart';
+import 'features/hymns/presentation/manage_repos_screen.dart';
 import 'features/reader/models/reader_deep_link.dart';
 import 'features/library/presentation/versions_screen.dart';
 import 'features/annotations/presentation/notes_screen.dart';
@@ -18,12 +22,16 @@ import 'features/settings/presentation/credits_screen.dart';
 import 'features/sync/presentation/sync_backup_screen.dart';
 import 'features/verse_of_day/presentation/verse_of_day_screen.dart';
 import 'features/settings/presentation/advanced_settings_screen.dart';
+import 'features/settings/presentation/reader_font_screen.dart';
 import 'views/placeholder/coming_soon_screen.dart';
 
 // Providers
 import 'features/settings/application/view_models/theme_view_model.dart'
     hide themeDataMap;
 import 'features/settings/application/view_models/language_view_model.dart';
+import 'features/settings/application/view_models/book_name_view_models.dart';
+import 'utils/app_strings.dart';
+import 'utils/reference_utils.dart';
 import 'features/sync/application/view_models/sync_view_models.dart';
 import 'services/app_database.dart';
 import 'services/shared_preferences_provider.dart';
@@ -116,7 +124,9 @@ class _MyAppState extends ConsumerState<MyApp> {
     _router = GoRouter(
       initialLocation: '/home',
       routes: [
-        GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+        GoRoute(path: '/', redirect: (_, _) => '/home'),
+        // The sample login screen is gone; keep old links working.
+        GoRoute(path: '/login', redirect: (_, _) => '/home'),
         GoRoute(
           path: '/coming-soon/:feature',
           builder: (context, state) => ComingSoonScreen(
@@ -153,9 +163,60 @@ class _MyAppState extends ConsumerState<MyApp> {
               path: 'advanced-settings',
               builder: (context, state) => const AdvancedSettingsScreen(),
             ),
+            // Settings is a bottom tab here; only the hymn-copyright report
+            // page lives under the old path.
+            GoRoute(
+              path: 'settings',
+              redirect: (context, state) =>
+                  state.uri.path == '/home/settings' ? '/home' : null,
+              routes: [
+                GoRoute(
+                  path: 'legal',
+                  builder: (context, state) => const LegalTakedownScreen(),
+                ),
+              ],
+            ),
+            GoRoute(
+              path: 'hymns',
+              redirect: (context, state) =>
+                  state.uri.path == '/home/hymns' ? '/home' : null,
+              routes: [
+                GoRoute(
+                  path: 'library',
+                  builder: (context, state) => const HymnalLibraryScreen(),
+                ),
+                GoRoute(
+                  path: 'repos',
+                  builder: (context, state) => const ManageReposScreen(),
+                ),
+                // Deep link to one hymn: /home/hymns/<bookId>/<number>.
+                // Bundled ids only (repository ids contain a slash).
+                GoRoute(
+                  path: ':bookId/:number',
+                  redirect: (context, state) {
+                    final number = int.tryParse(
+                      state.pathParameters['number'] ?? '',
+                    );
+                    final bookId = state.pathParameters['bookId'];
+                    if (number != null && bookId != null) {
+                      openHymnFromLink(
+                        ProviderScope.containerOf(context, listen: false),
+                        bookId,
+                        number,
+                      );
+                    }
+                    return '/home';
+                  },
+                ),
+              ],
+            ),
             GoRoute(
               path: 'notes',
               builder: (context, state) => const NotesScreen(),
+            ),
+            GoRoute(
+              path: 'font',
+              builder: (context, state) => const ReaderFontScreen(),
             ),
           ],
         ),
@@ -188,6 +249,11 @@ class _MyAppState extends ConsumerState<MyApp> {
   Widget build(BuildContext context) {
     final appTheme = ref.watch(themeProvider);
     final localelang = ref.watch(languageProvider);
+    // Settings read by code with no BuildContext: reference formatting and
+    // download/import errors. This root builds before any screen that
+    // watches the same providers, so they always see the new values.
+    BookNameStyle.current = ref.watch(bookNameStyleProvider);
+    AppStrings.languageCode = localelang;
 
     return MaterialApp.router(
       title: 'From Gravel Hill Bible',

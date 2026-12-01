@@ -1,39 +1,50 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 
+import 'package:basic_bible/src/features/library/data/remote_translation_catalog_service.dart'
+    show kLicenseNotesBaseUrl;
 import 'package:basic_bible/src/models/bible_models.dart';
 
 // =============================================================================
 // Built-in translation definitions
 // =============================================================================
 
-// Offline copies of the catalog's rights fields (#18), so the copyright line
-// shows before the remote catalog has ever been fetched. The catalog wins
-// when it is available (see mergeCatalogTranslation).
+// Offline fallbacks; the remote catalog's rights fields take precedence.
+const _ebiblePublicDomain = 'https://ebible.org/publicdomain.htm';
+
 const _kjvRights = BibleTranslationRights(
+  status: 'public_domain',
   license: 'Public Domain',
-  licenseUrl: 'https://ebible.org/publicdomain.htm',
+  licenseUrl: _ebiblePublicDomain,
   copyrightNotice:
-      'Embedded metadata says the text is firmly in the public domain outside '
-      'the UK, with UK printing restrictions under the historic '
-      "Crown/Queen's Printer regime.",
+      'Public domain outside the United Kingdom. In the UK, printing rights '
+      "are held under the historic Crown/Queen's Printer patent.",
   sourceUrl: 'https://ebible.org/Scriptures/',
+  notesUrl: '${kLicenseNotesBaseUrl}licenses/bibles/kjv.md',
+  allowBundling: true,
 );
+
 const _asvRights = BibleTranslationRights(
+  status: 'public_domain',
   license: 'Public Domain',
-  licenseUrl: 'https://ebible.org/publicdomain.htm',
+  licenseUrl: _ebiblePublicDomain,
   copyrightNotice:
       "The OSIS header states: 'We believe that this Bible is found in the "
       "Public Domain.'",
   sourceUrl: 'https://ebible.org/Scriptures/',
+  notesUrl: '${kLicenseNotesBaseUrl}licenses/bibles/asv.md',
+  allowBundling: true,
 );
+
 const _webRights = BibleTranslationRights(
+  status: 'public_domain',
   license: 'Public Domain',
   licenseUrl: 'https://worldenglishbible.org/',
   copyrightNotice:
-      'The USFX preface states that the World English Bible is in the public '
-      'domain and may be freely copied, distributed, and incorporated into '
-      'software.',
+      'The World English Bible is in the public domain and may be freely '
+      'copied, distributed, and incorporated into software.',
   sourceUrl: 'https://worldenglishbible.org/',
+  notesUrl: '${kLicenseNotesBaseUrl}licenses/bibles/web.md',
+  allowBundling: true,
 );
 
 /// The canonical list of translations shipped with the app.
@@ -139,7 +150,13 @@ BibleTranslation mergeCatalogTranslation({
     languageName: remote.languageName,
     description: remote.description,
     githubUrl: remote.githubUrl ?? builtIn.githubUrl,
-    format: remote.format == BibleFormat.auto ? builtIn.format : remote.format,
+    // A bundled translation's format describes the file shipped with the
+    // app, which the catalog knows nothing about.
+    format:
+        builtIn.sourceType == BibleSourceType.asset ||
+            remote.format == BibleFormat.auto
+        ? builtIn.format
+        : remote.format,
     bundledByDefault: remote.bundledByDefault || builtIn.bundledByDefault,
     displayOrder: remote.displayOrder,
     artifacts: remote.artifacts.isEmpty ? builtIn.artifacts : remote.artifacts,
@@ -158,8 +175,9 @@ BibleTranslation mergeStoredTranslation({
   bool overrideSourceType = false,
 }) {
   if (stored == null) return base;
-  final effectiveSourceType =
-      overrideSourceType ? base.sourceType : stored.sourceType;
+  final effectiveSourceType = overrideSourceType
+      ? base.sourceType
+      : stored.sourceType;
   // Build directly instead of copyWith so filePath can be explicitly cleared
   // to null for download/session types (copyWith cannot pass null).
   final resolvedFilePath = switch (effectiveSourceType) {
@@ -178,11 +196,19 @@ BibleTranslation mergeStoredTranslation({
     isLocal: stored.isLocal,
     filePath: resolvedFilePath,
     githubUrl: stored.githubUrl ?? base.githubUrl,
-    format: stored.format == BibleFormat.auto ? base.format : stored.format,
+    // The format must match filePath. For a bundled translation both come
+    // from the code: a row saved by an older version (KJV used to ship as
+    // USFX) would otherwise send kjv.sqlite.gz to the XML parser.
+    format:
+        effectiveSourceType == BibleSourceType.asset ||
+            stored.format == BibleFormat.auto
+        ? base.format
+        : stored.format,
     sourceType: effectiveSourceType,
     bundledByDefault: base.bundledByDefault,
     displayOrder: base.displayOrder,
     artifacts: base.artifacts,
+    // Not stored in the DB; from the catalog or built-in definition.
     rights: base.rights ?? stored.rights,
   );
 }

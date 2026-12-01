@@ -1,4 +1,6 @@
 import 'package:basic_bible/src/features/annotations/models/user_annotations.dart';
+import 'package:basic_bible/src/models/bible_models.dart';
+import 'package:basic_bible/src/utils/reference_utils.dart';
 
 /// A run of consecutive verses in one chapter of one translation, used to show
 /// a multi-verse note as "Genesis 1:1-5" instead of five separate references.
@@ -19,6 +21,12 @@ class AnnotationVerseRange {
   int get startVerse => first.verse;
   int get endVerse => verses.last.verse;
   bool get isSingleVerse => verses.length == 1;
+
+  /// The whole range as a passage, for previewing / opening all its verses.
+  BibleReferenceRange get passage => BibleReferenceRange(
+    start: first.reference,
+    endVerse: isSingleVerse ? null : endVerse,
+  );
 
   /// `"<book> <chapter>:<start>"` or `"<book> <chapter>:<start>-<end>"`.
   String label(String bookName) => isSingleVerse
@@ -55,8 +63,37 @@ bool _continues(AnnotationVerseLink previous, AnnotationVerseLink next) =>
     next.chapter == previous.chapter &&
     next.verse == previous.verse + 1;
 
+/// [links] in reading order (book, chapter, verse; then translation), for
+/// display. Stored order is whatever order verses were tapped in, which
+/// scattered a passage like Luke 15:1-32 into 31 separate chips.
+List<AnnotationVerseLink> sortVerseLinksInReadingOrder(
+  Iterable<AnnotationVerseLink> links,
+) {
+  final sorted = links.toList();
+  sorted.sort((a, b) {
+    final byReference = compareReferencesInReadingOrder(
+      a.reference,
+      b.reference,
+    );
+    return byReference != 0
+        ? byReference
+        : a.translationId.compareTo(b.translationId);
+  });
+  return sorted;
+}
+
 extension AnnotationVerseRangesX on UserAnnotation {
-  /// Every verse of the note grouped into ranges. The first range always
-  /// starts at [UserAnnotation.primaryVerse] and is the note's heading.
-  List<AnnotationVerseRange> get verseRanges => groupConsecutiveVerses(allVerses);
+  /// Every verse of the note, in reading order, grouped into ranges. The
+  /// first range is the one containing [UserAnnotation.primaryVerse] — the
+  /// note's heading — and the rest follow in reading order.
+  List<AnnotationVerseRange> get verseRanges {
+    final ranges = groupConsecutiveVerses(
+      sortVerseLinksInReadingOrder(allVerses),
+    );
+    final headingIndex = ranges.indexWhere(
+      (range) => range.verses.contains(primaryVerse),
+    );
+    if (headingIndex <= 0) return ranges;
+    return [ranges[headingIndex], ...ranges]..removeAt(headingIndex + 1);
+  }
 }

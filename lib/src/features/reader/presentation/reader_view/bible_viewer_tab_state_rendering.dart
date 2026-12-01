@@ -95,7 +95,11 @@ extension _BibleTextViewStateRendering on _BibleTextViewState {
     // in source order and without the "Introduction" label.
     if (isFrontMatterPage) {
       return [
-        _DocumentBlockSection(blocks: visibleBlocks, fontSize: widget.fontSize),
+        _DocumentBlockSection(
+          blocks: visibleBlocks,
+          fontSize: widget.fontSize,
+          lineSpacing: widget.lineSpacing,
+        ),
       ];
     }
 
@@ -107,9 +111,10 @@ extension _BibleTextViewStateRendering on _BibleTextViewState {
     // repeating long front-matter blocks on every chapter view.
     return [
       _DocumentBlockSection(
-        eyebrow: 'Introduction',
+        eyebrow: AppLocalizations.of(context)!.introductionLabel,
         blocks: visibleBlocks,
         fontSize: widget.fontSize,
+        lineSpacing: widget.lineSpacing,
       ),
     ];
   }
@@ -136,94 +141,108 @@ extension _BibleTextViewStateRendering on _BibleTextViewState {
     // rebuild at initialScrollIndex instead of animating from the old position.
     // This avoids the position estimation error that compounds over hundreds of
     // unhydrated placeholder sections.
-    return ScrollablePositionedList.builder(
-      key: _scrollableListKey,
-      initialScrollIndex: _scrollableListInitialIndex,
-      initialAlignment: 0.02,
-      itemScrollController: _continuousItemScrollController,
-      itemPositionsListener: _continuousItemPositionsListener,
-      padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        top: 16,
-        bottom: widget.bottomOverlayPadding,
-      ),
-      itemCount: _continuousSections.length,
-      itemBuilder: (context, index) {
-        final section = _continuousSections[index];
-        final chapterFuture = _continuousChapterFuture(section);
-        return Padding(
-          // No GlobalKey on the item root. ScrollablePositionedList builds
-          // the anchor item in two internal viewports simultaneously during
-          // scroll positioning; a GlobalKey here would be claimed by both
-          // trees at once, causing "Multiple widgets used the same GlobalKey"
-          // and the render-tree corruption cascade that follows.
-          // Chapter scroll-to is handled via _continuousItemScrollController
-          // which uses the item index, not a key context.
-          padding: const EdgeInsets.only(bottom: 28),
-          child: FutureBuilder<BibleChapter?>(
-            future: chapterFuture,
-            initialData: _hydratedContinuousChapter(
-              section.book.id,
-              section.chapter.number,
-            ),
-            builder: (context, snapshot) {
-              final hydratedChapter = snapshot.data;
-              final chapter = hydratedChapter ?? section.chapter;
-              final hasVerses = chapter.verses.isNotEmpty;
-              return _ChapterSectionView(
-                book: section.book,
-                chapter: chapter,
-                reference: widget.reference,
-                fontSize: widget.fontSize,
-                layoutMode: widget.layoutMode,
-                buildChapterBlocks: (chapter) =>
-                    _buildChapterBlocksFor(context, chapter),
-                buildVerse: (verse) => _buildVerseForChapter(
-                  context,
-                  section.book.id,
-                  section.chapter.number,
-                  verse,
-                  sectionIndex: index,
-                ),
-                buildDocumentView: () => _buildDocumentReadingViewForChapter(
-                  context,
-                  section.book.id,
-                  chapter,
-                  sectionIndex: index,
-                ),
-                buildInlineHeading: (block) =>
-                    _buildInlineSectionHeading(context, block),
-                introBuilder:
-                    section.chapter.number == 1 ||
-                        isFrontMatterChapter(section.chapter.number)
-                    ? () => Column(
-                        children: _buildBookIntroductionBlocksForBook(
-                          context,
-                          section.book,
-                          showForCurrentSection: true,
-                          isFrontMatterPage: isFrontMatterChapter(
-                            section.chapter.number,
+    // End the list above the floating reference bar instead of letting text
+    // scroll underneath it (same as the non-continuous view). Nothing is drawn
+    // behind the bar, so there is no see-through strip or seam, and a gap
+    // separates the bar from the text.
+    //
+    // Only the bar's constant height shrinks the viewport. The selection
+    // tray's extra space goes in the list's own padding (scroll extent), so
+    // selecting a verse never resizes the viewport — resizing it relayouts
+    // both of ScrollablePositionedList's internal viewports and can trigger
+    // "RenderViewport exceeded its maximum number of layout cycles".
+    return Padding(
+      padding: EdgeInsets.only(bottom: widget.barOverlayPadding),
+      child: ScrollablePositionedList.builder(
+        key: _scrollableListKey,
+        initialScrollIndex: _scrollableListInitialIndex,
+        initialAlignment: 0.02,
+        itemScrollController: _continuousItemScrollController,
+        itemPositionsListener: _continuousItemPositionsListener,
+        padding: EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 16,
+          bottom: widget.bottomOverlayPadding - widget.barOverlayPadding,
+        ),
+        itemCount: _continuousSections.length,
+        itemBuilder: (context, index) {
+          final section = _continuousSections[index];
+          final chapterFuture = _continuousChapterFuture(section);
+          return Padding(
+            // No GlobalKey on the item root. ScrollablePositionedList builds
+            // the anchor item in two internal viewports simultaneously during
+            // scroll positioning; a GlobalKey here would be claimed by both
+            // trees at once, causing "Multiple widgets used the same GlobalKey"
+            // and the render-tree corruption cascade that follows.
+            // Chapter scroll-to is handled via _continuousItemScrollController
+            // which uses the item index, not a key context.
+            padding: const EdgeInsets.only(bottom: 28),
+            child: FutureBuilder<BibleChapter?>(
+              future: chapterFuture,
+              initialData: _hydratedContinuousChapter(
+                section.book.id,
+                section.chapter.number,
+              ),
+              builder: (context, snapshot) {
+                final hydratedChapter = snapshot.data;
+                final chapter = hydratedChapter ?? section.chapter;
+                final hasVerses = chapter.verses.isNotEmpty;
+                return _ChapterSectionView(
+                  book: section.book,
+                  chapter: chapter,
+                  reference: widget.reference,
+                  fontSize: widget.fontSize,
+                  layoutMode: widget.layoutMode,
+                  buildChapterBlocks: (chapter) =>
+                      _buildChapterBlocksFor(context, chapter),
+                  buildVerse: (verse) => _buildVerseForChapter(
+                    context,
+                    section.book.id,
+                    section.chapter.number,
+                    verse,
+                    sectionIndex: index,
+                  ),
+                  buildDocumentView: () => _buildDocumentReadingViewForChapter(
+                    context,
+                    section.book.id,
+                    chapter,
+                    sectionIndex: index,
+                  ),
+                  buildInlineHeading: (block) =>
+                      _buildInlineSectionHeading(context, block),
+                  introBuilder:
+                      section.chapter.number == 1 ||
+                          isFrontMatterChapter(section.chapter.number)
+                      ? () => Column(
+                          children: _buildBookIntroductionBlocksForBook(
+                            context,
+                            section.book,
+                            showForCurrentSection: true,
+                            isFrontMatterPage: isFrontMatterChapter(
+                              section.chapter.number,
+                            ),
                           ),
-                        ),
-                      )
-                    : null,
-                headerBuilder: () => _buildChapterHeaderForChapter(
-                  context,
-                  section.book,
-                  section.chapter.number,
-                ),
-                // A front-matter page never has verses; don't shimmer forever.
-                fallbackBody:
-                    !hasVerses && !isFrontMatterChapter(section.chapter.number)
-                    ? _buildContinuousChapterPlaceholder(context)
-                    : null,
-                footer: hasVerses ? const TranslationRightsFooter() : null,
-              );
-            },
-          ),
-        );
-      },
+                        )
+                      : null,
+                  headerBuilder: () => _buildChapterHeaderForChapter(
+                    context,
+                    section.book,
+                    section.chapter.number,
+                  ),
+                  // A front-matter page never has verses; don't shimmer forever.
+                  fallbackBody:
+                      !hasVerses &&
+                          !isFrontMatterChapter(section.chapter.number)
+                      ? _buildContinuousChapterPlaceholder(context)
+                      : null,
+                  footer: hasVerses ? const TranslationRightsFooter() : null,
+                );
+              },
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -255,6 +274,7 @@ extension _BibleTextViewStateRendering on _BibleTextViewState {
               Text(
                 bookName,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontSize: widget.fontSize,
                   color: Theme.of(context).colorScheme.secondary,
                   letterSpacing: 0.6,
                 ),
@@ -291,6 +311,7 @@ extension _BibleTextViewStateRendering on _BibleTextViewState {
         )
         .toList(growable: false);
     if (visibleItems.isEmpty) return;
+    _prefetchAheadOfScroll(visibleItems);
 
     visibleItems.sort((a, b) {
       final aDistance = (a.itemLeadingEdge - 0.08).abs();
@@ -301,16 +322,45 @@ extension _BibleTextViewStateRendering on _BibleTextViewState {
     final targetPosition = visibleItems.first;
     final sectionIndex = targetPosition.index;
     if (sectionIndex < 0 || sectionIndex >= _continuousSections.length) return;
+    // Runs every frame while scrolling; reporting is only needed when a
+    // different chapter comes into view.
+    if (sectionIndex == _lastSyncedSectionIndex) return;
+    _lastSyncedSectionIndex = sectionIndex;
 
     final visibleReference = BibleReference(
       bookId: _continuousSections[sectionIndex].book.id,
       chapter: _continuousSections[sectionIndex].chapter.number,
     );
-    _prefetchContinuousChapterWindow(visibleReference);
-
-    if (visibleReference == widget.displayReference) return;
+    if (visibleReference == _displayReference) return;
 
     widget.onVisibleReferenceChanged(visibleReference);
+  }
+
+  /// Starts loading the chapters about to scroll into view, beyond the edge
+  /// of the screen the user is moving towards. Chapters behind were just read
+  /// and are still cached; centring the window on the top chapter (as before)
+  /// spent half of it on those and left the ones coming up from the bottom
+  /// to load only as they appeared, so scrolling down showed placeholders
+  /// while scrolling back up was instant.
+  void _prefetchAheadOfScroll(List<ItemPosition> visibleItems) {
+    var first = visibleItems.first.index;
+    var last = first;
+    for (final item in visibleItems) {
+      if (item.index < first) first = item.index;
+      if (item.index > last) last = item.index;
+    }
+    final previous = _lastVisibleRange;
+    if (previous == (first, last)) return;
+    _lastVisibleRange = (first, last);
+
+    const ahead = 4;
+    // No previous range (just opened or jumped): load both ways.
+    if (previous == null || last > previous.$2) {
+      _continuousController.prefetchRange(last + 1, last + ahead);
+    }
+    if (previous == null || first < previous.$1) {
+      _continuousController.prefetchRange(first - ahead, first - 1);
+    }
   }
 
   List<Widget> _buildChapterBlocksFor(
@@ -344,14 +394,20 @@ extension _BibleTextViewStateRendering on _BibleTextViewState {
         _DocumentBlockView(
           block: block,
           fontSize: widget.fontSize,
+          lineSpacing: widget.lineSpacing,
           isEmphasized: true,
         ),
       if (tableRows.isNotEmpty)
-        _TableBlockSection(rows: tableRows, fontSize: widget.fontSize),
+        _TableBlockSection(
+          rows: tableRows,
+          fontSize: widget.fontSize,
+          lineSpacing: widget.lineSpacing,
+        ),
       if (supportingBlocks.isNotEmpty)
         _DocumentBlockSection(
           blocks: supportingBlocks,
           fontSize: widget.fontSize,
+          lineSpacing: widget.lineSpacing,
         ),
     ];
   }
@@ -377,12 +433,20 @@ extension _BibleTextViewStateRendering on _BibleTextViewState {
     // Heading blocks with `beforeVerse` are also rendered inline by those
     // section builders — exclude them here to avoid double-rendering.
     // Only chapter-top headings (no `beforeVerse`) stay here.
+    //
+    // Document mode also renders anchored poetry blocks inline (e.g. Psalm
+    // titles from USFX `<d>`), so drop those too. Verse-list mode has no
+    // inline poetry pass, so it keeps them here.
+    final isDocumentMode = widget.layoutMode == ReaderLayoutMode.document;
     return chapter.blocks
         .where(
           (block) =>
               block.kind != BibleDocumentBlockKind.paragraph &&
               block.text.trim().isNotEmpty &&
               !(block.kind == BibleDocumentBlockKind.heading &&
+                  block.metadata.containsKey('beforeVerse')) &&
+              !(isDocumentMode &&
+                  block.kind == BibleDocumentBlockKind.poetry &&
                   block.metadata.containsKey('beforeVerse')),
         )
         .toList();
@@ -449,9 +513,10 @@ extension _BibleTextViewStateRendering on _BibleTextViewState {
                 child: RichText(
                   text: TextSpan(
                     style: TextStyle(
+                      fontFamily: _readerFontFamily(context),
                       fontSize: widget.fontSize,
                       color: bodyColor,
-                      height: 1.5,
+                      height: 1.5 * widget.lineSpacing,
                     ),
                     children: [
                       TextSpan(
@@ -523,6 +588,7 @@ extension _BibleTextViewStateRendering on _BibleTextViewState {
       child: _DocumentBlockView(
         block: block,
         fontSize: widget.fontSize,
+        lineSpacing: widget.lineSpacing,
         isEmphasized: true,
       ),
     );
@@ -530,7 +596,7 @@ extension _BibleTextViewStateRendering on _BibleTextViewState {
 
   Widget _buildContinuousChapterPlaceholder(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    // Height is scaled to the current font size so that unhydrated chapter
+    // Height is scaled to the current font size and line spacing so that unhydrated chapter
     // slots approximate their real rendered size. The previous fixed ~72 px
     // placeholder was 20–40× smaller than actual chapters, which caused
     // ScrollablePositionedList to accumulate position errors of 100 000+ px
@@ -539,7 +605,10 @@ extension _BibleTextViewStateRendering on _BibleTextViewState {
     // At the default font size of 18, this gives ~1350 px (≈ an average chapter).
     // Clamping prevents extremes from making short books feel padded or
     // long chapters from pushing the scroll range into the millions.
-    final estimatedHeight = (widget.fontSize * 75).clamp(600.0, 4000.0);
+    final estimatedHeight = (widget.fontSize * widget.lineSpacing * 75).clamp(
+      600.0,
+      4000.0,
+    );
     return SizedBox(
       height: estimatedHeight,
       child: Padding(

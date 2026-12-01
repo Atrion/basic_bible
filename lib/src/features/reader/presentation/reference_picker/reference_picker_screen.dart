@@ -1,9 +1,14 @@
+import 'package:basic_bible/src/features/reader/presentation/reader_scope.dart';
+import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/features/library/data/app_bible_repository.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/bible_library_view_models.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/reader_session_view_models.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:basic_bible/src/utils/reference_utils.dart';
 import 'package:basic_bible/src/widgets/system_inset_padding.dart';
+import 'package:basic_bible/src/features/settings/application/view_models/book_name_view_models.dart';
+import 'package:basic_bible/src/features/reader/presentation/reference_picker/chapter_reference_text.dart';
+import 'package:basic_bible/src/widgets/book_name_label.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -89,7 +94,8 @@ class _ReferencePickerScreenState extends ConsumerState<ReferencePickerScreen> {
         _scrollToCurrentBook();
       }
       final selectionContext =
-          _selectedVerseKey.currentContext ?? _selectedChapterKey.currentContext;
+          _selectedVerseKey.currentContext ??
+          _selectedChapterKey.currentContext;
       if (selectionContext != null) {
         Scrollable.ensureVisible(selectionContext, alignment: 0.3);
       }
@@ -162,34 +168,38 @@ class _ReferencePickerScreenState extends ConsumerState<ReferencePickerScreen> {
   }
 
   void _filterBooks(String query) {
+    final needle = query.toLowerCase();
+    final language = ref.read(currentTranslationInfoProvider)?.language;
+    bool matches(String? text) =>
+        text != null && text.toLowerCase().contains(needle);
     setState(() {
-      if (query.isEmpty) {
-        filteredBooks = widget.books;
-      } else {
-        filteredBooks = widget.books
-            .where(
-              (book) =>
-                  preferredBookName(
-                    book,
-                  ).toLowerCase().contains(query.toLowerCase()) ||
-                  book.shortName.toLowerCase().contains(query.toLowerCase()) ||
-                  book.id.toLowerCase().contains(query.toLowerCase()),
-            )
-            .toList();
-      }
+      filteredBooks = needle.isEmpty
+          ? widget.books
+          : widget.books
+                .where(
+                  (book) =>
+                      matches(shortBookName(book)) ||
+                      matches(
+                        secondaryBookName(book, translationLanguage: language),
+                      ) ||
+                      matches(book.shortName) ||
+                      matches(book.id),
+                )
+                .toList();
     });
   }
 
   List<BibleBook> get _visibleBooks {
     final books = filteredBooks
-        .where((book) => preferredBookName(book).trim().isNotEmpty)
+        .where((book) => shortBookName(book).trim().isNotEmpty)
         .toList();
     if (_alphabeticalOrder) {
-      books.sort(
-        (a, b) => preferredBookName(
-          a,
-        ).toLowerCase().compareTo(preferredBookName(b).toLowerCase()),
-      );
+      // Lower-case each name once, not on every comparison. (No map keyed by
+      // BibleBook: its Equatable hash walks every chapter.)
+      final keyed = [
+        for (final book in books) (shortBookName(book).toLowerCase(), book),
+      ]..sort((a, b) => a.$1.compareTo(b.$1));
+      return [for (final entry in keyed) entry.$2];
     }
     return books;
   }
@@ -212,14 +222,16 @@ class _ReferencePickerScreenState extends ConsumerState<ReferencePickerScreen> {
   Future<void> _openHistorySheet() async {
     if (_history.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No reference history yet.')),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.noReferenceHistory),
+        ),
       );
       return;
     }
 
     await showModalBottomSheet<void>(
       context: context,
-      builder: (sheetContext) {
+      builder: inReaderScope(context, (sheetContext) {
         return StatefulBuilder(
           builder: (sheetContext, setSheetState) {
             return SafeArea(
@@ -232,7 +244,7 @@ class _ReferencePickerScreenState extends ConsumerState<ReferencePickerScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Recent References',
+                            AppLocalizations.of(context)!.recentReferencesTitle,
                             style: Theme.of(sheetContext).textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w700),
                           ),
@@ -244,9 +256,13 @@ class _ReferencePickerScreenState extends ConsumerState<ReferencePickerScreen> {
                               Navigator.of(sheetContext).pop();
                             }
                           },
-                          icon: const Icon(Icons.delete_sweep_outlined,
-                              size: 18),
-                          label: const Text('Clear'),
+                          icon: const Icon(
+                            Icons.delete_sweep_outlined,
+                            size: 18,
+                          ),
+                          label: Text(
+                            AppLocalizations.of(context)!.clearAction,
+                          ),
                         ),
                       ],
                     ),
@@ -272,14 +288,14 @@ class _ReferencePickerScreenState extends ConsumerState<ReferencePickerScreen> {
             );
           },
         );
-      },
+      }),
     );
   }
 
   String _referenceLabel(BibleReference reference) {
     final book = resolveBookFromReference(widget.books, reference.bookId);
     final bookName = book != null
-        ? preferredBookName(book)
+        ? shortBookName(book)
         : humanizeBookId(reference.bookId);
     final verseSuffix = reference.verse != null ? ':${reference.verse}' : '';
     return '$bookName ${reference.chapter}$verseSuffix';
@@ -321,6 +337,8 @@ class _ReferencePickerScreenState extends ConsumerState<ReferencePickerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild when the "Book names" setting or app language changes.
+    ref.watch(bookNameStyleProvider);
     if (widget.books.isEmpty) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -358,12 +376,12 @@ class _ReferencePickerScreenState extends ConsumerState<ReferencePickerScreen> {
       },
       child: Scaffold(
       appBar: AppBar(
-        title: const Text('References'),
+        title: Text(AppLocalizations.of(context)!.referencesTitle),
         actions: [
           IconButton(
             tooltip: _alphabeticalOrder
-                ? 'Show canonical order'
-                : 'Sort alphabetically',
+                ? AppLocalizations.of(context)!.readerSortCanonicalTooltip
+                : AppLocalizations.of(context)!.readerSortAlphabeticallyTooltip,
             onPressed: () {
               setState(() {
                 _alphabeticalOrder = !_alphabeticalOrder;
@@ -377,7 +395,7 @@ class _ReferencePickerScreenState extends ConsumerState<ReferencePickerScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'History',
+            tooltip: AppLocalizations.of(context)!.historyTooltip,
             onPressed: _openHistorySheet,
             icon: const Icon(Icons.history),
           ),
@@ -405,10 +423,8 @@ class _ReferencePickerScreenState extends ConsumerState<ReferencePickerScreen> {
                     _searchController.clear();
                     _filterBooks('');
                   },
-                  selectedLabel: chapterReferenceLabel(
-                    preferredBookName(expandedBook),
-                    selectedChapter,
-                  ),
+                  selectedBookName: shortBookName(expandedBook),
+                  selectedChapter: selectedChapter,
                 ),
               ),
               Expanded(
@@ -613,13 +629,15 @@ class _ReferencePickerHeader extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     required this.onClear,
-    required this.selectedLabel,
+    required this.selectedBookName,
+    required this.selectedChapter,
   });
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
-  final String selectedLabel;
+  final String selectedBookName;
+  final int selectedChapter;
 
   @override
   Widget build(BuildContext context) {
@@ -629,7 +647,7 @@ class _ReferencePickerHeader extends StatelessWidget {
         TextField(
           controller: controller,
           decoration: InputDecoration(
-            hintText: 'Search books',
+            hintText: AppLocalizations.of(context)!.searchBooksHint,
             prefixIcon: const Icon(Icons.search),
             filled: true,
             fillColor: colors.surfaceContainerHighest,
@@ -649,10 +667,9 @@ class _ReferencePickerHeader extends StatelessWidget {
             Icon(Icons.menu_book_outlined, size: 18, color: colors.primary),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                selectedLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: ChapterReferenceText(
+                bookName: selectedBookName,
+                chapterNumber: selectedChapter,
                 style: Theme.of(
                   context,
                 ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
@@ -740,8 +757,8 @@ class _ReferenceBookList extends StatelessWidget {
                         ),
                       ),
                     Expanded(
-                      child: Text(
-                        preferredBookName(book),
+                      child: BookNameLabel(
+                        book: book,
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
                               fontWeight: isSelected
@@ -826,8 +843,8 @@ class _ReferenceBookCard extends StatelessWidget {
                       child: Icon(Icons.bookmark, color: colors.primary),
                     ),
                   Expanded(
-                    child: Text(
-                      preferredBookName(book),
+                    child: BookNameLabel(
+                      book: book,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -920,7 +937,7 @@ class _ReferenceSelectionPanel extends StatelessWidget {
 
     if (showVerseSelector && inVerseStep) {
       final chapterLabel = chapterReferenceLabel(
-        preferredBookName(book),
+        shortBookName(book),
         selectedChapter,
       );
       content = Column(
@@ -997,21 +1014,26 @@ class _ReferenceSelectionPanel extends StatelessWidget {
         children: [
           if (!compact) ...[
             Text(
-              preferredBookName(book),
+              shortBookName(book),
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              'Pick a chapter${showVerseSelector ? ', then a verse' : ''}.',
+              showVerseSelector
+                  ? AppLocalizations.of(context)!.pickChapterOrVersePrompt
+                  : AppLocalizations.of(context)!.pickChapterPrompt,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 18),
           ],
-          _ReferenceSectionLabel(label: 'Chapters', compact: compact),
+          _ReferenceSectionLabel(
+            label: AppLocalizations.of(context)!.chaptersLabel,
+            compact: compact,
+          ),
           const SizedBox(height: 10),
           _ReferenceNumberGrid(
             itemCount: book.chapters.length,
@@ -1023,7 +1045,7 @@ class _ReferenceSelectionPanel extends StatelessWidget {
                 key: isSelected ? selectedChapterKey : null,
                 // A front-matter book's single page (#87) has no number.
                 label: isFrontMatterChapter(chapter.number)
-                    ? 'Read'
+                    ? AppLocalizations.of(context)!.readFrontMatterAction
                     : '${chapter.number}',
                 isSelected: isSelected,
                 colors: colors,
