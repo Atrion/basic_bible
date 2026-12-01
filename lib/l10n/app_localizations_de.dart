@@ -2009,4 +2009,45 @@ class AppLocalizationsDe extends AppLocalizations {
   String syncSignedInAs(Object email) {
     return 'Angemeldet als $email. Ihre Notizen werden synchronisiert.';
   }
+
+  @override
+  String get prayerBackupExport => 'Gebetsliste exportieren';
+
+  @override
+  String get prayerBackupImport => 'Gebetsliste importieren';
+
+  @override
+  String get prayerBackupHint => 'Speichern Sie Ihre Gebetsliste in einer Datei oder fügen Sie Namen aus einer Datei hinzu. Auch eine Textdatei mit einem Namen pro Zeile funktioniert.';
+
+  @override
+  String get prayerBackupSubject => 'Gebetsliste';
+
+  @override
+  String get prayerBackupExported => 'Gebetsliste exportiert.';
+
+  @override
+  String get prayerBackupEmpty => 'Ihre Gebetsliste ist leer, daher gibt es nichts zu exportieren.';
+
+  @override
+  String prayerBackupExportFailed(Object error) {
+    return 'Export fehlgeschlagen: $error';
+  }
+
+  @override
+  String get prayerBackupInvalid => 'Diese Datei ist keine Gebetsliste. Verwenden Sie eine aus dieser App exportierte Datei oder eine Textdatei mit einem Namen pro Zeile.';
+
+  @override
+  String prayerBackupImportFailed(Object error) {
+    return 'Import fehlgeschlagen: $error';
+  }
+
+  @override
+  String prayerBackupImportApplied(int applied, int total) {
+    return '$applied von $total Einträgen importiert.';
+  }
+
+  @override
+  String prayerBackupImportNothing(int total) {
+    return 'Nichts Neues: Alle $total Einträge stehen bereits auf Ihrer Liste.';
+  }
 }

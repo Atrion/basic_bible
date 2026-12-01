@@ -568,5 +568,16 @@
   "webSyncIntroPrivacy": "Sie werden nur in einem privaten App-Ordner in Ihrem eigenen Google Drive gespeichert. Die App kann Ihre anderen Dateien nicht sehen, und es gibt keinen Basic-Bible-Server.",
   "webSyncIntroLater": "Sie können das jederzeit unter Einstellungen → Synchronisierung einschalten.",
   "notNowAction": "Nicht jetzt",
-  "syncSignedInAs": "Angemeldet als {email}. Ihre Notizen werden synchronisiert."
+  "syncSignedInAs": "Angemeldet als {email}. Ihre Notizen werden synchronisiert.",
+  "prayerBackupExport": "Gebetsliste exportieren",
+  "prayerBackupImport": "Gebetsliste importieren",
+  "prayerBackupHint": "Speichern Sie Ihre Gebetsliste in einer Datei oder fügen Sie Namen aus einer Datei hinzu. Auch eine Textdatei mit einem Namen pro Zeile funktioniert.",
+  "prayerBackupSubject": "Gebetsliste",
+  "prayerBackupExported": "Gebetsliste exportiert.",
+  "prayerBackupEmpty": "Ihre Gebetsliste ist leer, daher gibt es nichts zu exportieren.",
+  "prayerBackupExportFailed": "Export fehlgeschlagen: {error}",
+  "prayerBackupInvalid": "Diese Datei ist keine Gebetsliste. Verwenden Sie eine aus dieser App exportierte Datei oder eine Textdatei mit einem Namen pro Zeile.",
+  "prayerBackupImportFailed": "Import fehlgeschlagen: {error}",
+  "prayerBackupImportApplied": "{applied} von {total} Einträgen importiert.",
+  "prayerBackupImportNothing": "Nichts Neues: Alle {total} Einträge stehen bereits auf Ihrer Liste."
 }

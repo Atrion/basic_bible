@@ -34,6 +34,7 @@ StateNotifierProvider<SyncCategoryEnabledNotifier, bool> _enabledProvider(
   ),
 );
 
+final syncNotesEnabledProvider = _enabledProvider(SyncCategory.notes);
 final syncPrayerEnabledProvider = _enabledProvider(SyncCategory.prayer);
 final syncSettingsEnabledProvider = _enabledProvider(SyncCategory.settings);
 final syncPositionEnabledProvider = _enabledProvider(SyncCategory.position);

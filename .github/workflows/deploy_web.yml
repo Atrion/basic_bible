@@ -1,6 +1,6 @@
-name: Deploy Flutter Web to GitHub Pages
+name: Build Web Release (Manual)
 
-# Manual only: Actions tab > "Deploy Flutter Web to GitHub Pages" > Run workflow.
+# Manual only: Actions tab > "Build Web Release (Manual)" > Run workflow.
 # (Releases of the Android APK are handled by build_apk.yml on every merge.)
 on:
   workflow_dispatch:

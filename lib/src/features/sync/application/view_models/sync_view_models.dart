@@ -7,7 +7,9 @@ import 'package:basic_bible/src/features/sync/data/extras_sync_repository.dart';
 import 'package:basic_bible/src/features/sync/data/google_drive_extras_api.dart';
 import 'package:basic_bible/src/features/sync/data/google_auth_service.dart';
 import 'package:basic_bible/src/features/sync/data/google_drive_notes_api.dart';
+import 'package:basic_bible/src/features/sync/data/notes_cloud_copy.dart';
 import 'package:basic_bible/src/features/sync/data/notes_sync_repository.dart';
+import 'package:basic_bible/src/features/sync/data/sync_usage.dart';
 import 'package:basic_bible/src/services/app_database.dart';
 import 'package:basic_bible/src/services/shared_preferences_provider.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
@@ -31,6 +33,14 @@ final notesSyncRepositoryProvider = Provider<NotesSyncRepository>((ref) {
     db: ref.watch(appDatabaseProvider),
     auth: ref.watch(googleAuthServiceProvider),
     api: ref.watch(driveNotesApiProvider),
+  );
+});
+
+final notesCloudCopyProvider = Provider<NotesCloudCopy>((ref) {
+  return NotesCloudCopy(
+    auth: ref.watch(googleAuthServiceProvider),
+    notesApi: ref.watch(driveNotesApiProvider),
+    extrasApi: ref.watch(driveExtrasApiProvider),
   );
 });
 
@@ -282,7 +292,11 @@ class SyncController extends StateNotifier<SyncState> {
     try {
       // Renew access first (the auth service caches it for the pass).
       if (interactive) await _auth.getAccessToken(interactive: true);
-      await _repository.syncOnce();
+      // The per-item switch (Sync & Backup page) is stored on this device only.
+      final notesOn =
+          _prefs.getBool(ExtrasSyncRepository.enabledKeyOf(SyncCategory.notes)) ??
+          true;
+      if (notesOn) await _repository.syncOnce();
       await _syncExtras();
       final now = _now();
       await _prefs.setString(_lastSyncKey, now.toIso8601String());

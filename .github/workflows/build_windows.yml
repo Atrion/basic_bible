@@ -1,6 +1,6 @@
-name: Build Windows (manual)
+name: Build Windows Release (Manual)
 
-# Manual only: Actions tab > "Build Windows (manual)" > Run workflow.
+# Manual only: Actions tab > "Build Windows Release (Manual)" > Run workflow.
 # Nothing here runs on push. The result is a downloadable build artifact
 # (Actions run page > Artifacts). It is also added to the newest GitHub Release
 # (next to the Android APK) unless you untick "Attach to the latest release".

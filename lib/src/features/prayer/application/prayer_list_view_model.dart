@@ -1,3 +1,4 @@
+import 'package:basic_bible/src/features/prayer/data/prayer_backup.dart';
 import 'package:basic_bible/src/features/sync/application/auto_sync_scheduler.dart';
 import 'package:basic_bible/src/features/sync/application/view_models/sync_view_models.dart'
     show noteChangeSyncTriggerProvider;
@@ -101,6 +102,20 @@ class PrayerListNotifier extends StateNotifier<List<PrayerItem>> {
             : record,
       if (!exists) item.copyWith(deleted: false, updatedAt: now),
     ]);
+  }
+
+  /// Brings in entries from a backup file (see [mergePrayerImport]).
+  Future<PrayerImportResult> importItems(List<PrayerRecord> imported) async {
+    final result = mergePrayerImport(
+      current: _all,
+      imported: imported,
+      now: _clock(),
+    );
+    if (result.applied > 0) await _commit(result.all);
+    return PrayerImportResult(
+      total: imported.length,
+      applied: result.applied,
+    );
   }
 
   Future<void> _commit(List<PrayerRecord> all) async {
