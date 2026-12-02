@@ -17,9 +17,17 @@ import 'features/hymns/presentation/manage_repos_screen.dart';
 import 'features/reader/models/reader_deep_link.dart';
 import 'features/library/presentation/versions_screen.dart';
 import 'features/annotations/presentation/notes_screen.dart';
+import 'features/prayer/application/prayer_reminder.dart';
+import 'features/prayer/models/prayer_item.dart';
+import 'features/prayer/presentation/pray_mode_screen.dart';
+import 'features/prayer/presentation/prayer_editor_screen.dart';
 import 'features/prayer/presentation/prayer_list_screen.dart';
 import 'features/settings/presentation/credits_screen.dart';
+import 'features/prayer/presentation/prayer_reminder_sheet.dart';
+import 'services/local_notifications.dart';
+import 'features/sync/presentation/delete_data_screen.dart';
 import 'features/sync/presentation/sync_backup_screen.dart';
+import 'features/sync/presentation/sync_choices_screen.dart';
 import 'features/verse_of_day/presentation/verse_of_day_screen.dart';
 import 'features/settings/presentation/advanced_settings_screen.dart';
 import 'features/settings/presentation/reader_font_screen.dart';
@@ -33,6 +41,7 @@ import 'features/settings/application/view_models/book_name_view_models.dart';
 import 'utils/app_strings.dart';
 import 'utils/reference_utils.dart';
 import 'features/sync/application/view_models/sync_view_models.dart';
+import 'features/sync/application/view_models/app_data_sync_view_models.dart';
 import 'services/app_database.dart';
 import 'services/shared_preferences_provider.dart';
 
@@ -75,14 +84,15 @@ class _MyAppState extends ConsumerState<MyApp> {
     ref.read(autoSyncSchedulerProvider).schedule();
   }
 
-  /// When the app goes to the background, push whatever changed (settings and
-  /// the reading position are not tracked change-by-change like notes are).
-  void _syncWhenLeaving() {
+  /// Leaving the app is when a reader is most likely to pick up another
+  /// device, so send pending changes (notably the reading position, which
+  /// does not trigger a sync on its own) right away instead of after the
+  /// debounce, which would not fire while suspended. Nothing pending means
+  /// no network at all. Best-effort: mobile platforms give a backgrounded
+  /// app a few seconds.
+  void _syncBeforeLeaving() {
     if (ref.read(syncModeProvider) == SyncMode.manual) return;
-    final controller = ref.read(syncControllerProvider.notifier);
-    if (!ref.read(syncControllerProvider).isSignedIn) return;
-    controller.markLocalChange();
-    controller.requestAutoSync();
+    ref.read(syncControllerProvider.notifier).syncPendingChanges();
   }
 
   /// Only listens while the app is in the foreground, and only reacts to an
@@ -109,6 +119,8 @@ class _MyAppState extends ConsumerState<MyApp> {
   @override
   void initState() {
     super.initState();
+    // Starts recording settings edits and reader moves for sync.
+    ref.read(syncChangeTrackerProvider);
     _startConnectivityListener();
     _appLifecycleListener = AppLifecycleListener(
       onResume: () {
@@ -118,7 +130,7 @@ class _MyAppState extends ConsumerState<MyApp> {
       },
       onHide: () {
         _stopConnectivityListener();
-        _syncWhenLeaving();
+        _syncBeforeLeaving();
       },
     );
     _router = GoRouter(
@@ -138,6 +150,31 @@ class _MyAppState extends ConsumerState<MyApp> {
           builder: (context, state) => const HomeScreen(),
           routes: [
             GoRoute(
+              path: 'prayer-list',
+              builder: (context, state) => const PrayerListScreen(),
+              routes: [
+                // Before ':id', which would otherwise match them.
+                GoRoute(
+                  path: 'new',
+                  builder: (context, state) => PrayerEditorScreen(
+                    initialVerse: switch (state.extra) {
+                      final PrayerVerse verse => verse,
+                      _ => null,
+                    },
+                  ),
+                ),
+                GoRoute(
+                  path: 'pray',
+                  builder: (context, state) => const PrayModeScreen(),
+                ),
+                GoRoute(
+                  path: ':id',
+                  builder: (context, state) =>
+                      PrayerEditorScreen(prayerId: state.pathParameters['id']),
+                ),
+              ],
+            ),
+            GoRoute(
               path: 'translations',
               builder: (context, state) => const VersionsScreen(),
             ),
@@ -152,10 +189,6 @@ class _MyAppState extends ConsumerState<MyApp> {
             GoRoute(
               path: 'verse-of-the-day',
               builder: (context, state) => const VerseOfDayScreen(),
-            ),
-            GoRoute(
-              path: 'prayer-list',
-              builder: (context, state) => const PrayerListScreen(),
             ),
             // Settings itself is a tab of HomeScreen (bottom navigation);
             // only its Advanced sub-page is a separate route.
@@ -173,6 +206,14 @@ class _MyAppState extends ConsumerState<MyApp> {
                 GoRoute(
                   path: 'legal',
                   builder: (context, state) => const LegalTakedownScreen(),
+                ),
+                GoRoute(
+                  path: 'sync',
+                  builder: (context, state) => const SyncChoicesScreen(),
+                ),
+                GoRoute(
+                  path: 'delete-data',
+                  builder: (context, state) => const DeleteDataScreen(),
                 ),
               ],
             ),
@@ -236,10 +277,55 @@ class _MyAppState extends ConsumerState<MyApp> {
       },
     );
     Future.microtask(_runRetentionCleanupIfDue);
+    _setUpPrayerReminder();
+    // Restore the Google sign-in on launch. The controller does that when
+    // it is created, and nothing else creates it at startup (otherwise it
+    // waited until Settings opened). After the first frame, so it never
+    // delays the first screen; users who never signed in skip the auth
+    // stack entirely (see SyncController._restore).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(syncControllerProvider);
+    });
+  }
+
+  StreamSubscription<String>? _notificationTaps;
+
+  /// Tapping the prayer reminder opens the prayer list. The reminder is
+  /// scheduled again at start and when the language changes (the time zone
+  /// or its text may have changed). Users without a reminder pay nothing:
+  /// the notification plugin is not even initialised for them here.
+  void _setUpPrayerReminder() {
+    final reminder = ref.read(prayerReminderProvider.notifier);
+    if (!reminder.isSupported) return;
+    _notificationTaps = LocalNotifications.instance.taps.listen(
+      _openFromNotification,
+    );
+    Future<void> refresh() =>
+        reminder.refresh(prayerReminderTextFor(ref.read(languageProvider)));
+    ref.listenManual(languageProvider, (_, _) => refresh());
+    Future.microtask(() async {
+      if (!ref.read(prayerReminderProvider).enabled) return;
+      final text = prayerReminderTextFor(ref.read(languageProvider));
+      if (!await LocalNotifications.instance.ensureReady(
+        openActionName: text.openAction,
+      )) {
+        return;
+      }
+      final payload = await LocalNotifications.instance.launchPayload();
+      if (payload != null) _openFromNotification(payload);
+      await refresh();
+    });
+  }
+
+  void _openFromNotification(String payload) {
+    if (payload == prayerReminderPayload) {
+      _router.go(PrayerListScreen.routePath);
+    }
   }
 
   @override
   void dispose() {
+    _notificationTaps?.cancel();
     _stopConnectivityListener();
     _appLifecycleListener.dispose();
     super.dispose();

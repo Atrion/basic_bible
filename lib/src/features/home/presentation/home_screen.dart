@@ -8,7 +8,6 @@ import 'package:basic_bible/src/features/settings/presentation/reader_font_scree
 import 'package:basic_bible/src/features/home/application/view_models/home_navigation_view_model.dart';
 import 'package:basic_bible/src/features/settings/presentation/settings_screen.dart';
 import 'package:basic_bible/src/features/sync/application/view_models/sync_view_models.dart';
-import 'package:basic_bible/src/features/sync/data/extras_merge.dart';
 import 'package:basic_bible/src/utils/reference_utils.dart';
 import 'package:basic_bible/src/app_info.dart';
 import 'package:basic_bible/src/features/hymns/presentation/hymns_tab.dart';
@@ -23,6 +22,7 @@ import 'package:basic_bible/src/features/reader/application/view_models/reader_s
 import 'package:basic_bible/src/features/reader/presentation/reader_view/bible_viewer_tab.dart';
 import 'package:basic_bible/src/features/settings/application/view_models/theme_view_model.dart';
 import 'package:basic_bible/src/features/sync/presentation/web_sync_intro.dart';
+import 'package:basic_bible/src/features/sync/presentation/reading_position_offer.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:basic_bible/src/services/font_size_service.dart';
 import 'package:basic_bible/src/services/line_spacing_service.dart';
@@ -250,56 +250,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
-  String _positionLabel(PositionSnapshot position) {
-    final books =
-        ref.read(bibleBooksShellProvider).asData?.value ?? const <BibleBook>[];
-    final book = books.where((b) => b.id == position.bookId).firstOrNull;
-    final name = book == null ? position.bookId : preferredBookName(book);
-    return '$name ${position.chapter}'
-        '${position.verse != null ? ':${position.verse}' : ''}';
-  }
-
-  /// Another device read more recently: offer to continue there. The reader
-  /// is never moved without being asked.
-  void _offerReadingPosition(PositionSnapshot position) {
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 12),
-          content: Text(
-            'Continue reading ${_positionLabel(position)} from your other '
-            'device?',
-          ),
-          action: SnackBarAction(
-            label: 'Continue',
-            onPressed: () async {
-              await ref
-                  .read(currentReferenceProvider.notifier)
-                  .setReference(
-                    BibleReference(
-                      bookId: position.bookId,
-                      chapter: position.chapter,
-                      verse: position.verse,
-                    ),
-                  );
-              if (!mounted) return;
-              setState(() => _currentIndex = bibleTabIndex);
-              ref.read(homeTabIndexProvider.notifier).state = bibleTabIndex;
-            },
-          ),
-        ),
-      );
-  }
-
   @override
   Widget build(BuildContext context) {
-    ref.listen<PositionSnapshot?>(readingPositionOfferProvider, (_, offer) {
-      if (offer == null) return;
-      ref.read(readingPositionOfferProvider.notifier).state = null;
-      _offerReadingPosition(offer);
-    });
     final t = AppLocalizations.of(context)!;
+    listenForReadingPositionOffers(context, ref);
     final syncedTabIndex = ref.watch(homeTabIndexProvider);
     if (syncedTabIndex != _currentIndex) {
       _currentIndex = syncedTabIndex;

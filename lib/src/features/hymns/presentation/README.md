@@ -62,7 +62,7 @@ described in `tool/hymnals/README.md`. The architecture summary is in
 - `report_options.dart`
   - `sendContentReport`: used by Report a copyright concern and the Legal
     page. Lets the sender choose **email** (`kAppTakedownEmail`,
-    contact@joshuamc.ca, private) or a **GitHub issue** (`kAppTakedownContact`,
+    info@fromgravelhill.ca, private) or a **GitHub issue** (`kAppTakedownContact`,
     public), both pre-filled. A book from a third-party repository goes
     straight to that repository's own contact instead. If no email app
     opens, the address is shown with a Copy button.

@@ -1,129 +1,156 @@
-import 'package:basic_bible/src/features/prayer/data/prayer_backup.dart';
+import 'package:basic_bible/src/features/prayer/data/prayer_list_repository.dart';
+import 'package:basic_bible/src/features/prayer/models/prayer_item.dart';
 import 'package:basic_bible/src/features/sync/application/auto_sync_scheduler.dart';
-import 'package:basic_bible/src/features/sync/application/view_models/sync_view_models.dart'
-    show noteChangeSyncTriggerProvider;
-import 'package:basic_bible/src/features/sync/data/extras_merge.dart';
-import 'package:basic_bible/src/services/shared_preferences_provider.dart';
+import 'package:basic_bible/src/services/trusted_clock.dart';
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 
-/// One entry on the prayer list: a person, event or request to remember.
-/// (The same class the Google Drive sync merges; see extras_merge.dart.)
-typedef PrayerItem = PrayerRecord;
-
-final prayerListProvider =
-    StateNotifierProvider<PrayerListNotifier, List<PrayerItem>>((ref) {
-      return PrayerListNotifier(
-        ref.read(sharedPreferencesProvider),
-        syncTrigger: ref.read(noteChangeSyncTriggerProvider),
-      );
-    });
-
-/// The user's prayer list, kept on the device in SharedPreferences and synced
-/// through Google Drive when signed in.
+/// The visible prayers (being prayed for and answered). Every change is
+/// saved on the device first and then asks for a (debounced) Drive sync.
 ///
-/// Removed names are kept as hidden "removal markers" for a while so the
-/// removal reaches the user's other devices; [state] only holds visible names.
+/// Removed prayers stay in storage as hidden tombstones so the removal
+/// syncs; [state] only ever holds prayers that are not removed.
 class PrayerListNotifier extends StateNotifier<List<PrayerItem>> {
   PrayerListNotifier(
-    this._prefs, {
+    this._repository, {
     NoteSyncTrigger? syncTrigger,
     int Function()? clock,
+    String Function()? newId,
   }) : _syncTrigger = syncTrigger ?? const NoOpNoteSyncTrigger(),
-       _clock = clock ?? (() => DateTime.now().millisecondsSinceEpoch),
-       _all = _load(_prefs),
-       super(_visible(_load(_prefs)));
+       _clock = clock ?? TrustedClock.instance.nowMillis,
+       _newId = newId ?? const Uuid().v4,
+       super(_visible(_repository.readAll()));
 
-  static const String prefsKey = 'prayer_list';
-
-  final SharedPreferences _prefs;
+  final PrayerListRepository _repository;
   final NoteSyncTrigger _syncTrigger;
   final int Function() _clock;
-  List<PrayerRecord> _all;
-  int _counter = 0;
+  final String Function() _newId;
 
-  static List<PrayerRecord> _load(SharedPreferences prefs) {
-    final records = <PrayerRecord>[];
-    for (final raw in prefs.getStringList(prefsKey) ?? const <String>[]) {
-      final record = PrayerRecord.tryParse(raw);
-      if (record != null) records.add(record);
-    }
-    records.sort(comparePrayerRecords);
-    return records;
-  }
-
-  static List<PrayerRecord> _visible(List<PrayerRecord> all) => [
-    for (final record in all)
-      if (!record.deleted) record,
+  static List<PrayerItem> _visible(List<PrayerItem> all) => [
+    for (final item in all)
+      if (!item.deleted) item,
   ];
 
   /// Re-reads the list after a sync changed it from another device.
-  void reload() {
-    _all = _load(_prefs);
-    state = _visible(_all);
+  void reload() => state = _visible(_repository.readAll());
+
+  PrayerItem? byId(String id) =>
+      state.where((item) => item.id == id).firstOrNull;
+
+  /// Adds a prayer at the end of the list. Returns null if [title] is
+  /// blank.
+  Future<PrayerItem?> add({
+    required String title,
+    String details = '',
+    PrayerVerse? verse,
+  }) async {
+    final cleanTitle = _clip(title, PrayerListRepository.maxTitleLength);
+    if (cleanTitle.isEmpty) return null;
+    final now = _clock();
+    final item = PrayerItem(
+      id: _newId(),
+      title: cleanTitle,
+      details: _clip(details, PrayerListRepository.maxDetailsLength),
+      verse: verse,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await _commit([..._repository.readAll(), item]);
+    return item;
   }
 
-  /// Adds [text] to the end of the list. Returns false if it was blank.
-  Future<bool> add(String text) async {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) return false;
-    final now = _clock();
-    await _commit([
-      ..._all,
-      PrayerRecord(
-        id: '${DateTime.now().microsecondsSinceEpoch}-${_counter++}',
-        text: trimmed,
-        createdAt: now,
+  /// Saves edits to a prayer. Returns false if [title] is blank or nothing
+  /// changed.
+  Future<bool> edit(
+    String id, {
+    required String title,
+    required String details,
+    required PrayerVerse? verse,
+  }) async {
+    final cleanTitle = _clip(title, PrayerListRepository.maxTitleLength);
+    final cleanDetails = _clip(details, PrayerListRepository.maxDetailsLength);
+    final current = byId(id);
+    if (current == null || cleanTitle.isEmpty) return false;
+    if (current.title == cleanTitle &&
+        current.details == cleanDetails &&
+        current.verse == verse) {
+      return false;
+    }
+    await _update(
+      id,
+      (item, now) => item.copyWith(
+        title: cleanTitle,
+        details: cleanDetails,
+        verse: verse,
+        clearVerse: verse == null,
         updatedAt: now,
-        deleted: false,
       ),
-    ]);
+    );
     return true;
   }
 
-  Future<void> remove(String id) async {
-    final now = _clock();
-    await _commit([
-      for (final record in _all)
-        record.id == id && !record.deleted
-            ? record.copyWith(deleted: true, updatedAt: now)
-            : record,
-    ]);
-  }
+  /// Moves a prayer to "Answered", with how it was answered. For an
+  /// already answered prayer this only edits the note; the date stays.
+  Future<void> markAnswered(String id, {String note = ''}) => _update(
+    id,
+    (item, now) => item.copyWith(
+      answeredAt: item.answeredAt ?? now,
+      answerNote: _clip(note, PrayerListRepository.maxDetailsLength),
+      updatedAt: now,
+    ),
+  );
+
+  /// Moves an answered prayer back to the ones being prayed for.
+  Future<void> markUnanswered(String id) => _update(
+    id,
+    (item, now) => item.copyWith(clearAnswered: true, updatedAt: now),
+  );
+
+  Future<void> remove(String id) =>
+      _update(id, (item, now) => item.copyWith(deleted: true, updatedAt: now));
 
   /// Puts a removed [item] back in its old place (used by "Undo").
   Future<void> restore(PrayerItem item) async {
     final now = _clock();
-    final exists = _all.any((record) => record.id == item.id);
+    final all = _repository.readAll();
+    final exists = all.any((existing) => existing.id == item.id);
     await _commit([
-      for (final record in _all)
-        record.id == item.id
-            ? record.copyWith(deleted: false, updatedAt: now)
-            : record,
+      for (final existing in all)
+        existing.id == item.id
+            ? existing.copyWith(deleted: false, updatedAt: now)
+            : existing,
       if (!exists) item.copyWith(deleted: false, updatedAt: now),
     ]);
   }
 
-  /// Brings in entries from a backup file (see [mergePrayerImport]).
-  Future<PrayerImportResult> importItems(List<PrayerRecord> imported) async {
-    final result = mergePrayerImport(
-      current: _all,
-      imported: imported,
-      now: _clock(),
-    );
-    if (result.applied > 0) await _commit(result.all);
-    return PrayerImportResult(
-      total: imported.length,
-      applied: result.applied,
-    );
+  Future<void> _update(
+    String id,
+    PrayerItem Function(PrayerItem item, int now) change,
+  ) async {
+    final all = _repository.readAll();
+    if (!all.any((item) => item.id == id && !item.deleted)) return;
+    final now = _clock();
+    await _commit([
+      for (final item in all) item.id == id ? change(item, now) : item,
+    ]);
   }
 
-  Future<void> _commit(List<PrayerRecord> all) async {
-    _all = purgeOldTombstones(all, now: _clock())..sort(comparePrayerRecords);
-    state = _visible(_all);
-    await _prefs.setStringList(prefsKey, [
-      for (final record in _all) record.toJsonString(),
-    ]);
+  Future<void> _commit(List<PrayerItem> all) async {
+    final saving = _repository.writeAll(all);
+    // Update the screen in this same frame, before the disk write finishes:
+    // a swiped-away Dismissible must be gone from the list by the next
+    // build, or Flutter throws.
+    state = _visible(_repository.readAll());
+    await saving;
     _syncTrigger.schedule();
+  }
+
+  /// Counts user-perceived characters, as the text fields' length limit
+  /// does: cutting UTF-16 units would drop text the field accepted, or split
+  /// an emoji in half.
+  static String _clip(String text, int max) {
+    final chars = text.trim().characters;
+    return chars.length <= max ? chars.string : chars.take(max).string.trim();
   }
 }
