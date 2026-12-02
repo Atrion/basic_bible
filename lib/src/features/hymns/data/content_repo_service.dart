@@ -31,8 +31,7 @@ class ContentRepoService {
   static const officialRepoId = 'official';
   static const officialRepoUrl = String.fromEnvironment(
     'HYMNAL_REPO_URL',
-    defaultValue:
-        'https://raw.githubusercontent.com/Atrion/bible-data/main/catalog/production/hymnals.json',
+    defaultValue: 'https://raw.githubusercontent.com/Atrion/bible-data/main/catalog/production/hymnals.json',
   );
 
   static const _reposKey = 'content_repos_v1';
@@ -46,7 +45,7 @@ class ContentRepoService {
   static const ContentRepository officialRepository = ContentRepository(
     id: officialRepoId,
     url: officialRepoUrl,
-    name: 'Basic Bible (official)',
+    name: 'From Gravel Hill Bible (official)',
     isOfficial: true,
   );
 

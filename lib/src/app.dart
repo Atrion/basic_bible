@@ -29,6 +29,7 @@ import 'features/sync/presentation/delete_data_screen.dart';
 import 'features/sync/presentation/sync_backup_screen.dart';
 import 'features/sync/presentation/sync_choices_screen.dart';
 import 'features/verse_of_day/presentation/verse_of_day_screen.dart';
+import 'features/settings/presentation/settings_screen.dart';
 import 'features/settings/presentation/advanced_settings_screen.dart';
 import 'features/settings/presentation/reader_font_screen.dart';
 import 'views/placeholder/coming_soon_screen.dart';
@@ -203,6 +204,26 @@ class _MyAppState extends ConsumerState<MyApp> {
               redirect: (context, state) =>
                   state.uri.path == '/home/settings' ? '/home' : null,
               routes: [
+                GoRoute(
+                  path: 'reading',
+                  builder: (context, state) => const ReadingSettingsScreen(),
+                ),
+                GoRoute(
+                  path: 'notes',
+                  builder: (context, state) => const NotesSettingsScreen(),
+                ),
+                GoRoute(
+                  path: 'hymns',
+                  builder: (context, state) => const HymnSettingsScreen(),
+                ),
+                GoRoute(
+                  path: 'about',
+                  builder: (context, state) => const AboutHelpScreen(),
+                ),
+                GoRoute(
+                  path: 'legal-privacy',
+                  builder: (context, state) => const LegalPrivacyScreen(),
+                ),
                 GoRoute(
                   path: 'legal',
                   builder: (context, state) => const LegalTakedownScreen(),

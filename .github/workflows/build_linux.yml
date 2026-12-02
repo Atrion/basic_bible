@@ -96,4 +96,7 @@ jobs:
             --jq '[.[] | select(.isDraft | not) | .tagName | select(test("^v[0-9]"))][0]')
           if [ -z "$TAG" ]; then echo "::warning::No release found; the file is only in Artifacts."; exit 0; fi
           gh release upload "$TAG" dist/*.tar.gz --clobber --repo "$GITHUB_REPOSITORY"
+          FILE=$(basename $(ls dist/*.tar.gz | head -1))
+          PY=$(command -v python3 || command -v python)
+          "$PY" .github/scripts/add_release_note.py "$TAG" linux "Linux (64-bit)" "$FILE" "Unpack it and run the basic_bible program inside; needs a desktop with GTK 3." || echo "::warning::Could not update the release notes."
           echo "Attached to release $TAG"
