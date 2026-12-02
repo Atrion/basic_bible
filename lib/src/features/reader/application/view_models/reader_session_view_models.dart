@@ -1,3 +1,4 @@
+import 'package:basic_bible/src/features/reader/data/reader_position_keys.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:basic_bible/src/services/shared_preferences_provider.dart';
 import 'package:basic_bible/src/utils/reference_utils.dart';
@@ -41,13 +42,6 @@ class TranslationNotifier extends StateNotifier<String> {
     state = translationId;
     if (persist) {
       await _prefs.setString(storageKey(keyPrefix), translationId);
-      if (keyPrefix == 'bible') {
-        // Part of the reading position that follows the user between devices.
-        await _prefs.setInt(
-          'bible_position_updated_at',
-          DateTime.now().millisecondsSinceEpoch,
-        );
-      }
     }
   }
 }
@@ -89,9 +83,9 @@ class ReferenceNotifier extends StateNotifier<BibleReference> {
   ReferenceNotifier(SharedPreferences this._prefs)
     : super(
         BibleReference(
-          bookId: _prefs.getString('bible_book') ?? 'GEN',
-          chapter: _prefs.getInt('bible_chapter') ?? 1,
-          verse: _prefs.getInt('bible_verse'),
+          bookId: _prefs.getString(ReaderPositionKeys.book) ?? 'GEN',
+          chapter: _prefs.getInt(ReaderPositionKeys.chapter) ?? 1,
+          verse: _prefs.getInt(ReaderPositionKeys.verse),
         ),
       );
 
@@ -139,19 +133,11 @@ class ReferenceNotifier extends StateNotifier<BibleReference> {
     if (prefs == null) return;
     // Persist all three fields in parallel rather than sequentially.
     await Future.wait<bool>([
-      prefs.setString('bible_book', reference.bookId),
-      prefs.setInt('bible_chapter', reference.chapter),
+      prefs.setString(ReaderPositionKeys.book, reference.bookId),
+      prefs.setInt(ReaderPositionKeys.chapter, reference.chapter),
       reference.verse != null
-          ? prefs.setInt('bible_verse', reference.verse!)
-          : prefs.remove('bible_verse'),
-      // When the reader last moved, so the most recent device can offer its
-      // position to the others. Automatic re-anchoring (focusVerse: false)
-      // is not the reader moving, so it must not look like fresh reading.
-      if (focusVerse)
-        prefs.setInt(
-          'bible_position_updated_at',
-          DateTime.now().millisecondsSinceEpoch,
-        ),
+          ? prefs.setInt(ReaderPositionKeys.verse, reference.verse!)
+          : prefs.remove(ReaderPositionKeys.verse),
     ]);
   }
 

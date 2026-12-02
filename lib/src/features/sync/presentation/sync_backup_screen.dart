@@ -1,37 +1,59 @@
 import 'package:basic_bible/l10n/app_localizations.dart';
+import 'package:basic_bible/src/app_info.dart';
 import 'package:basic_bible/src/features/prayer/presentation/prayer_backup_actions.dart';
+import 'package:basic_bible/src/features/sync/application/view_models/sync_choices_view_models.dart';
 import 'package:basic_bible/src/features/sync/application/view_models/sync_overview_view_models.dart';
 import 'package:basic_bible/src/features/sync/application/view_models/sync_view_models.dart';
 import 'package:basic_bible/src/features/sync/data/sync_usage.dart';
+import 'package:basic_bible/src/features/sync/models/sync_choices.dart';
+import 'package:basic_bible/src/features/sync/presentation/delete_data_screen.dart';
 import 'package:basic_bible/src/features/sync/presentation/notes_backup_tiles.dart';
+import 'package:basic_bible/src/features/sync/presentation/sync_choices_screen.dart';
 import 'package:basic_bible/src/features/sync/presentation/sync_settings_section.dart';
 import 'package:basic_bible/src/platform/runtime_support.dart';
 import 'package:basic_bible/src/widgets/app_back_button.dart';
-import 'package:basic_bible/src/widgets/system_inset_padding.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:go_router/go_router.dart';
 
-/// Everything about syncing in one place: the Google account, what is synced
-/// (notes, prayer list, settings, reading position), how much space each uses
-/// on this device and in Google Drive, and a switch and "delete cloud copy"
-/// for each. The notes card also holds the notes backup tools.
+/// Settings → Sync & Backup: sign-in and sync controls, what is synced and how
+/// much space each kind of data uses on this device and in Google Drive, the
+/// notes and prayer list backup tools, and "Delete your data".
 class SyncBackupScreen extends ConsumerWidget {
   const SyncBackupScreen({super.key});
 
+  /// The kinds of data this build shows. Hymn data only exists when the Hymns
+  /// tab is on.
+  static List<SyncDataType> get _types => [
+    SyncDataType.notes,
+    SyncDataType.prayerList,
+    SyncDataType.settings,
+    SyncDataType.readingPosition,
+    if (kShowHymnsTab) ...[
+      SyncDataType.hymnFavorites,
+      SyncDataType.hymnBooks,
+      SyncDataType.importedHymnBooks,
+    ],
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final signedIn = ref.watch(syncControllerProvider.select((s) => s.isSignedIn));
+    final t = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final signedIn = ref.watch(
+      syncControllerProvider.select((s) => s.isSignedIn),
+    );
+    final choices = ref.watch(syncChoicesProvider);
     final usage = ref.watch(syncUsageProvider);
     final report = usage.asData?.value;
 
     return Scaffold(
       appBar: AppBar(
-        leading: const AppBackButton(),
+        leading: const AppBackButton(fallbackRoute: '/home'),
         title: const Text('Sync & Backup'),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16).withSystemBottom(context),
+        padding: const EdgeInsets.all(16),
         children: [
           const Card(
             child: Padding(
@@ -40,48 +62,38 @@ class SyncBackupScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Text(
-            'What is synced',
-            style: Theme.of(context).textTheme.titleLarge,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'What is synced',
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.push(SyncChoicesScreen.routePath),
+                child: Text(t.syncChooseTitle),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
           Text(
             signedIn
                 ? 'Stored in a hidden app folder in your own Google Drive. '
-                      'Only this app can see it. Each item has its own switch.'
+                      'Only this app can see it.'
                 : 'Sign in above to sync. Until then everything stays on '
                       'this device only.',
-            style: Theme.of(context).textTheme.bodySmall,
+            style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
-          const _SyncCard(
-            category: SyncCategory.notes,
-            icon: Icons.sticky_note_2_outlined,
-            title: 'Notes & highlights',
-            about: 'Your notes and highlights. The newest edit wins.',
-          ),
-          const _SyncCard(
-            category: SyncCategory.prayer,
-            icon: Icons.volunteer_activism_outlined,
-            title: 'Prayer list',
-            about: 'Names and requests on your prayer list.',
-          ),
-          const _SyncCard(
-            category: SyncCategory.settings,
-            icon: Icons.tune_outlined,
-            title: 'Settings',
-            about: 'Appearance, reading and display settings.',
-          ),
-          const _SyncCard(
-            category: SyncCategory.position,
-            icon: Icons.bookmark_outline,
-            title: 'Reading position',
-            about:
-                'Where you stopped reading. Another device only offers to '
-                'continue there; it never jumps by itself.',
-          ),
-          if (signedIn) ...[
-            const SizedBox(height: 8),
+          for (final type in _types)
+            _SyncCard(
+              type: type,
+              syncing: choices.isOn(type),
+              signedIn: signedIn,
+              cloud: report?.of(type),
+              cloudLoading: usage.isLoading,
+            ),
+          if (signedIn)
             Card(
               child: ListTile(
                 leading: const Icon(Icons.cloud_outlined),
@@ -89,138 +101,103 @@ class SyncBackupScreen extends ConsumerWidget {
                 subtitle: usage.hasError
                     ? const Text('Could not read Drive usage. Try Sync now.')
                     : null,
-                trailing: report == null
-                    ? (usage.isLoading
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : null)
-                    : Text(
+                trailing: report != null
+                    ? Text(
                         formatBytes(report.totalBytes),
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
+                        style: theme.textTheme.labelLarge,
+                      )
+                    : usage.isLoading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : null,
               ),
             ),
-          ],
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: Text(t.deleteDataTitle),
+              subtitle: Text(t.deleteDataEntrySubtitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(DeleteDataScreen.routePath),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-StateNotifierProvider<SyncCategoryEnabledNotifier, bool> _enabledProviderFor(
-  SyncCategory category,
-) => switch (category) {
-  SyncCategory.notes => syncNotesEnabledProvider,
-  SyncCategory.prayer => syncPrayerEnabledProvider,
-  SyncCategory.settings => syncSettingsEnabledProvider,
-  SyncCategory.position => syncPositionEnabledProvider,
-};
-
-/// One synced item: what is on this device and in Drive, a switch, and
-/// "Delete cloud copy". Notes also get the backup tools.
 class _SyncCard extends ConsumerWidget {
   const _SyncCard({
-    required this.category,
-    required this.icon,
-    required this.title,
-    required this.about,
+    required this.type,
+    required this.syncing,
+    required this.signedIn,
+    required this.cloud,
+    required this.cloudLoading,
   });
 
-  final SyncCategory category;
-  final IconData icon;
-  final String title;
-  final String about;
+  final SyncDataType type;
+  final bool syncing;
+  final bool signedIn;
+  final TypeUsage? cloud;
+  final bool cloudLoading;
 
-  Future<void> _deleteCloud(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Delete cloud copy of $title?'),
-        content: const Text(
-          'This removes it from your Google Drive and turns syncing for it '
-          'off on this device. What is on this device is not touched. Other '
-          'devices keep their copy and can upload it again if you switch '
-          'syncing back on there.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      if (category == SyncCategory.notes) {
-        await ref.read(notesCloudCopyProvider).deleteAll();
-        await ref
-            .read(syncNotesEnabledProvider.notifier)
-            .setEnabled(false);
-      } else {
-        await ref.read(extrasSyncRepositoryProvider).deleteCloudCopy(category);
-        ref.read(_enabledProviderFor(category).notifier).reload();
-      }
-      ref.invalidate(syncUsageProvider);
-      messenger.showSnackBar(
-        SnackBar(content: Text('$title removed from Google Drive.')),
-      );
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Delete failed: $e')));
+  IconData get _icon => switch (type) {
+    SyncDataType.notes => Icons.sticky_note_2_outlined,
+    SyncDataType.prayerList => Icons.volunteer_activism_outlined,
+    SyncDataType.settings => Icons.tune_outlined,
+    SyncDataType.readingPosition => Icons.bookmark_outline,
+    SyncDataType.hymnFavorites => Icons.star_border,
+    SyncDataType.hymnBooks => Icons.library_music_outlined,
+    SyncDataType.importedHymnBooks => Icons.upload_file,
+  };
+
+  String? _local(WidgetRef ref) {
+    switch (type) {
+      case SyncDataType.notes:
+        final notes = ref.watch(annotationStorageSummaryProvider).asData?.value;
+        if (notes == null) return 'Calculating…';
+        return '${notes.activeNotes} '
+            '${notes.activeNotes == 1 ? 'note' : 'notes'}'
+            ' • ${formatBytes(notes.databaseBytes)}';
+      case SyncDataType.prayerList:
+        final f = ref.watch(localSyncFactsProvider).prayer;
+        return '${f.items} ${f.items == 1 ? 'prayer' : 'prayers'}'
+            ' • ${formatBytes(f.bytes)}';
+      case SyncDataType.settings:
+        final f = ref.watch(localSyncFactsProvider).settings;
+        return '${f.items} settings • ${formatBytes(f.bytes)}';
+      case SyncDataType.readingPosition:
+        return ref.watch(localSyncFactsProvider).positionLabel ??
+            'Nothing read yet';
+      case SyncDataType.hymnFavorites:
+      case SyncDataType.hymnBooks:
+      case SyncDataType.importedHymnBooks:
+        return null;
     }
   }
 
-  Future<void> _setEnabled(WidgetRef ref, bool value, bool signedIn) async {
-    await ref.read(_enabledProviderFor(category).notifier).setEnabled(value);
-    // Switching an item back on brings it up to date straight away.
-    if (value && signedIn) {
-      await ref.read(syncControllerProvider.notifier).triggerSync();
-    }
+  String _cloudText() {
+    final usage = cloud;
+    if (usage == null) return cloudLoading ? '…' : 'Nothing stored';
+    if (usage.files == 0) return 'Nothing stored';
+    final noun = type == SyncDataType.notes ? 'note' : null;
+    final count = noun == null
+        ? ''
+        : '${usage.liveFiles} ${usage.liveFiles == 1 ? noun : '${noun}s'}'
+              '${usage.deletedFiles > 0 ? ' + ${usage.deletedFiles} deletion markers' : ''}'
+              ' • ';
+    return '$count${formatBytes(usage.bytes)}';
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final signedIn = ref.watch(
-      syncControllerProvider.select((s) => s.isSignedIn),
-    );
-    final enabled = ref.watch(_enabledProviderFor(category));
-    final facts = ref.watch(localSyncFactsProvider);
-    final cloud = ref.watch(syncUsageProvider).asData?.value?.of(category);
-    final notes = ref.watch(annotationStorageSummaryProvider).asData?.value;
-
-    final localText = switch (category) {
-      SyncCategory.notes =>
-        notes == null
-            ? 'Calculating…'
-            : '${notes.activeNotes} ${notes.activeNotes == 1 ? 'note' : 'notes'}'
-                  ' • ${formatBytes(notes.databaseBytes)}',
-      SyncCategory.prayer =>
-        '${facts.prayer.items} ${facts.prayer.items == 1 ? 'prayer' : 'prayers'}'
-            ' • ${formatBytes(facts.prayer.bytes)}',
-      SyncCategory.settings =>
-        '${facts.settings.items} settings • ${formatBytes(facts.settings.bytes)}',
-      SyncCategory.position => facts.positionLabel ?? 'Nothing read yet',
-    };
-    final noun = category == SyncCategory.notes ? 'note' : 'prayer';
-    final cloudText = cloud == null
-        ? '…'
-        : cloud.files == 0
-        ? 'Nothing stored'
-        : switch (category) {
-            SyncCategory.notes || SyncCategory.prayer =>
-              '${cloud.liveFiles} ${cloud.liveFiles == 1 ? noun : '${noun}s'}'
-                  '${cloud.deletedFiles > 0 ? ' + ${cloud.deletedFiles} deletion markers' : ''}'
-                  ' • ${formatBytes(cloud.bytes)}',
-            _ => formatBytes(cloud.bytes),
-          };
+    final t = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final local = _local(ref);
 
     return Card(
       child: Padding(
@@ -228,37 +205,74 @@ class _SyncCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _CardTitle(icon: icon, title: title),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Text(about, style: Theme.of(context).textTheme.bodySmall),
+            Row(
+              children: [
+                Icon(_icon, color: theme.colorScheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    syncDataTypeTitle(t, type),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                Text(
+                  syncing ? 'Syncing' : 'Off on this device',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: syncing
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
-            _Line('On this device', localText),
-            if (signedIn) _Line('In Google Drive', cloudText),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: const Text('Sync this'),
-              subtitle: const Text('This device only'),
-              value: enabled,
-              onChanged: (v) => _setEnabled(ref, v, signedIn),
-            ),
-            if (signedIn && (cloud?.files ?? 0) > 0)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => _deleteCloud(context, ref),
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Delete cloud copy'),
+            const SizedBox(height: 6),
+            if (local != null) _Line('On this device', local),
+            if (signedIn) _Line('In Google Drive', _cloudText()),
+            if (type == SyncDataType.readingPosition)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Another device only offers to continue where you stopped; '
+                  'it never jumps by itself.',
+                  style: theme.textTheme.bodySmall,
                 ),
               ),
-            if (category == SyncCategory.notes) const _NotesTools(),
-            if (category == SyncCategory.prayer) const _PrayerBackupRow(),
+            if (type == SyncDataType.prayerList) const _PrayerBackupRow(),
+            if (type == SyncDataType.notes) const _NotesTools(),
           ],
         ),
       ),
     );
   }
+}
+
+class _Line extends StatelessWidget {
+  const _Line(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 130,
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(value, style: Theme.of(context).textTheme.bodyMedium),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Export and import of the prayer list (same actions as its own screen).
@@ -271,6 +285,7 @@ class _PrayerBackupRow extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const SizedBox(height: 4),
         Text(t.prayerBackupHint, style: Theme.of(context).textTheme.bodySmall),
         Wrap(
           spacing: 8,
@@ -307,53 +322,6 @@ class _NotesTools extends StatelessWidget {
       title: Text('Notes backup & tools'),
       subtitle: Text('Export, import, clean up or reset notes on this device'),
       children: [NotesBackupTiles(showStorage: false)],
-    ),
-  );
-}
-
-class _CardTitle extends StatelessWidget {
-  const _CardTitle({required this.icon, required this.title});
-
-  final IconData icon;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Row(
-      children: [
-        Icon(icon),
-        const SizedBox(width: 8),
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-      ],
-    ),
-  );
-}
-
-class _Line extends StatelessWidget {
-  const _Line(this.label, this.value);
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Text(label, style: Theme.of(context).textTheme.bodySmall),
-        ),
-        Flexible(
-          flex: 2,
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ),
-      ],
     ),
   );
 }

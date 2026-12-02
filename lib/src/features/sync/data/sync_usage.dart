@@ -1,28 +1,43 @@
-import 'package:basic_bible/src/features/sync/data/drive_extras_api.dart';
+import 'dart:convert';
 
-/// The kinds of data that can be synced, as shown on the Sync & Backup page.
-enum SyncCategory { notes, prayer, settings, position }
+import 'package:basic_bible/src/features/sync/data/drive_app_data_file_api.dart';
+import 'package:basic_bible/src/features/sync/models/sync_choices.dart';
+import 'package:http/http.dart' as http;
 
-/// Which category a file in the Drive app-data folder belongs to, or null for
-/// a file this app does not recognise.
-SyncCategory? categoryOfFileName(String name) {
-  if (name == 'settings$kExtraFileSuffix') return SyncCategory.settings;
-  if (name == 'position$kExtraFileSuffix') return SyncCategory.position;
-  if (name.startsWith('prayer-') && name.endsWith(kExtraFileSuffix)) {
-    return SyncCategory.prayer;
+/// One file in the Drive app-data folder, as listed for the storage view.
+class DriveFileUsage {
+  const DriveFileUsage({
+    required this.name,
+    required this.sizeBytes,
+    this.isDeleted = false,
+  });
+
+  final String name;
+  final int sizeBytes;
+
+  /// A deletion marker (notes keep these so a deletion reaches other devices).
+  final bool isDeleted;
+}
+
+/// Which kind of data a file in the Drive app-data folder belongs to, or null
+/// for a file this app does not recognise.
+SyncDataType? dataTypeOfFileName(String name) {
+  if (name == AppDataFiles.prayerList) return SyncDataType.prayerList;
+  if (name == AppDataFiles.settings) return SyncDataType.settings;
+  if (name == AppDataFiles.readingPosition) return SyncDataType.readingPosition;
+  if (name == AppDataFiles.hymnFavorites) return SyncDataType.hymnFavorites;
+  if (name == AppDataFiles.hymnLibrary) return SyncDataType.hymnBooks;
+  if (name.startsWith(AppDataFiles.importedHymnalPrefix)) {
+    return SyncDataType.importedHymnBooks;
   }
-  if (name.endsWith('.json')) return SyncCategory.notes;
+  if (name.endsWith('.json')) return SyncDataType.notes;
   return null;
 }
 
-class CategoryUsage {
-  const CategoryUsage({
-    this.files = 0,
-    this.bytes = 0,
-    this.deletedFiles = 0,
-  });
+class TypeUsage {
+  const TypeUsage({this.files = 0, this.bytes = 0, this.deletedFiles = 0});
 
-  /// Files in Drive for this category (tombstones included).
+  /// Files in Drive for this kind (deletion markers included).
   final int files;
   final int bytes;
 
@@ -32,45 +47,87 @@ class CategoryUsage {
   int get liveFiles => files - deletedFiles;
 }
 
-/// What the app keeps in the user's hidden Drive folder, per category.
+/// What the app keeps in the user's hidden Drive folder, per kind of data.
 class SyncUsageReport {
-  const SyncUsageReport(this._byCategory, this.otherBytes);
+  const SyncUsageReport(this._byType, this.otherBytes);
 
-  final Map<SyncCategory, CategoryUsage> _byCategory;
+  final Map<SyncDataType, TypeUsage> _byType;
 
   /// Bytes in files this app version does not recognise (counted in the total).
   final int otherBytes;
 
-  CategoryUsage of(SyncCategory category) =>
-      _byCategory[category] ?? const CategoryUsage();
+  TypeUsage of(SyncDataType type) => _byType[type] ?? const TypeUsage();
 
   int get totalBytes =>
-      otherBytes + _byCategory.values.fold(0, (sum, c) => sum + c.bytes);
+      otherBytes + _byType.values.fold(0, (sum, usage) => sum + usage.bytes);
 }
 
 SyncUsageReport categorizeUsage(List<DriveFileUsage> files) {
-  final files0 = <SyncCategory, int>{};
-  final bytes = <SyncCategory, int>{};
-  final deleted = <SyncCategory, int>{};
+  final count = <SyncDataType, int>{};
+  final bytes = <SyncDataType, int>{};
+  final deleted = <SyncDataType, int>{};
   var other = 0;
   for (final file in files) {
-    final category = categoryOfFileName(file.name);
-    if (category == null) {
+    final type = dataTypeOfFileName(file.name);
+    if (type == null) {
       other += file.sizeBytes;
       continue;
     }
-    files0[category] = (files0[category] ?? 0) + 1;
-    bytes[category] = (bytes[category] ?? 0) + file.sizeBytes;
-    if (file.isDeleted) deleted[category] = (deleted[category] ?? 0) + 1;
+    count[type] = (count[type] ?? 0) + 1;
+    bytes[type] = (bytes[type] ?? 0) + file.sizeBytes;
+    if (file.isDeleted) deleted[type] = (deleted[type] ?? 0) + 1;
   }
   return SyncUsageReport({
-    for (final c in files0.keys)
-      c: CategoryUsage(
-        files: files0[c]!,
-        bytes: bytes[c] ?? 0,
-        deletedFiles: deleted[c] ?? 0,
+    for (final type in count.keys)
+      type: TypeUsage(
+        files: count[type]!,
+        bytes: bytes[type] ?? 0,
+        deletedFiles: deleted[type] ?? 0,
       ),
   }, other);
+}
+
+/// Lists the names and sizes of the app-data files (one read-only request per
+/// 1000 files). Used only by the Sync & Backup page.
+class GoogleDriveUsageApi {
+  GoogleDriveUsageApi(this._client);
+
+  final http.Client _client;
+
+  Future<List<DriveFileUsage>> list(String accessToken) async {
+    final usage = <DriveFileUsage>[];
+    String? pageToken;
+    do {
+      final response = await _client.get(
+        Uri.https('www.googleapis.com', '/drive/v3/files', {
+          'spaces': 'appDataFolder',
+          'fields': 'nextPageToken,files(name,size,appProperties)',
+          'pageSize': '1000',
+          if (pageToken != null) 'pageToken': pageToken,
+        }),
+        headers: {'Authorization': 'Bearer $accessToken'},
+      );
+      if (response.statusCode != 200) {
+        throw Exception(
+          'Google Drive usage listing failed (HTTP ${response.statusCode})',
+        );
+      }
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      for (final raw in (json['files'] as List<dynamic>? ?? const [])) {
+        final file = raw as Map<String, dynamic>;
+        final props = file['appProperties'] as Map<String, dynamic>?;
+        usage.add(
+          DriveFileUsage(
+            name: file['name'] as String? ?? '',
+            sizeBytes: int.tryParse('${file['size'] ?? ''}') ?? 0,
+            isDeleted: props?['deleted'] == '1',
+          ),
+        );
+      }
+      pageToken = json['nextPageToken'] as String?;
+    } while (pageToken != null);
+    return usage;
+  }
 }
 
 /// "1.2 KB", "3 MB" (binary units, one decimal under 10).

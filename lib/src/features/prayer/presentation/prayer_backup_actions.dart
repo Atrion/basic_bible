@@ -1,7 +1,11 @@
 import 'package:basic_bible/l10n/app_localizations.dart';
-import 'package:basic_bible/src/features/prayer/application/prayer_list_view_model.dart';
+import 'package:basic_bible/src/features/prayer/application/prayer_providers.dart';
 import 'package:basic_bible/src/features/prayer/data/prayer_backup.dart';
 import 'package:basic_bible/src/features/prayer/data/prayer_backup_file.dart';
+import 'package:basic_bible/src/features/sync/application/view_models/sync_view_models.dart'
+    show localChangeSyncTriggerProvider;
+import 'package:basic_bible/src/features/sync/models/sync_choices.dart';
+import 'package:basic_bible/src/services/trusted_clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -41,12 +45,27 @@ class PrayerBackupActions {
 
   static Future<void> import(BuildContext context, WidgetRef ref) async {
     final t = AppLocalizations.of(context)!;
-    final notifier = ref.read(prayerListProvider.notifier);
     try {
       final content = await pickPrayerBackupFile();
       if (content == null) return;
       final entries = parsePrayerBackup(content);
-      final result = await notifier.importItems(entries);
+      final repository = ref.read(prayerListRepositoryProvider);
+      final merged = mergePrayerImport(
+        current: repository.readAll(),
+        imported: entries,
+        now: TrustedClock.instance.nowMillis(),
+      );
+      if (merged.applied > 0) {
+        await repository.writeAll(merged.all);
+        ref.read(prayerListProvider.notifier).reload();
+        ref
+            .read(localChangeSyncTriggerProvider(SyncDataType.prayerList))
+            .schedule();
+      }
+      final result = PrayerImportResult(
+        total: entries.length,
+        applied: merged.applied,
+      );
       if (!context.mounted) return;
       _say(
         context,
@@ -57,7 +76,8 @@ class PrayerBackupActions {
     } on FormatException {
       if (context.mounted) _say(context, t.prayerBackupInvalid);
     } catch (e) {
-      if (context.mounted) _say(context, t.prayerBackupImportFailed(_reason(e)));
+      if (context.mounted)
+        _say(context, t.prayerBackupImportFailed(_reason(e)));
     }
   }
 }

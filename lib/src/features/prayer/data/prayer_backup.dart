@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:basic_bible/src/features/sync/data/extras_merge.dart';
+import 'package:basic_bible/src/features/prayer/models/prayer_item.dart';
 
 /// Reading and writing the prayer list as a file (no Flutter or I/O here, so
 /// it can be unit-tested).
@@ -13,7 +13,7 @@ const String kPrayerBackupType = 'prayer-list';
 const int kPrayerBackupVersion = 1;
 
 /// The JSON file for [items] (removed entries are not exported).
-String encodePrayerBackup(List<PrayerRecord> items, {DateTime? now}) {
+String encodePrayerBackup(List<PrayerItem> items, {DateTime? now}) {
   const encoder = JsonEncoder.withIndent('  ');
   return encoder.convert({
     'type': kPrayerBackupType,
@@ -29,7 +29,7 @@ String encodePrayerBackup(List<PrayerRecord> items, {DateTime? now}) {
 
 /// Entries found in an imported file. Throws [FormatException] when the file
 /// is neither format.
-List<PrayerRecord> parsePrayerBackup(String content, {DateTime? now}) {
+List<PrayerItem> parsePrayerBackup(String content, {DateTime? now}) {
   final text = content.startsWith('﻿') ? content.substring(1) : content;
   final trimmed = text.trim();
   if (trimmed.isEmpty) throw const FormatException('The file is empty.');
@@ -44,10 +44,11 @@ List<PrayerRecord> parsePrayerBackup(String content, {DateTime? now}) {
     final rawItems = decoded is Map
         ? (decoded['type'] == kPrayerBackupType ? decoded['items'] : null)
         : decoded;
-    if (rawItems is! List) throw const FormatException('Not a prayer list file.');
+    if (rawItems is! List)
+      throw const FormatException('Not a prayer list file.');
     return [
       for (final raw in rawItems)
-        if (PrayerRecord.tryFromJson(raw) case final record?)
+        if (PrayerItem.tryFromJson(raw) case final record?)
           if (!record.deleted) record,
     ];
   }
@@ -55,18 +56,17 @@ List<PrayerRecord> parsePrayerBackup(String content, {DateTime? now}) {
   // Plain text: one name per line. Fresh ids; the importer skips names that
   // are already on the list.
   final stamp = (now ?? DateTime.now()).millisecondsSinceEpoch;
-  final records = <PrayerRecord>[];
+  final records = <PrayerItem>[];
   var i = 0;
   for (final line in const LineSplitter().convert(trimmed)) {
     final name = line.trim();
     if (name.isEmpty) continue;
     records.add(
-      PrayerRecord(
+      PrayerItem(
         id: 'import-$stamp-${i++}',
-        text: name,
+        title: name,
         createdAt: stamp + i,
         updatedAt: stamp + i,
-        deleted: false,
       ),
     );
   }
@@ -89,38 +89,31 @@ class PrayerImportResult {
 /// Per entry (matched by id): new -> added; removed here -> brought back (you
 /// chose to import it); present here -> the newer edit wins. An entry with no
 /// matching id is skipped when the same text is already on the list.
-({List<PrayerRecord> all, int applied}) mergePrayerImport({
-  required List<PrayerRecord> current,
-  required List<PrayerRecord> imported,
+({List<PrayerItem> all, int applied}) mergePrayerImport({
+  required List<PrayerItem> current,
+  required List<PrayerItem> imported,
   required int now,
 }) {
   final byId = {for (final r in current) r.id: r};
   final visibleTexts = {
     for (final r in current)
-      if (!r.deleted) r.text.trim().toLowerCase(),
+      if (!r.deleted) r.title.trim().toLowerCase(),
   };
   var applied = 0;
   for (final entry in imported) {
     final existing = byId[entry.id];
+    final title = entry.title.trim();
     if (existing == null) {
-      final key = entry.text.trim().toLowerCase();
-      if (visibleTexts.contains(key)) continue;
-      visibleTexts.add(key);
-      byId[entry.id] = entry.copyWith(text: entry.text.trim());
+      if (visibleTexts.contains(title.toLowerCase())) continue;
+      visibleTexts.add(title.toLowerCase());
+      byId[entry.id] = entry;
       applied++;
     } else if (existing.deleted) {
-      byId[entry.id] = existing.copyWith(
-        text: entry.text.trim(),
-        deleted: false,
-        updatedAt: now,
-      );
+      // Brought back on purpose; stamped now so it wins over the removal.
+      byId[entry.id] = entry.copyWith(deleted: false, updatedAt: now);
       applied++;
-    } else if (entry.updatedAt > existing.updatedAt &&
-        entry.text.trim() != existing.text) {
-      byId[entry.id] = existing.copyWith(
-        text: entry.text.trim(),
-        updatedAt: entry.updatedAt,
-      );
+    } else if (entry.updatedAt > existing.updatedAt && entry != existing) {
+      byId[entry.id] = entry;
       applied++;
     }
   }
