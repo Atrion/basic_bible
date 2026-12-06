@@ -11,6 +11,7 @@ import 'package:basic_bible/src/features/sync/presentation/notes_backup_tiles.da
 import 'package:basic_bible/src/features/sync/presentation/sync_choices_screen.dart';
 import 'package:basic_bible/src/features/sync/presentation/sync_settings_section.dart';
 import 'package:basic_bible/src/platform/runtime_support.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:basic_bible/src/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -207,7 +208,7 @@ class _SyncCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Icon(_icon, color: theme.colorScheme.primary),
+                Icon(_icon, color: theme.colorScheme.readablePrimary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -219,7 +220,7 @@ class _SyncCard extends ConsumerWidget {
                   syncing ? 'Syncing' : 'Off on this device',
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: syncing
-                        ? theme.colorScheme.primary
+                        ? theme.colorScheme.readablePrimary
                         : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),

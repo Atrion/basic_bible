@@ -3,6 +3,7 @@ import 'package:basic_bible/src/features/sync/application/app_data_eraser.dart';
 import 'package:basic_bible/src/features/sync/application/view_models/sync_view_models.dart';
 import 'package:basic_bible/src/features/sync/models/sync_choices.dart';
 import 'package:basic_bible/src/features/sync/presentation/sync_choices_screen.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:basic_bible/src/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -187,7 +188,7 @@ class _SectionLabel extends StatelessWidget {
     child: Text(
       text,
       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-        color: Theme.of(context).colorScheme.primary,
+        color: Theme.of(context).colorScheme.readablePrimary,
       ),
     ),
   );

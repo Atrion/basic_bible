@@ -1,5 +1,6 @@
 import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -146,7 +147,7 @@ class _Section extends StatelessWidget {
           Text(
             label,
             style: textTheme.labelLarge?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
+              color: Theme.of(context).colorScheme.readablePrimary,
             ),
           ),
           const SizedBox(height: 4),

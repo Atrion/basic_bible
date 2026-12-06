@@ -1,4 +1,5 @@
 import 'package:basic_bible/l10n/app_localizations.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -147,7 +148,7 @@ class _HymnRow extends ConsumerWidget {
                   '${hymn.number}',
                   textAlign: TextAlign.end,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.primary,
+                    color: theme.colorScheme.readablePrimary,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),

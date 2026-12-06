@@ -9,6 +9,7 @@ import 'package:basic_bible/src/features/prayer/presentation/prayer_reminder_she
 import 'package:basic_bible/src/features/prayer/presentation/prayer_verse_sheet.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/bible_library_view_models.dart';
 import 'package:basic_bible/src/platform/runtime_support.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:basic_bible/src/widgets/app_back_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -242,7 +243,7 @@ class PrayerCard extends ConsumerWidget {
                       Icon(
                         Icons.check_circle,
                         size: 16,
-                        color: theme.colorScheme.primary,
+                        color: theme.colorScheme.readablePrimary,
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -250,7 +251,7 @@ class PrayerCard extends ConsumerWidget {
                           formatPrayerDate(context, answeredAt),
                         ),
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.primary,
+                          color: theme.colorScheme.readablePrimary,
                         ),
                       ),
                     ],
@@ -284,13 +285,13 @@ class PrayerCard extends ConsumerWidget {
                             Icon(
                               Icons.menu_book_outlined,
                               size: 16,
-                              color: theme.colorScheme.primary,
+                              color: theme.colorScheme.readablePrimary,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               prayerVerseLabel(verse, books: books),
                               style: theme.textTheme.labelLarge?.copyWith(
-                                color: theme.colorScheme.primary,
+                                color: theme.colorScheme.readablePrimary,
                               ),
                             ),
                           ],

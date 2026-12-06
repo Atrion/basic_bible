@@ -1,5 +1,6 @@
 import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:flutter/material.dart';
 
 // =============================================================================
@@ -57,11 +58,17 @@ class LanguageFilterRow extends StatelessWidget {
               ),
               Text(
                 label,
-                style: textTheme.bodyLarge?.copyWith(color: colors.primary),
+                style: textTheme.bodyLarge?.copyWith(
+                  color: colors.readablePrimary,
+                ),
               ),
               const SizedBox(width: 4),
               if (languages.length > 1)
-                Icon(Icons.chevron_right, size: 20, color: colors.primary),
+                Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: colors.readablePrimary,
+                ),
             ],
           ),
         ),
@@ -178,7 +185,7 @@ class TranslationTile extends StatelessWidget {
             child: CircularProgressIndicator(
               value: progress,
               strokeWidth: 2,
-              color: colors.primary,
+              color: colors.readablePrimary,
             ),
           )
         : onDownload != null
@@ -186,12 +193,12 @@ class TranslationTile extends StatelessWidget {
             tooltip: t.downloadAction,
             onPressed: onDownload,
             icon: const Icon(Icons.download_rounded),
-            color: colors.primary,
+            color: colors.readablePrimary,
           )
         : isStoredLocally
         ? Tooltip(
             message: t.availableOfflineTooltip,
-            child: Icon(Icons.check_circle, color: colors.primary),
+            child: Icon(Icons.check_circle, color: colors.readablePrimary),
           )
         : null;
 

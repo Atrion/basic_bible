@@ -8,6 +8,7 @@ import 'package:basic_bible/src/features/prayer/presentation/prayer_editor_scree
 import 'package:basic_bible/src/features/prayer/presentation/prayer_verse_sheet.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/bible_library_view_models.dart';
 import 'package:basic_bible/src/services/trusted_clock.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -250,7 +251,11 @@ class _PrayerCardContent extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.favorite, size: 32, color: theme.colorScheme.primary),
+              Icon(
+                Icons.favorite,
+                size: 32,
+                color: theme.colorScheme.readablePrimary,
+              ),
               const SizedBox(height: 24),
               Text(
                 item.title,
@@ -305,7 +310,7 @@ class _DoneCard extends StatelessWidget {
             Icon(
               Icons.check_circle_outline,
               size: 56,
-              color: theme.colorScheme.primary,
+              color: theme.colorScheme.readablePrimary,
             ),
             const SizedBox(height: 16),
             Text(t.prayerAmen, style: theme.textTheme.headlineSmall),

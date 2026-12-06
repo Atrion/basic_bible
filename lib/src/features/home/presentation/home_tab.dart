@@ -4,6 +4,7 @@ import 'package:basic_bible/src/features/home/application/view_models/home_navig
 import 'package:basic_bible/src/features/verse_of_day/application/local_date_view_model.dart';
 import 'package:basic_bible/src/features/verse_of_day/application/verse_of_day_view_model.dart';
 import 'package:basic_bible/src/features/verse_of_day/presentation/verse_of_day_card.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -139,7 +140,7 @@ class _ContinueReadingCard extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        leading: Icon(Icons.menu_book, color: colors.primary, size: 28),
+        leading: Icon(Icons.menu_book, color: colors.readablePrimary, size: 28),
         title: Text(t.homeContinueReading),
         subtitle: Text(
           '${reading.bookName} ${reading.chapter}  ·  '
