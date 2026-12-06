@@ -174,5 +174,6 @@ publisher's permission, so keep it on every new way of exporting a hymn.
   it again; hot reload doesn't reload the parsed book (it's cached in
   `HymnalRepository`).
 - **The official repository shows "Could not load this repository".** Its
-  index (`bible-data/catalog/production/hymnals.json`) isn't published to
-  `main` yet, or the device is offline with no cached copy.
+  index (`https://hymns.fromgravelhill.ca/bible-repo/index.json`, built from
+  the hymns.fromgravelhill.ca repository) isn't reachable, or the device is
+  offline with no cached copy.

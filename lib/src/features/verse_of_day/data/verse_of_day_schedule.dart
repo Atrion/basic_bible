@@ -4,23 +4,24 @@
 ///
 /// Only references are stored here. The text is read from the Bible the
 /// reader already has, so it follows the chosen translation and works
-/// offline. To change a verse, edit the reference for that date below; every
-/// reference was checked against the KJV text, and a test keeps the list at
-/// exactly 366 valid entries.
+/// offline. The list below ships inside the app as the always-available
+/// fallback; a newer list can be published in bible-data and is downloaded and
+/// cached by `verse_of_day_list_repository.dart`, so the list can change
+/// without an app update. A test keeps this list at exactly 366 valid,
+/// non-repeating entries.
 ///
 /// Reference format: `BOOK C:V`, `BOOK C:V-V` or, for one-chapter books,
 /// `BOOK V-V` (BOOK is the 3-character book id, e.g. JHN, 1CO, PSA).
 ///
-/// Themes (chosen with Gospel hall assemblies in mind): January the Person of
-/// Christ; February the love and grace of God; March the cross and
-/// redemption; April the resurrection; May new birth and assurance; June the
-/// gospel; July holiness and the Christian walk; August prayer and the
-/// Psalms; September the assembly, worship and the Lord's Supper; October
-/// the Scriptures and endurance; November the Lord's return; December the
-/// incarnation and the glory of Christ.
+/// The curated list and its monthly themes are from Atrion's fork
+/// (https://github.com/Atrion/basic_bible). Themes (chosen with Gospel hall
+/// assemblies in mind): January the Person of Christ; February the love and
+/// grace of God; March the cross and redemption; April the resurrection; May
+/// new birth and assurance; June the gospel; July holiness and the Christian
+/// walk; August prayer and the Psalms; September the assembly, worship and
+/// the Lord's Supper; October the Scriptures and endurance; November the
+/// Lord's return; December the incarnation and the glory of Christ.
 library;
-
-import 'halifax_time.dart';
 
 class VerseOfDayEntry {
   const VerseOfDayEntry({
@@ -79,16 +80,95 @@ int verseDayIndex(int month, int day) {
   return index;
 }
 
-VerseOfDayEntry verseForDate(int month, int day) =>
-    VerseOfDayEntry.parse(kVerseOfTheDayReferences[verseDayIndex(month, day)]);
+/// A full year of verses, built only from valid data.
+///
+/// The same class holds the list bundled in the app and a list downloaded
+/// from bible-data, so both go through the same checks: a list with the wrong
+/// number of entries or a malformed reference is refused as a whole and the
+/// caller keeps what it already had.
+class VerseOfDaySchedule {
+  VerseOfDaySchedule._(this._defaultList, this._yearLists);
 
-/// The verse for [instant], using the calendar date in Halifax, Nova Scotia
-/// (America/Halifax). The verse changes at midnight Halifax time for everyone,
-/// wherever their phone is.
-VerseOfDayEntry verseForInstant(DateTime instant) {
-  final date = halifaxDate(instant);
-  return verseForDate(date.month, date.day);
+  /// [references] is the list used for every year without its own list in
+  /// [years]. Each list must have exactly 366 entries (see [verseDayIndex]).
+  /// Throws [FormatException] if anything is wrong.
+  factory VerseOfDaySchedule.fromReferences(
+    List<String> references, {
+    Map<int, List<String>> years = const {},
+  }) => VerseOfDaySchedule._(_parseList(references), {
+    for (final year in years.entries) year.key: _parseList(year.value),
+  });
+
+  /// Parses the downloaded file (see `catalog/production/verse-of-the-day.json`
+  /// in bible-data). Throws [FormatException] if it is not a usable list.
+  factory VerseOfDaySchedule.fromJson(Object? json) {
+    if (json is! Map<String, dynamic> || json['format'] != jsonFormat) {
+      throw const FormatException('Not a Verse of the Day list');
+    }
+    final version = json['schemaVersion'];
+    if (version is! int || version > supportedSchemaVersion) {
+      // Written for a newer app than this one. Keep what we have.
+      throw FormatException('Unsupported Verse of the Day version', version);
+    }
+    List<String> strings(Object? value) {
+      if (value is! List || value.any((e) => e is! String)) {
+        throw const FormatException('Verse of the Day list is not strings');
+      }
+      return value.cast<String>();
+    }
+
+    final years = <int, List<String>>{};
+    final rawYears = json['years'];
+    if (rawYears != null) {
+      if (rawYears is! Map<String, dynamic>) {
+        throw const FormatException('"years" must be an object');
+      }
+      for (final entry in rawYears.entries) {
+        final year = int.tryParse(entry.key);
+        if (year == null) {
+          throw FormatException('Bad year', entry.key);
+        }
+        years[year] = strings(entry.value);
+      }
+    }
+    return VerseOfDaySchedule.fromReferences(
+      strings(json['references']),
+      years: years,
+    );
+  }
+
+  static const String jsonFormat = 'basic-bible-verse-of-the-day';
+  static const int supportedSchemaVersion = 1;
+
+  /// The list that ships inside the app. Always available, even offline.
+  static final VerseOfDaySchedule bundled = VerseOfDaySchedule.fromReferences(
+    kVerseOfTheDayReferences,
+  );
+
+  final List<VerseOfDayEntry> _defaultList;
+  final Map<int, List<VerseOfDayEntry>> _yearLists;
+
+  /// The verse for [month]/[day] of [year]: that year's own list if the
+  /// schedule has one, otherwise the default list.
+  VerseOfDayEntry entryFor(int year, int month, int day) =>
+      (_yearLists[year] ?? _defaultList)[verseDayIndex(month, day)];
+
+  static List<VerseOfDayEntry> _parseList(List<String> references) {
+    if (references.length != _daysInYear) {
+      throw FormatException(
+        'A Verse of the Day list needs $_daysInYear entries',
+        references.length,
+      );
+    }
+    return List.unmodifiable(references.map(VerseOfDayEntry.parse));
+  }
 }
+
+const int _daysInYear = 366;
+
+/// The bundled list's verse for [month]/[day] (every year the same).
+VerseOfDayEntry verseForDate(int month, int day) =>
+    VerseOfDaySchedule.bundled.entryFor(0, month, day);
 
 // January: The Person of Christ and new life
 const List<String> _january = [

@@ -11,6 +11,7 @@ import 'package:basic_bible/src/features/sync/application/view_models/sync_view_
 import 'package:basic_bible/src/utils/reference_utils.dart';
 import 'package:basic_bible/src/app_info.dart';
 import 'package:basic_bible/src/features/hymns/presentation/hymns_tab.dart';
+import 'package:basic_bible/src/features/home/presentation/home_tab.dart';
 import 'package:basic_bible/src/features/menu/presentation/menu_tab.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/split_view_view_models.dart';
 import 'package:basic_bible/src/features/reader/presentation/split_view/split_reader_layout.dart';
@@ -284,13 +285,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final isBibleTab = _currentIndex == bibleTabIndex;
 
     return PopScope(
-      // Back on any other tab (e.g. Menu) returns to the Bible tab first.
-      // Only from the Bible tab does Back leave the app.
-      canPop: _currentIndex == bibleTabIndex,
+      // Back on any other tab (e.g. Menu) returns to the Home tab first.
+      // Only from the Home tab does Back leave the app.
+      canPop: _currentIndex == homeTabIndex,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        setState(() => _currentIndex = bibleTabIndex);
-        ref.read(homeTabIndexProvider.notifier).state = bibleTabIndex;
+        setState(() => _currentIndex = homeTabIndex);
+        ref.read(homeTabIndexProvider.notifier).state = homeTabIndex;
       },
       child: Scaffold(
       // Top bar changes depending on device size + tab
@@ -375,6 +376,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       isSmallDevice: isSmall,
     );
     return [
+      _HomeTabDefinition(
+        widget: const HomeTab(),
+        title: t.home,
+        icon: Icons.home,
+      ),
       _HomeTabDefinition(
         widget: SplitReaderLayout(
           primary: reader(key: _bibleViewerKey),

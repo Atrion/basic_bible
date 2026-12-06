@@ -45,6 +45,8 @@ import 'features/sync/application/view_models/sync_view_models.dart';
 import 'features/sync/application/view_models/app_data_sync_view_models.dart';
 import 'services/app_database.dart';
 import 'services/shared_preferences_provider.dart';
+import 'features/verse_of_day/application/verse_of_day_widget_sync.dart';
+import 'features/verse_of_day/data/verse_of_day_widget_payload.dart';
 
 class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
@@ -134,6 +136,9 @@ class _MyAppState extends ConsumerState<MyApp> {
         _syncBeforeLeaving();
       },
     );
+    // Keeps the Verse of the Day home-screen widget current for as long as
+    // the app runs (a no-op where there is no widget).
+    ref.listenManual(verseOfDayWidgetUpdaterProvider, (_, _) {});
     _router = GoRouter(
       initialLocation: '/home',
       routes: [
@@ -277,6 +282,10 @@ class _MyAppState extends ConsumerState<MyApp> {
               builder: (context, state) => const NotesScreen(),
             ),
             GoRoute(
+              path: 'verse-of-the-day',
+              builder: (context, state) => const VerseOfDayScreen(),
+            ),
+            GoRoute(
               path: 'font',
               builder: (context, state) => const ReaderFontScreen(),
             ),
@@ -284,6 +293,10 @@ class _MyAppState extends ConsumerState<MyApp> {
         ),
       ],
       redirect: (context, state) {
+        // The Verse of the Day home-screen widget opens
+        // basicbible://app/verse-of-the-day.
+        if (isVerseOfDayLink(state.uri)) return '/home/verse-of-the-day';
+
         // Reader deep links (#40): basicbible://bible/JHN/3/16?translation=kjv
         // or /bible/John/3 on web. Apply the link, then land on /home.
         final readerLink = ReaderDeepLink.tryParse(state.uri);
