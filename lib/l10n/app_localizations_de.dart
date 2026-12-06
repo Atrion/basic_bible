@@ -21,10 +21,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settings => 'Einstellungen';
 
   @override
-  String get goToOther => 'Zur anderen Seite gehen';
-
-  @override
-  String get aboutDescription => 'From Gravel Hill Bible ist ein kostenloser Bibelleser mit Notizen, Markierungen, Gebetsliste, Vers des Tages, geteilter Ansicht und optionaler Google-Drive-Synchronisierung von Notizen und Einstellungen. Die App wird von From Gravel Hill Enterprises (https://fromgravelhill.ca/) entwickelt und gepflegt und basiert auf From Gravel Hill Bible, der von PopGTN geschaffenen Open-Source-App.';
+  String get aboutDescription => 'From Gravel Hill Bible ist ein kostenloser Bibelleser mit Notizen, Markierungen, Gebetsliste, Vers des Tages, geteilter Ansicht und optionaler Google-Drive-Synchronisierung von Notizen und Einstellungen. Die App wird von From Gravel Hill Enterprises (https://fromgravelhill.ca/) entwickelt und gepflegt und basiert auf Basic Bible, der von PopGTN geschaffenen Open-Source-App.';
 
   @override
   String get language => 'Sprache';
@@ -1956,6 +1953,60 @@ class AppLocalizationsDe extends AppLocalizations {
   String get prayerEmptyTitle => 'Deine Gebetsliste ist leer';
 
   @override
+  String get verseOfDayTitle => 'Vers des Tages';
+
+  @override
+  String get verseOfDayReadInContext => 'Im Zusammenhang lesen';
+
+  @override
+  String get verseOfDayCopy => 'Vers kopieren';
+
+  @override
+  String get verseOfDayCopied => 'Vers kopiert';
+
+  @override
+  String get verseOfDayLoadError => 'Der heutige Vers konnte nicht geladen werden. Bitte versuchen Sie es erneut.';
+
+  @override
+  String get verseOfDayUnavailable => 'Der heutige Vers ist gerade nicht verfügbar.';
+
+  @override
+  String get homeGreetingMorning => 'Guten Morgen';
+
+  @override
+  String get homeGreetingAfternoon => 'Guten Tag';
+
+  @override
+  String get homeGreetingEvening => 'Guten Abend';
+
+  @override
+  String get homeContinueReading => 'Weiterlesen';
+
+  @override
+  String get verseOfDayShare => 'Vers teilen';
+
+  @override
+  String get verseOfDayPreviousDays => 'Vorherige Tage';
+
+  @override
+  String get verseOfDayPreviousDay => 'Vorheriger Tag';
+
+  @override
+  String get verseOfDayNextDay => 'Nächster Tag';
+
+  @override
+  String get verseOfDayPickDate => 'Datum wählen';
+
+  @override
+  String get verseOfDayToday => 'Heute';
+
+  @override
+  String get verseOfDayYesterday => 'Gestern';
+
+  @override
+  String get verseOfDayDayUnavailable => 'Der Vers für diesen Tag ist nicht verfügbar.';
+
+  @override
   String get prayerEmptyMessage => 'Füge Menschen, Ereignisse und Anliegen hinzu, an die du im Gebet denken möchtest. Wische ein Gebet nach links, um es zu entfernen.';
 
   @override
@@ -2115,7 +2166,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get prayerSelectionAction => 'Beten';
 
   @override
-  String get menuVersesOfTheDay => 'Verse des Tages';
+  String get menuVersesOfTheDay => 'Vers des Tages';
 
   @override
   String get menuHelp => 'Hilfe';
@@ -2136,9 +2187,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get comingSoonBody => 'Dieser Menüeintrag wird jetzt gezielt umgeleitet, statt auf einen fehlenden Bildschirm zu verweisen.';
-
-  @override
-  String get openSettingsAction => 'Einstellungen öffnen';
 
   @override
   String get otherPageTitle => 'Andere Seite';

@@ -21,10 +21,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settings => 'Configuración';
 
   @override
-  String get goToOther => 'Ir a otra página';
-
-  @override
-  String get aboutDescription => 'From Gravel Hill Bible es un lector de la Biblia gratuito con notas, resaltados, lista de oración, versículo del día, vista dividida y sincronización opcional de tus notas y ajustes con Google Drive. Es creado y mantenido por From Gravel Hill Enterprises (https://fromgravelhill.ca/) y se basa en From Gravel Hill Bible, la aplicación de código abierto creada por PopGTN.';
+  String get aboutDescription => 'From Gravel Hill Bible es un lector de la Biblia gratuito con notas, resaltados, lista de oración, versículo del día, vista dividida y sincronización opcional de tus notas y ajustes con Google Drive. Es creado y mantenido por From Gravel Hill Enterprises (https://fromgravelhill.ca/) y se basa en Basic Bible, la aplicación de código abierto creada por PopGTN.';
 
   @override
   String get language => 'Idioma';
@@ -1956,6 +1953,60 @@ class AppLocalizationsEs extends AppLocalizations {
   String get prayerEmptyTitle => 'Tu lista de oración está vacía';
 
   @override
+  String get verseOfDayTitle => 'Versículo del día';
+
+  @override
+  String get verseOfDayReadInContext => 'Leer en contexto';
+
+  @override
+  String get verseOfDayCopy => 'Copiar versículo';
+
+  @override
+  String get verseOfDayCopied => 'Versículo copiado';
+
+  @override
+  String get verseOfDayLoadError => 'No se pudo cargar el versículo de hoy. Inténtalo de nuevo.';
+
+  @override
+  String get verseOfDayUnavailable => 'El versículo de hoy no está disponible en este momento.';
+
+  @override
+  String get homeGreetingMorning => 'Buenos días';
+
+  @override
+  String get homeGreetingAfternoon => 'Buenas tardes';
+
+  @override
+  String get homeGreetingEvening => 'Buenas noches';
+
+  @override
+  String get homeContinueReading => 'Seguir leyendo';
+
+  @override
+  String get verseOfDayShare => 'Compartir versículo';
+
+  @override
+  String get verseOfDayPreviousDays => 'Días anteriores';
+
+  @override
+  String get verseOfDayPreviousDay => 'Día anterior';
+
+  @override
+  String get verseOfDayNextDay => 'Día siguiente';
+
+  @override
+  String get verseOfDayPickDate => 'Elegir una fecha';
+
+  @override
+  String get verseOfDayToday => 'Hoy';
+
+  @override
+  String get verseOfDayYesterday => 'Ayer';
+
+  @override
+  String get verseOfDayDayUnavailable => 'El versículo de este día no está disponible.';
+
+  @override
   String get prayerEmptyMessage => 'Añade las personas, eventos y peticiones que quieras recordar en oración. Desliza una oración hacia la izquierda para quitarla.';
 
   @override
@@ -2115,7 +2166,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get prayerSelectionAction => 'Orar';
 
   @override
-  String get menuVersesOfTheDay => 'Versículos del día';
+  String get menuVersesOfTheDay => 'Versículo del día';
 
   @override
   String get menuHelp => 'Ayuda';
@@ -2136,9 +2187,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get comingSoonBody => 'Esta entrada del menú ahora se redirige a propósito en lugar de apuntar a una pantalla que no existe.';
-
-  @override
-  String get openSettingsAction => 'Abrir ajustes';
 
   @override
   String get otherPageTitle => 'Otra página';

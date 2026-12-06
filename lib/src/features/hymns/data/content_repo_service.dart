@@ -31,7 +31,7 @@ class ContentRepoService {
   static const officialRepoId = 'official';
   static const officialRepoUrl = String.fromEnvironment(
     'HYMNAL_REPO_URL',
-    defaultValue: 'https://raw.githubusercontent.com/Atrion/bible-data/main/catalog/production/hymnals.json',
+    defaultValue: 'https://hymns.fromgravelhill.ca/bible-repo/index.json',
   );
 
   static const _reposKey = 'content_repos_v1';
@@ -45,7 +45,7 @@ class ContentRepoService {
   static const ContentRepository officialRepository = ContentRepository(
     id: officialRepoId,
     url: officialRepoUrl,
-    name: 'From Gravel Hill Bible (official)',
+    name: 'Hymns from Gravel Hill',
     isOfficial: true,
   );
 
@@ -68,7 +68,8 @@ class ContentRepoService {
     }
     final official = saved.where((r) => r.isOfficial).firstOrNull;
     return [
-      official?.copyWith() ?? officialRepository,
+      // Always today's address (it moved once), keeping only the on/off choice.
+      officialRepository.copyWith(enabled: official?.enabled),
       ...saved.where((r) => !r.isOfficial),
     ];
   }
