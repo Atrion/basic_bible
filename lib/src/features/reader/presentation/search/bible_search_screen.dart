@@ -6,6 +6,7 @@ import 'package:basic_bible/src/features/reader/application/view_models/bible_li
 import 'package:basic_bible/src/features/reader/application/view_models/bible_search_view_models.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/reader_session_view_models.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:basic_bible/src/utils/reference_utils.dart';
 import 'package:basic_bible/src/widgets/horizontal_mouse_scroll_list.dart';
 import 'package:flutter/material.dart';
@@ -179,7 +180,7 @@ class _BibleSearchScreenState extends ConsumerState<BibleSearchScreen> {
                                 terms,
                                 highlight: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  color: theme.colorScheme.primary,
+                                  color: theme.colorScheme.readablePrimary,
                                 ),
                               ),
                             ),

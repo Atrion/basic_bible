@@ -4,6 +4,7 @@ import 'package:basic_bible/src/features/library/data/app_bible_repository.dart'
 import 'package:basic_bible/src/features/reader/application/view_models/bible_library_view_models.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/reader_session_view_models.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:basic_bible/src/utils/reference_utils.dart';
 import 'package:basic_bible/src/widgets/system_inset_padding.dart';
 import 'package:basic_bible/src/features/settings/application/view_models/book_name_view_models.dart';
@@ -664,7 +665,11 @@ class _ReferencePickerHeader extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            Icon(Icons.menu_book_outlined, size: 18, color: colors.primary),
+            Icon(
+              Icons.menu_book_outlined,
+              size: 18,
+              color: colors.readablePrimary,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: ChapterReferenceText(
@@ -734,7 +739,7 @@ class _ReferenceBookList extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
               side: isCurrent
-                  ? BorderSide(color: colors.primary, width: 2)
+                  ? BorderSide(color: colors.readablePrimary, width: 2)
                   : BorderSide.none,
             ),
             child: InkWell(
@@ -753,7 +758,7 @@ class _ReferenceBookList extends StatelessWidget {
                         child: Icon(
                           Icons.bookmark,
                           size: 18,
-                          color: colors.primary,
+                          color: colors.readablePrimary,
                         ),
                       ),
                     Expanded(
@@ -821,9 +826,9 @@ class _ReferenceBookCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: isCurrent
-              ? colors.primary
+              ? colors.readablePrimary
               : (isExpanded
-                    ? colors.primary.withValues(alpha: 0.3)
+                    ? colors.readablePrimary.withValues(alpha: 0.3)
                     : colors.outlineVariant),
           width: isCurrent ? 2 : 1,
         ),
@@ -840,7 +845,10 @@ class _ReferenceBookCard extends StatelessWidget {
                   if (isCurrent)
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
-                      child: Icon(Icons.bookmark, color: colors.primary),
+                      child: Icon(
+                        Icons.bookmark,
+                        color: colors.readablePrimary,
+                      ),
                     ),
                   Expanded(
                     child: BookNameLabel(
@@ -858,7 +866,7 @@ class _ReferenceBookCard extends StatelessWidget {
                             ? 'Reading'
                             : 'Reading $currentChapter',
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: colors.primary,
+                          color: colors.readablePrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -869,7 +877,7 @@ class _ReferenceBookCard extends StatelessWidget {
                       child: Text(
                         '$selectedChapter',
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: colors.primary,
+                          color: colors.readablePrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),

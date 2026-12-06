@@ -1,4 +1,5 @@
 import 'package:basic_bible/src/app_info.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:basic_bible/src/widgets/app_about.dart';
 import 'package:basic_bible/src/widgets/app_back_button.dart';
 import 'package:basic_bible/src/widgets/open_external_link.dart';
@@ -122,7 +123,11 @@ class _Credit extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+          Icon(
+            icon,
+            size: 20,
+            color: Theme.of(context).colorScheme.readablePrimary,
+          ),
           const SizedBox(width: 12),
           Expanded(child: Text(text)),
         ],

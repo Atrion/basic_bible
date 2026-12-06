@@ -5,6 +5,7 @@ import 'package:basic_bible/src/features/settings/data/reader_font_repository.da
 import 'package:basic_bible/src/features/settings/models/reader_font.dart';
 import 'package:basic_bible/src/platform/runtime_support.dart';
 import 'package:basic_bible/src/services/font_size_service.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:basic_bible/src/widgets/app_back_button.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
@@ -422,7 +423,7 @@ class _SectionHeader extends StatelessWidget {
       child: Text(
         text,
         style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
+          color: theme.colorScheme.readablePrimary,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -649,7 +650,7 @@ class _FontTileState extends ConsumerState<_FontTile> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (widget.selected)
-            Icon(Icons.check_circle, color: theme.colorScheme.primary),
+            Icon(Icons.check_circle, color: theme.colorScheme.readablePrimary),
           ?widget.trailing,
         ],
       ),

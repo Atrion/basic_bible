@@ -3,6 +3,7 @@ import 'package:basic_bible/src/features/library/data/app_bible_repository.dart'
 import 'package:basic_bible/src/features/reader/application/view_models/bible_library_view_models.dart';
 import 'package:basic_bible/src/features/settings/application/view_models/reader_font_view_models.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:basic_bible/src/utils/reference_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -249,7 +250,7 @@ class _ReferencePreviewSheetState extends ConsumerState<ReferencePreviewSheet> {
                               height: 1.55,
                             ),
                             numberStyle: theme.textTheme.labelSmall?.copyWith(
-                              color: colors.primary,
+                              color: colors.readablePrimary,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
