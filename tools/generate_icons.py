@@ -240,20 +240,43 @@ def save_png(img, rel_path, opaque_rgb=False):
     print("  wrote", rel_path, img.size)
 
 
-def feature_graphic(colors):
-    w, h = 1024, 500
-    img = Image.new("RGB", (w, h), colors["background"])
-    glyph = draw_icon(380, colors, "none", 1.0)
-    img.paste(glyph.convert("RGB"), (40, 70), glyph.getchannel("A"))
-    d = ImageDraw.Draw(img)
+def feature_graphic(colors, beta=False):
+    """Play Store feature graphic, 1024 x 500.
+
+    Colours follow a 60/30/10 split: navy background (60), white book and
+    text (30), gold accent on the word "Bible" and nothing else (10).
+    "From Gravel Hill" is the company name, so it stays together on one line
+    in one colour; "Bible" sits below it, larger, in the accent colour.
+    """
     from PIL import ImageFont
-    title_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", 56)
-    sub_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 27)
-    x = 430
-    d.text((x, 150), "From Gravel", font=title_font, fill=colors["book"])
-    d.text((x, 214), "Hill Bible", font=title_font, fill=colors["flame"])
-    d.text((x, 300), "Read the Bible, keep notes,", font=sub_font, fill=(214, 224, 236))
-    d.text((x, 338), "pray and remember.", font=sub_font, fill=(214, 224, 236))
+    w, h = 1024, 500
+    navy = colors["background"]
+    white = (255, 255, 255)
+    soft = (214, 224, 236)
+    gold = colors["flame"]
+    img = Image.new("RGB", (w, h), navy)
+    glyph = draw_icon(490, colors, "none", 1.0)
+    img.paste(glyph.convert("RGB"), (-8, 5), glyph.getchannel("A"))
+    d = ImageDraw.Draw(img)
+    serif = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
+    sans = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+    sans_bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    x = 470
+    company = ImageFont.truetype(serif, 44)
+    bible = ImageFont.truetype(serif, 96)
+    sub = ImageFont.truetype(sans, 26)
+    top = 112 if beta else 128
+    d.text((x, top), "From Gravel Hill", font=company, fill=white)
+    d.text((x - 4, top + 50), "Bible", font=bible, fill=gold)
+    d.text((x, top + 176), "Read the Bible, keep notes,", font=sub, fill=soft)
+    d.text((x, top + 212), "pray and study.", font=sub, fill=soft)
+    if beta:
+        badge = ImageFont.truetype(sans_bold, 20)
+        label = "BETA"
+        bw = d.textlength(label, font=badge)
+        by = top + 268
+        d.rounded_rectangle((x, by, x + bw + 32, by + 34), radius=17, fill=white)
+        d.text((x + 16, by + 6), label, font=badge, fill=navy)
     return img
 
 
@@ -326,6 +349,7 @@ def generate_all(variant="navy"):
     # --- Google Play ---------------------------------------------------------
     save_png(draw_icon(512, colors, "square"), "play-store/icon-512.png", opaque_rgb=True)
     save_png(feature_graphic(colors), "play-store/feature-graphic-1024x500.png")
+    save_png(feature_graphic(colors, beta=True), "play-store/feature-graphic-beta-1024x500.png")
 
 
 def write(rel_path, text):
