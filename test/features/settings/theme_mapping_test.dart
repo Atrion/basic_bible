@@ -27,6 +27,14 @@ void main() {
   test('System follows the device: light theme by day, app dark by night', () {
     expect(mapThemeMode(AppThemeMode.system), ThemeMode.system);
     expect(getThemeData(AppThemeMode.system).brightness, Brightness.light);
+    // System light uses the monochrome White theme, mirroring System dark.
+    expect(
+      identical(
+        getThemeData(AppThemeMode.system),
+        themeDataMap[AppThemeMode.white],
+      ),
+      isTrue,
+    );
     // Deliberate product choice (1d30edc): System dark uses the pure-black
     // reader theme.
     expect(
@@ -36,5 +44,18 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test('primary (used for icons and text) never matches the background', () {
+    for (final mode in AppThemeMode.values) {
+      for (final theme in [getThemeData(mode), getDarkThemeData(mode)]) {
+        final scheme = theme.colorScheme;
+        expect(
+          scheme.primary,
+          isNot(scheme.surface),
+          reason: '$mode: primary blends into the background',
+        );
+      }
+    }
   });
 }

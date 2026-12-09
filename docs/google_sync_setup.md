@@ -52,6 +52,11 @@ Create one **OAuth client ID** per platform you ship:
   use it as the `serverClientId` in the Google Sign-In initialization. This is
   required for the mobile Google Sign-In flow and is the missing step behind
   the "serverClientId must be provided" error.
+- **Verify ownership** of the Android client (Google Auth Platform →
+  Clients → your Android client → *Verify ownership*). It needs the app
+  published in Play Console (any track) under the same package name and the
+  same Google account. Until this is done, Project Checkup shows
+  *App security → Use secure flows* as a warning.
 
 ### iOS (only if you ship iOS)
 - Type: **iOS**, bundle ID from `ios/Runner.xcodeproj`
@@ -64,6 +69,22 @@ Create one **OAuth client ID** per platform you ship:
 - Under **Authorized JavaScript origins** add every address the app is
   served from: `https://atrion.github.io` (GitHub Pages) and, for local testing,
   `http://localhost:5000` (the port `make run-web` uses).
+
+## Project Checkup: "Use secure flows"
+
+Google's checkup passes when all of these hold
+(<https://support.google.com/cloud/answer/15548748>):
+
+| Check | Status in this repo |
+|---|---|
+| PKCE for installed apps | Done in code: desktop sends `code_challenge` (S256) |
+| `state` parameter against CSRF | Done in code: desktop generates and checks `state`; the plugins handle it on mobile and web |
+| No embedded webviews | Done: system browser / Google's own sign-in UI only |
+| Android app ownership verified | **Console step**: see *Android* above |
+| App Check enforced on iOS | **Only if an iOS client exists**: set up Firebase App Check, or delete the unused iOS client |
+| App / brand verification | **Console step**: Google Auth Platform → Branding → verify `joshuamc.ca` and submit for verification |
+
+None of the remaining items can be fixed in code.
 
 ## 4. Run / build with the credentials
 

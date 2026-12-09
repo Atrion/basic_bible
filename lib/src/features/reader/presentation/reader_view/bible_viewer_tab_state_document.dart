@@ -1,48 +1,33 @@
 part of 'bible_viewer_tab.dart';
 
 extension _BibleTextViewStateDocument on _BibleTextViewState {
-  Widget _buildDocumentReadingView(BuildContext context) {
+  /// Single-chapter document mode, as one list item per paragraph.
+  ///
+  /// The list builds and lays out only the paragraphs near the screen, the
+  /// way verse-list mode does per verse. As one item (the whole chapter in a
+  /// Column) every paragraph of a long chapter was built and laid out when it
+  /// opened and on every rebuild, such as tapping a verse.
+  ///
+  /// A paragraph's spans are only created when the list builds its item
+  /// (see [_buildDocumentSection]), not for the whole chapter on every
+  /// rebuild.
+  List<Widget> _buildDocumentReadingItems(BuildContext context) {
     final sections = _buildParagraphSectionsForChapter(widget.chapter);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final section in sections)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final block in section.leadingBlocks)
-                    if (block.text.trim().isNotEmpty)
-                      _DocumentBlockView(
-                        block: block,
-                        fontSize: widget.fontSize,
-                        lineSpacing: widget.lineSpacing,
-                      ),
-                  _isDocumentPoetrySection(section)
-                      ? _buildDocumentPoetrySection(
-                          context,
-                          widget.book.id,
-                          widget.chapter.number,
-                          section,
-                        )
-                      : _buildDocumentParagraphSection(
-                          context,
-                          widget.book.id,
-                          widget.chapter.number,
-                          section,
-                        ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
+    return [
+      for (final section in sections)
+        _buildDocumentSection(
+          context,
+          widget.book.id,
+          widget.chapter.number,
+          section,
+        ),
+      // The bottom padding the chapter's Column had.
+      const SizedBox(height: 16),
+    ];
   }
 
+  /// Continuous mode: the chapter is one item of the chapter list, so its
+  /// paragraphs stay together in a Column.
   Widget _buildDocumentReadingViewForChapter(
     BuildContext context,
     String bookId,
@@ -57,36 +42,75 @@ extension _BibleTextViewStateDocument on _BibleTextViewState {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final section in sections)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final block in section.leadingBlocks)
-                    if (block.text.trim().isNotEmpty)
-                      _DocumentBlockView(
-                        block: block,
-                        fontSize: widget.fontSize,
-                        lineSpacing: widget.lineSpacing,
-                      ),
-                  _isDocumentPoetrySection(section)
-                      ? _buildDocumentPoetrySection(
-                          context,
-                          bookId,
-                          chapter.number,
-                          section,
-                          sectionIndex: sectionIndex,
-                        )
-                      : _buildDocumentParagraphSection(
-                          context,
-                          bookId,
-                          chapter.number,
-                          section,
-                          sectionIndex: sectionIndex,
-                        ),
-                ],
-              ),
+            _buildDocumentSection(
+              context,
+              bookId,
+              chapter.number,
+              section,
+              sectionIndex: sectionIndex,
             ),
+        ],
+      ),
+    );
+  }
+
+  /// One paragraph (or poetry) section with its leading blocks.
+  ///
+  /// Built as its own element, with its own context, so that selecting one
+  /// of its verses rebuilds this paragraph alone (see [_SelectedVerses]),
+  /// and its spans are only created when the paragraph itself is built.
+  Widget _buildDocumentSection(
+    BuildContext context,
+    String bookId,
+    int chapterNumber,
+    _ParagraphSection section, {
+    int? sectionIndex,
+  }) {
+    return Builder(
+      builder: (context) => _buildDocumentSectionContent(
+        context,
+        bookId,
+        chapterNumber,
+        section,
+        sectionIndex: sectionIndex,
+      ),
+    );
+  }
+
+  Widget _buildDocumentSectionContent(
+    BuildContext context,
+    String bookId,
+    int chapterNumber,
+    _ParagraphSection section, {
+    int? sectionIndex,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final block in section.leadingBlocks)
+            if (block.text.trim().isNotEmpty)
+              _DocumentBlockView(
+                block: block,
+                fontSize: widget.fontSize,
+                lineSpacing: widget.lineSpacing,
+              ),
+          _isDocumentPoetrySection(section)
+              ? _buildDocumentPoetrySection(
+                  context,
+                  bookId,
+                  chapterNumber,
+                  section,
+                  sectionIndex: sectionIndex,
+                )
+              : _buildDocumentParagraphSection(
+                  context,
+                  bookId,
+                  chapterNumber,
+                  section,
+                  sectionIndex: sectionIndex,
+                ),
         ],
       ),
     );
@@ -178,8 +202,8 @@ extension _BibleTextViewStateDocument on _BibleTextViewState {
     // key is only attached for the one "armed" continuous section (see
     // _verseKeySuppressed in bible_viewer_tab_state_core.dart), matching the
     // verse-list card anchors in bible_viewer_tab_state_rendering.dart.
-    return RichText(
-      text: TextSpan(
+    return _DocumentParagraphText.build(
+      (verseTaps) => TextSpan(
         style: TextStyle(
           fontFamily: _readerFontFamily(context),
           fontSize: widget.fontSize,
@@ -219,6 +243,7 @@ extension _BibleTextViewStateDocument on _BibleTextViewState {
               bookId,
               chapterNumber,
               verse,
+              verseTaps: verseTaps,
             ),
             if (_hasSavedAnnotations(
               _annotationsForVerse(bookId, chapterNumber, verse),
@@ -288,8 +313,8 @@ extension _BibleTextViewStateDocument on _BibleTextViewState {
               onTap: () => _handleVerseTap(bookId, chapterNumber, verse),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                child: RichText(
-                  text: TextSpan(
+                child: _DocumentParagraphText.build(
+                  (verseTaps) => TextSpan(
                     style: TextStyle(
                       fontFamily: _readerFontFamily(context),
                       fontSize: widget.fontSize,
@@ -314,6 +339,7 @@ extension _BibleTextViewStateDocument on _BibleTextViewState {
                         bookId,
                         chapterNumber,
                         verse,
+                        verseTaps: verseTaps,
                       ),
                       if (_hasSavedAnnotations(
                         _annotationsForVerse(bookId, chapterNumber, verse),
@@ -369,7 +395,7 @@ extension _BibleTextViewStateDocument on _BibleTextViewState {
     int chapterNumber,
     BibleVerse verse,
   ) {
-    final isSelected = _isSelectedVerse(bookId, chapterNumber, verse);
+    final isSelected = _isSelectedVerse(context, bookId, chapterNumber, verse);
     final inlineBackground = _selectionAwareBackground(
       context,
       isSelected: isSelected,
@@ -411,8 +437,9 @@ extension _BibleTextViewStateDocument on _BibleTextViewState {
     BuildContext context,
     String bookId,
     int chapterNumber,
-    BibleVerse verse,
-  ) {
+    BibleVerse verse, {
+    required Map<InlineSpan, TapGestureRecognizer> verseTaps,
+  }) {
     final state = _docVerseRenderState(context, bookId, chapterNumber, verse);
     return _buildVerseContentSpans(
       context,
@@ -422,6 +449,7 @@ extension _BibleTextViewStateDocument on _BibleTextViewState {
       backgroundColor: state.inlineBackground,
       applySelectionTint: false,
       recognizer: _verseTapRecognizer(bookId, chapterNumber, verse),
+      tapsHandledByParagraph: verseTaps,
     );
   }
 
