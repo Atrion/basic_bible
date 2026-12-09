@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:basic_bible/src/features/prayer/application/prayer_providers.dart';
-import 'package:basic_bible/src/features/prayer/models/prayer_item.dart';
 import 'package:basic_bible/src/features/reader/data/reader_position_keys.dart';
 import 'package:basic_bible/src/features/settings/application/synced_settings.dart';
 import 'package:basic_bible/src/features/sync/application/view_models/sync_view_models.dart';
