@@ -118,14 +118,18 @@ class _TagInputFieldState extends State<TagInputField> {
       textEditingController: _controller,
       focusNode: _focusNode,
       displayStringForOption: (option) => option.tag,
-      optionsBuilder: (value) => [
-        for (final tag in widget.catalog.suggestionsFor(
-          value.text,
-          exclude: widget.tags,
-          limit: widget.maxSuggestions,
-        ))
-          _TagOption(tag),
-      ],
+      optionsBuilder: (value) => normalizeTag(value.text).isEmpty
+          // Suggest while typing only; this also closes the list after a
+          // suggestion is picked and the field is cleared.
+          ? const <_TagOption>[]
+          : [
+              for (final tag in widget.catalog.suggestionsFor(
+                value.text,
+                exclude: widget.tags,
+                limit: widget.maxSuggestions,
+              ))
+                _TagOption(tag),
+            ],
       onSelected: (option) {
         _addTags([option.tag]);
         _controller.clear();
