@@ -98,6 +98,8 @@ void main() {
       'translation_catalog_cache_body': oldBody,
       'translation_catalog_cache_url': url,
       'translation_catalog_cache_at': DateTime.now().millisecondsSinceEpoch,
+      // Keep the request count to the main catalog.
+      'catalog_include_extra_translations': false,
       // No 'translation_catalog_cache_format': saved before language names.
     });
     final prefs = await SharedPreferences.getInstance();

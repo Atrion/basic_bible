@@ -48,9 +48,8 @@ Future<void> _pump(WidgetTester tester, {double textScale = 1}) async {
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('en'),
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
         home: const NotesScreen(),
@@ -60,8 +59,10 @@ Future<void> _pump(WidgetTester tester, {double textScale = 1}) async {
   await tester.pumpAndSettle();
 }
 
-Rect _firstFilterButton(WidgetTester tester) =>
-    tester.getRect(find.byType(OutlinedButton).first);
+Rect _firstFilterButton(WidgetTester tester) => tester.getRect(
+  // OutlinedButton.icon builds a subclass, which byType does not match.
+  find.byWidgetPredicate((widget) => widget is OutlinedButton).first,
+);
 
 Rect _notesListViewport(WidgetTester tester) => tester.getRect(
   find.byWidgetPredicate(
