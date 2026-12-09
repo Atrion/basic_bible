@@ -2,6 +2,8 @@
 
 This module owns the main reading screen.
 
+How the reader loads and works, start to finish: `docs/READER_HOW_IT_WORKS.md`.
+
 ## Entry Point
 
 - `bible_viewer_tab.dart`
@@ -47,6 +49,11 @@ must not do it:
   there rebuilt every verse on every frame of that animation. Use the narrow
   accessors (`MediaQuery.sizeOf`, `paddingOf`) in small widgets, never the
   full `MediaQuery.of(context)`.
+- Single-chapter mode gives its list one item per verse (verse list) or per
+  paragraph (document, `_buildDocumentReadingItems`). Never wrap the whole
+  chapter in one item: the list then builds and lays out every verse when the
+  chapter opens and on every rebuild (Psalm 119 opened about 4x slower and
+  stuttered). Guarded by `test/features/reader/document_mode_lazy_test.dart`.
 - The bars collapsing and returning resize the reader's viewport mid-scroll.
   Both reader lists use `ReaderScrollPhysics` (`reader_scroll_behavior.dart`)
   so the end of the text stays in view across that resize instead of sliding
@@ -54,6 +61,30 @@ must not do it:
   decisions come from `readerChromeRequestFor`, which uses each update's
   `scrollDelta`: the physics moves the position without a notification, so
   comparing positions between notifications misreads it as scrolling.
+- Selecting verses rebuilds only the verses whose selection changed (each
+  verse card or paragraph depends on its own verses through
+  `_SelectedVersesScope`), the tray and the list's bottom padding. Don't watch
+  `selectedVersesProvider` in the shell or `_BibleTextView`, and read the
+  selection while rendering only through `_isSelectedVerse` with the verse's
+  own context.
+- Continuous-mode chapters are wrapped in `_ReuseUntilChanged`: the list
+  rebuilds its items whenever its height changes (every frame of the bars
+  animating), and they must come back unchanged instead of being rebuilt.
+  Both guarded by `test/features/reader/verse_selection_rebuild_test.dart`.
+- Document text doesn't put the verse's tap recognizer on its spans: the
+  paragraph or poetry line handles taps itself (`_DocumentParagraphText`).
+  Flutter gives every span with a recognizer its own accessibility node, and
+  KJV verses are a span per word, so KJV Luke 1's long paragraph was ~1,800
+  nodes. With an accessibility service on (TalkBack, or a password manager
+  such as Bitwarden) they were all sent to Android every frame while
+  scrolling, and Luke 1 dropped to about 19 fps. Guarded by
+  `test/features/reader/document_verse_text_semantics_test.dart`.
+
+- Anything the verse builders read with `ref.watch` (notes and highlights:
+  `annotationsByChapterProvider`) must also be watched in
+  `_BibleTextViewState.build`. Verse builders run lazily, outside the build,
+  and Riverpod drops watches a build didn't repeat, so otherwise a rebuilt
+  view stops hearing about changes (a note saved in the other split pane).
 
 Details: `docs/READER_STATE_MEMORY.md`, "Rebuild rules".
 

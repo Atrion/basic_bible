@@ -1,6 +1,5 @@
 import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
-import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:flutter/material.dart';
 
 // =============================================================================
@@ -11,11 +10,17 @@ class LanguageFilterRow extends StatelessWidget {
   const LanguageFilterRow({
     super.key,
     required this.languages,
+    this.labels = const {},
     required this.selected,
     required this.onSelected,
   });
 
+  /// Language keys (the catalog's English language names), in display order.
   final List<String> languages;
+
+  /// What to show for each key, e.g. `Deutsch (German)`.
+  /// See [BibleTranslation.languageLabel].
+  final Map<String, String> labels;
   final String? selected;
   final ValueChanged<String?> onSelected;
 
@@ -24,7 +29,9 @@ class LanguageFilterRow extends StatelessWidget {
     final t = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final label = selected ?? t.allLanguagesOption;
+    final label = selected == null
+        ? t.allLanguagesOption
+        : labels[selected] ?? selected!;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -36,8 +43,10 @@ class LanguageFilterRow extends StatelessWidget {
             : () async {
                 final picked = await showDialog<String?>(
                   context: context,
-                  builder: (context) =>
-                      LanguagePickerDialog(languages: languages),
+                  builder: (context) => LanguagePickerDialog(
+                    languages: languages,
+                    labels: labels,
+                  ),
                 );
                 if (picked == null) return; // dismissed
                 // Empty string sentinel means "All languages".
@@ -53,22 +62,23 @@ class LanguageFilterRow extends StatelessWidget {
             children: [
               Icon(Icons.language, size: 20, color: colors.onSurfaceVariant),
               const SizedBox(width: 12),
+              Text(t.languageFilterLabel, style: textTheme.bodyLarge),
+              const SizedBox(width: 12),
+              // Labels like "ⲙⲉⲧⲣⲉⲙⲛ̀ⲭⲏⲙⲓ (Coptic)" can be long.
               Expanded(
-                child: Text(t.languageFilterLabel, style: textTheme.bodyLarge),
-              ),
-              Text(
-                label,
-                style: textTheme.bodyLarge?.copyWith(
-                  color: colors.readablePrimary,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodyLarge?.copyWith(
+                      color: colors.readablePrimary,
+                    ),
                 ),
               ),
               const SizedBox(width: 4),
               if (languages.length > 1)
-                Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: colors.readablePrimary,
-                ),
+                Icon(Icons.chevron_right, size: 20, color: colors.primary),
             ],
           ),
         ),
@@ -78,8 +88,13 @@ class LanguageFilterRow extends StatelessWidget {
 }
 
 class LanguagePickerDialog extends StatelessWidget {
-  const LanguagePickerDialog({super.key, required this.languages});
+  const LanguagePickerDialog({
+    super.key,
+    required this.languages,
+    this.labels = const {},
+  });
   final List<String> languages;
+  final Map<String, String> labels;
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +109,7 @@ class LanguagePickerDialog extends StatelessWidget {
         for (final lang in languages)
           SimpleDialogOption(
             onPressed: () => Navigator.of(context).pop(lang),
-            child: Text(lang),
+            child: Text(labels[lang] ?? lang),
           ),
       ],
     );
@@ -185,7 +200,7 @@ class TranslationTile extends StatelessWidget {
             child: CircularProgressIndicator(
               value: progress,
               strokeWidth: 2,
-              color: colors.readablePrimary,
+              color: colors.primary,
             ),
           )
         : onDownload != null
@@ -193,12 +208,12 @@ class TranslationTile extends StatelessWidget {
             tooltip: t.downloadAction,
             onPressed: onDownload,
             icon: const Icon(Icons.download_rounded),
-            color: colors.readablePrimary,
+            color: colors.primary,
           )
         : isStoredLocally
         ? Tooltip(
             message: t.availableOfflineTooltip,
-            child: Icon(Icons.check_circle, color: colors.readablePrimary),
+            child: Icon(Icons.check_circle, color: colors.primary),
           )
         : null;
 
