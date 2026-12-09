@@ -1,6 +1,7 @@
 import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:flutter/material.dart';
+import 'package:basic_bible/src/utils/readable_colors.dart';
 
 // =============================================================================
 // Language filter row

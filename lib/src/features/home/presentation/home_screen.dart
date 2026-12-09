@@ -7,8 +7,6 @@ import 'package:basic_bible/src/features/settings/application/view_models/reader
 import 'package:basic_bible/src/features/settings/presentation/reader_font_screen.dart';
 import 'package:basic_bible/src/features/home/application/view_models/home_navigation_view_model.dart';
 import 'package:basic_bible/src/features/settings/presentation/settings_screen.dart';
-import 'package:basic_bible/src/features/sync/application/view_models/sync_view_models.dart';
-import 'package:basic_bible/src/utils/reference_utils.dart';
 import 'package:basic_bible/src/app_info.dart';
 import 'package:basic_bible/src/features/hymns/presentation/hymns_tab.dart';
 import 'package:basic_bible/src/features/home/presentation/home_tab.dart';
