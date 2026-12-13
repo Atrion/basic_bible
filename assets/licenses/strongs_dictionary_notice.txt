@@ -3,7 +3,7 @@ Testament, by James Strong, S.T.D., LL.D. (Strong's Exhaustive Concordance of
 the Bible, 1890; Hebrew dictionary Hunt & Eaton, 1894).
 
 The text is in the public domain. The electronic editions used for the
-dictionary bundled in this app (assets/strongs/strongs_lexicon.json.gz) are
+dictionary bundled in this app (assets/strongs/lexicon_h.json.bz2 and lexicon_g.json.bz2) are
 the OpenScriptures e-texts, https://github.com/openscriptures/strongs:
 
   Hebrew: from a source by David Instone-Brewer (www.2LetterLookup.com),

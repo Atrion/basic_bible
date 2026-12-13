@@ -2,6 +2,8 @@ import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/features/strongs/application/strongs_providers.dart';
 import 'package:basic_bible/src/features/strongs/models/strongs_models.dart';
 import 'package:basic_bible/src/features/strongs/presentation/strongs_concordance_screen.dart';
+import 'package:basic_bible/src/features/settings/application/view_models/reader_display_preferences_view_models.dart';
+import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,20 +11,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Opens the dictionary entry for [id] in a bottom sheet. Safe to call from
 /// anywhere a verse or word is shown; entries inside the sheet (`{H433}`)
 /// open the same sheet for that entry.
-Future<void> showStrongsSheet(BuildContext context, StrongsId id) {
+///
+/// With [verse], the entry also shows how the word is parsed in that verse.
+Future<void> showStrongsSheet(
+  BuildContext context,
+  StrongsId id, {
+  BibleReference? verse,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    builder: (_) => StrongsSheet(id: id),
+    builder: (_) => StrongsSheet(id: id, verse: verse),
   );
 }
 
 class StrongsSheet extends ConsumerWidget {
-  const StrongsSheet({super.key, required this.id});
+  const StrongsSheet({super.key, required this.id, this.verse});
 
   final StrongsId id;
+
+  /// The verse the entry was opened from, if any.
+  final BibleReference? verse;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -92,6 +103,15 @@ class StrongsSheet extends ConsumerWidget {
                   ].where((part) => part.isNotEmpty).join(' '),
                   style: theme.textTheme.titleMedium,
                 ),
+                if (entry.gloss != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '“${entry.gloss}”',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
                 if (entry.partOfSpeech != null)
                   Text(
                     entry.partOfSpeech!,
@@ -99,12 +119,15 @@ class StrongsSheet extends ConsumerWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
+                if (verse != null && ref.watch(strongsMorphologyProvider))
+                  _InThisVerse(id: id, verse: verse!),
                 if (entry.definition != null)
                   _Section(
                     title: t.strongsDefinition,
                     text: entry.definition!,
                     onEntryTap: (other) => showStrongsSheet(context, other),
                   ),
+                if (ref.watch(strongsNamesProvider)) _NameDetails(id: id),
                 if (entry.origin != null)
                   _Section(
                     title: t.strongsOrigin,
@@ -117,6 +140,26 @@ class StrongsSheet extends ConsumerWidget {
                     text: entry.kjvUsage!,
                     onEntryTap: (other) => showStrongsSheet(context, other),
                   ),
+                if (entry.fullDefinition != null)
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsets.only(bottom: 8),
+                    title: Text(
+                      t.strongsFullDefinition,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                    expandedAlignment: Alignment.centerLeft,
+                    children: [
+                      SelectableText(
+                        entry.fullDefinition!,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
@@ -128,6 +171,13 @@ class StrongsSheet extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
+                  t.strongsStepCredit,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
                   t.strongsLexiconCredit,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -137,6 +187,139 @@ class StrongsSheet extends ConsumerWidget {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// How the word is parsed in the verse the entry was opened from. Shows
+/// nothing while loading or when STEP Bible has no match, so the sheet never
+/// waits on it.
+class _InThisVerse extends ConsumerWidget {
+  const _InThisVerse({required this.id, required this.verse});
+
+  final StrongsId id;
+  final BibleReference verse;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final words = ref
+        .watch(strongsParsingProvider((verse: verse, id: id)))
+        .asData
+        ?.value;
+    if (words == null || words.isEmpty) return const SizedBox.shrink();
+    final t = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final seen = <String>{};
+    final rows = <Widget>[];
+    for (final word in words) {
+      if (!seen.add('${word.form}|${word.parsing}')) continue;
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: [
+              Directionality(
+                textDirection: id.isHebrew
+                    ? TextDirection.rtl
+                    : TextDirection.ltr,
+                child: Text(
+                  word.form,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.readablePrimary,
+                  ),
+                ),
+              ),
+              if (word.transliteration.isNotEmpty)
+                Text(
+                  word.transliteration,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              if (word.parsing.isNotEmpty)
+                Text(word.parsing, style: theme.textTheme.bodyMedium),
+            ],
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t.strongsInThisVerse,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          ...rows,
+        ],
+      ),
+    );
+  }
+}
+
+/// Who or where a name is, from STEP Bible's proper-names data.
+class _NameDetails extends ConsumerWidget {
+  const _NameDetails({required this.id});
+
+  final StrongsId id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final names = ref.watch(strongsNamesForProvider(id)).asData?.value;
+    if (names == null || names.isEmpty) return const SizedBox.shrink();
+    final t = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final name = names.first;
+    final facts = <(String, String?)>[
+      (t.strongsNameParents, name.parents),
+      (t.strongsNameSiblings, name.siblings),
+      (t.strongsNamePartners, name.partners),
+      (t.strongsNameChildren, name.children),
+      (t.strongsNameTribe, name.tribe),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t.strongsNameDetails,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            name.summary ?? name.brief ?? name.description ?? name.name,
+            style: theme.textTheme.bodyLarge,
+          ),
+          for (final (label, value) in facts)
+            if (value != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '$label: ',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(text: value),
+                    ],
+                  ),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+        ],
       ),
     );
   }

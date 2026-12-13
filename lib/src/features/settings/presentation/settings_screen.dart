@@ -275,6 +275,24 @@ class ReadingSettingsScreen extends ConsumerWidget {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
+            title: Text(l10n.settingsStrongsMorphologyTitle),
+            subtitle: Text(l10n.settingsStrongsMorphologySubtitle),
+            value: ref.watch(strongsMorphologyProvider),
+            onChanged: (value) {
+              ref.read(strongsMorphologyProvider.notifier).setEnabled(value);
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.settingsStrongsNamesTitle),
+            subtitle: Text(l10n.settingsStrongsNamesSubtitle),
+            value: ref.watch(strongsNamesProvider),
+            onChanged: (value) {
+              ref.read(strongsNamesProvider.notifier).setEnabled(value);
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text(l10n.settingsBracketAdditionsTitle),
             subtitle: Text(l10n.settingsBracketAdditionsSubtitle),
             value: bracketTranslatorAdditions,

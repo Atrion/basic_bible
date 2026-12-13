@@ -378,7 +378,15 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
       showDragHandle: true,
       builder: inReaderScope(
         appContext,
-        (_) => _StrongsVerseSheet(referenceLabel: label, verse: verse),
+        (_) => _StrongsVerseSheet(
+          referenceLabel: label,
+          reference: BibleReference(
+            bookId: reference.bookId,
+            chapter: reference.chapter,
+            verse: verse.number,
+          ),
+          verse: verse,
+        ),
       ),
     );
   }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds assets/strongs/strongs_lexicon.json.gz from the OpenScriptures e-texts.
+"""Builds assets/strongs/lexicon_h.json.bz2 and lexicon_g.json.bz2 from the OpenScriptures e-texts.
 
     git clone --depth 1 https://github.com/openscriptures/strongs /tmp/strongs
     python3 tool/strongs/build_strongs_lexicon.py /tmp/strongs
@@ -11,7 +11,7 @@ left out. Entries are keyed H1..H8674 / G1..G5624 (no zero padding), with
 Keys: w word, t transliteration, p pronunciation, m part of speech (Hebrew),
 d derivation, x definition, k KJV renderings.
 """
-import gzip
+import bz2
 import html
 import json
 import re
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 src = Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/strongs')
-out_path = Path(__file__).resolve().parents[2] / 'assets/strongs/strongs_lexicon.json.gz'
+out_dir = Path(__file__).resolve().parents[2] / 'assets/strongs'
 out = {}
 
 
@@ -68,8 +68,9 @@ for m in re.finditer(r'<entry strongs="(\d+)">(.*?)</entry>', grk, re.S):
             e[key] = re.sub(r'^:--\s*', '', v) if key == 'k' else v
     out['G%d' % n] = e
 
-raw = json.dumps(out, ensure_ascii=False, separators=(',', ':')).encode()
-out_path.parent.mkdir(parents=True, exist_ok=True)
-with gzip.GzipFile(out_path, 'wb', 9, mtime=0) as f:
-    f.write(raw)
-print(sum(k[0] == 'H' for k in out), 'Hebrew,', sum(k[0] == 'G' for k in out), 'Greek ->', out_path)
+out_dir.mkdir(parents=True, exist_ok=True)
+for letter in 'HG':
+    part = {k: v for k, v in out.items() if k[0] == letter}
+    raw = json.dumps(part, ensure_ascii=False, separators=(',', ':')).encode()
+    (out_dir / f'lexicon_{letter.lower()}.json.bz2').write_bytes(bz2.compress(raw, 9))
+    print(len(part), letter, 'entries,', len(raw), 'bytes JSON')

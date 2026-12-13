@@ -1797,6 +1797,58 @@ class AppLocalizationsEs extends AppLocalizations {
   String get strongsNoWords => 'Este versículo no tiene números de Strong en esta traducción.';
 
   @override
+  String get strongsInThisVerse =>
+      'En este versículo';
+
+  @override
+  String get strongsFullDefinition =>
+      'Definición completa (Abbott-Smith)';
+
+  @override
+  String get strongsNameDetails =>
+      'Persona o lugar';
+
+  @override
+  String get strongsNameParents =>
+      'Padres';
+
+  @override
+  String get strongsNameSiblings =>
+      'Hermanos';
+
+  @override
+  String get strongsNamePartners =>
+      'Cónyuge o parejas';
+
+  @override
+  String get strongsNameChildren =>
+      'Hijos';
+
+  @override
+  String get strongsNameTribe =>
+      'Tribu o nación';
+
+  @override
+  String get settingsStrongsMorphologyTitle =>
+      'Mostrar el análisis de palabras en las entradas de Strong';
+
+  @override
+  String get settingsStrongsMorphologySubtitle =>
+      'Al abrir una entrada desde un versículo, mostrar cómo se usa la palabra allí: tiempo, caso, tema, etc.';
+
+  @override
+  String get settingsStrongsNamesTitle =>
+      'Mostrar personas y lugares en las entradas de Strong';
+
+  @override
+  String get settingsStrongsNamesSubtitle =>
+      'Para los nombres, mostrar quién o dónde es: familia, tribu y una breve descripción.';
+
+  @override
+  String get strongsStepCredit =>
+      'Las glosas, la morfología, el etiquetado palabra por palabra y los nombres provienen de STEP Bible (STEPBible.org, Tyndale House Cambridge), con licencia CC BY 4.0. Las definiciones griegas son del Manual Greek Lexicon de Abbott-Smith (dominio público).';
+
+  @override
   String strongsNoEntry(String id) {
     return 'No hay entrada de diccionario para $id.';
   }

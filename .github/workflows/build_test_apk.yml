@@ -126,12 +126,21 @@ jobs:
             DEFINES+=("--dart-define=GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID")
           fi
           flutter build apk --release \
+            --split-debug-info=build/symbols \
             --build-name="${{ steps.version.outputs.version }}" \
             --build-number="${{ steps.version.outputs.build_number }}" \
             "${DEFINES[@]}"
           mkdir -p releases
           cp build/app/outputs/flutter-apk/app-release.apk \
             "releases/from-gravel-hill-bible-test-$SHORT.apk"
+
+      - name: Keep the debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-test-${{ github.sha }}
+          path: build/symbols
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Publish test pre-release
         env:

@@ -24,6 +24,20 @@ final underlineWordMetadataProvider =
       return UnderlineWordMetadataNotifier(ref.read(sharedPreferencesProvider));
     });
 
+/// Whether a Strong's entry opened from a verse shows how the word is parsed
+/// there (tense, case, stem and so on).
+final strongsMorphologyProvider =
+    StateNotifierProvider<StrongsMorphologyNotifier, bool>((ref) {
+      return StrongsMorphologyNotifier(ref.read(sharedPreferencesProvider));
+    });
+
+/// Whether a Strong's entry for a person or place shows who or where it is.
+final strongsNamesProvider = StateNotifierProvider<StrongsNamesNotifier, bool>((
+  ref,
+) {
+  return StrongsNamesNotifier(ref.read(sharedPreferencesProvider));
+});
+
 final bracketTranslatorAdditionsProvider =
     StateNotifierProvider<BracketTranslatorAdditionsNotifier, bool>((ref) {
       return BracketTranslatorAdditionsNotifier(
@@ -87,6 +101,16 @@ class UnderlineProperNamesNotifier extends _ReaderDisplayPreferenceNotifier {
 class UnderlineWordMetadataNotifier extends _ReaderDisplayPreferenceNotifier {
   UnderlineWordMetadataNotifier(SharedPreferences prefs)
     : super(prefs, 'reader_underline_word_metadata', true);
+}
+
+class StrongsMorphologyNotifier extends _ReaderDisplayPreferenceNotifier {
+  StrongsMorphologyNotifier(SharedPreferences prefs)
+    : super(prefs, 'strongs_show_morphology', true);
+}
+
+class StrongsNamesNotifier extends _ReaderDisplayPreferenceNotifier {
+  StrongsNamesNotifier(SharedPreferences prefs)
+    : super(prefs, 'strongs_show_names', true);
 }
 
 class BracketTranslatorAdditionsNotifier

@@ -1790,6 +1790,58 @@ class AppLocalizationsZh extends AppLocalizations {
   String get strongsNoWords => '此译本中该经节没有斯特朗编号。';
 
   @override
+  String get strongsInThisVerse =>
+      '在本节中';
+
+  @override
+  String get strongsFullDefinition =>
+      '完整释义（Abbott-Smith）';
+
+  @override
+  String get strongsNameDetails =>
+      '人物或地点';
+
+  @override
+  String get strongsNameParents =>
+      '父母';
+
+  @override
+  String get strongsNameSiblings =>
+      '兄弟姐妹';
+
+  @override
+  String get strongsNamePartners =>
+      '配偶';
+
+  @override
+  String get strongsNameChildren =>
+      '子女';
+
+  @override
+  String get strongsNameTribe =>
+      '支派或民族';
+
+  @override
+  String get settingsStrongsMorphologyTitle =>
+      '在斯特朗条目中显示词形分析';
+
+  @override
+  String get settingsStrongsMorphologySubtitle =>
+      '从经文打开条目时，显示该词在此处的用法：时态、格、动词词干等。';
+
+  @override
+  String get settingsStrongsNamesTitle =>
+      '在斯特朗条目中显示人物和地点';
+
+  @override
+  String get settingsStrongsNamesSubtitle =>
+      '对于专有名词，显示其身份或位置：家族、支派和简短说明。';
+
+  @override
+  String get strongsStepCredit =>
+      '词义、词形分析、逐词标注和人名地名来自 STEP Bible（STEPBible.org，剑桥廷代尔学院），采用 CC BY 4.0 许可。希腊文释义来自 Abbott-Smith 的《希腊文简明词典》（公有领域）。';
+
+  @override
   String strongsNoEntry(String id) {
     return '没有 $id 的词典条目。';
   }

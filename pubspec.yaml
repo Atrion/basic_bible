@@ -12,15 +12,11 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: any
-  riverpod: ^3.0.0
   flutter_riverpod: ^3.0.0
-  hooks_riverpod: ^3.0.0
-  cupertino_icons: ^1.0.8
   go_router: ^17.0.0
   path: ^1.9.1
   path_provider: ^2.1.5
   url_launcher: ^6.3.2
-  window_manager: ^0.5.1
   shared_preferences: ^2.5.3
   http: ^1.5.0
   crypto: ^3.0.6
@@ -88,15 +84,15 @@ flutter:
     # Licenses for code Flutter can't discover on its own (see
     # lib/src/services/additional_licenses.dart).
     - "assets/licenses/"
-    # Bundled KJV and ASV, gzipped pre-parsed databases built by
+    # Bundled KJV (the only translation inside the app), a gzipped pre-parsed
+    # database built by
     # tool/bibles/build_bundled_bibles_test.dart. The loaders decompress on
     # first use (see app_bible_repository_loading.dart).
-    - "assets/bible/eng-kjv2006_usfx.xml.gz"
     - "assets/bible/kjv.sqlite.gz"
-    - "assets/bible/asv.sqlite.gz"
     # Strong's Concise Dictionary (Hebrew and Greek), built by
     # tool/strongs/build_strongs_lexicon.py. Public-domain text.
-    - "assets/strongs/strongs_lexicon.json.gz"
+    - "assets/strongs/"
+    - "assets/strongs/words/"
     # Bundled hymnals, built by tool/hymnals/build_hymnal.dart (never edit
     # by hand). Only built .json.gz files live here; raw sources stay in tool/.
     - "assets/hymnals/"

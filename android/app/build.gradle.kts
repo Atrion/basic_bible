@@ -65,6 +65,19 @@ android {
                 if (hasReleaseKey) "release" else "debug",
             )
         }
+        // Release builds shrink the code (R8) and drop unused resources.
+        // Flutter does much of this itself; spelling it out keeps it on and
+        // lets proguard-rules.pro add the keeps the plugins need. If a
+        // release build misbehaves, `flutter build apk --release --no-shrink`
+        // shows whether R8 is the cause.
+        getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
     }
 }
 

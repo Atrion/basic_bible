@@ -59,13 +59,15 @@ const _englishNames = {
 /// The canonical list of translations shipped with the app.
 /// Always appears in the available list even with no network and no DB row.
 final List<BibleTranslation> kBuiltInTranslations = [
-  // The bundled KJV and ASV ship as gzipped pre-parsed databases; the asset
-  // loaders decompress transparently for `.gz` paths.
+  // The KJV is the only translation inside the app. It ships as a gzipped
+  // pre-parsed database; the asset loaders decompress transparently for `.gz`
+  // paths. Every other translation, the ASV included, is a download from the
+  // bible-data repository (see the catalog), which keeps the install small.
   //
-  // IMPORTANT: kjv.sqlite.gz and asv.sqlite.gz are pre-parsed snapshots.
-  // When kCurrentParserVersion is bumped, rebuild them with
-  // tool/bibles/build_bundled_bibles_test.dart, or the shipped translations
-  // will silently lack the new parser features. The restore path stamps them
+  // IMPORTANT: kjv.sqlite.gz is a pre-parsed snapshot. When
+  // kCurrentParserVersion is bumped, rebuild it with
+  // tool/bibles/build_bundled_bibles_test.dart, or the shipped translation
+  // will silently lack the new parser features. The restore path stamps it
   // with the current version.
   BibleTranslation(
     id: 'kjv',
@@ -79,8 +81,7 @@ final List<BibleTranslation> kBuiltInTranslations = [
     // Every platform, web included, opens the prebuilt database directly
     // (see seedTranslationDatabase) instead of parsing the XML on device.
     filePath: 'assets/bible/kjv.sqlite.gz',
-    githubUrl:
-        'https://raw.githubusercontent.com/Atrion/bible-data/main/bibles/English/kjv/eng-kjv2006_usfx.xml',
+    githubUrl: 'https://raw.githubusercontent.com/Atrion/bible-data/main/bibles/English/kjv/eng-kjv2006_usfx.xml',
     format: BibleFormat.sqlite,
     sourceType: BibleSourceType.asset,
     bundledByDefault: true,
@@ -89,8 +90,7 @@ final List<BibleTranslation> kBuiltInTranslations = [
     artifacts: [
       BibleTranslationArtifact(
         format: kIsWeb ? BibleFormat.usfx : BibleFormat.sqlite,
-        downloadUrl:
-            'https://raw.githubusercontent.com/Atrion/bible-data/main/bibles/English/kjv/eng-kjv2006_usfx.xml',
+        downloadUrl: 'https://raw.githubusercontent.com/Atrion/bible-data/main/bibles/English/kjv/eng-kjv2006_usfx.xml',
         fileName: kIsWeb ? 'eng-kjv2006_usfx.xml' : 'kjv.sqlite',
         isPreferred: true,
       ),
@@ -104,20 +104,16 @@ final List<BibleTranslation> kBuiltInTranslations = [
     nativeLanguageName: 'English',
     languageNames: _englishNames,
     description: 'American Standard Version (1901)',
-    isLocal: true,
-    filePath: 'assets/bible/asv.sqlite.gz',
-    githubUrl:
-        'https://raw.githubusercontent.com/Atrion/bible-data/main/bibles/English/asv/eng-asv_usfx.xml',
-    format: BibleFormat.sqlite,
-    sourceType: BibleSourceType.asset,
-    bundledByDefault: true,
+    isLocal: false,
+    githubUrl: 'https://raw.githubusercontent.com/Atrion/bible-data/main/bibles/English/asv/eng-asv_usfx.xml',
+    format: BibleFormat.usfx,
+    sourceType: BibleSourceType.download,
     displayOrder: 20,
     rights: _asvRights,
     artifacts: [
       BibleTranslationArtifact(
         format: BibleFormat.usfx,
-        downloadUrl:
-            'https://raw.githubusercontent.com/Atrion/bible-data/main/bibles/English/asv/eng-asv_usfx.xml',
+        downloadUrl: 'https://raw.githubusercontent.com/Atrion/bible-data/main/bibles/English/asv/eng-asv_usfx.xml',
         fileName: 'eng-asv_usfx.xml',
         isPreferred: true,
       ),
@@ -132,8 +128,7 @@ final List<BibleTranslation> kBuiltInTranslations = [
     languageNames: _englishNames,
     description: 'Modern English public domain Bible',
     isLocal: false,
-    githubUrl:
-        'https://raw.githubusercontent.com/Atrion/bible-data/main/bibles/English/web/eng-web.usfx.xml',
+    githubUrl: 'https://raw.githubusercontent.com/Atrion/bible-data/main/bibles/English/web/eng-web.usfx.xml',
     format: BibleFormat.usfx,
     sourceType: BibleSourceType.download,
     displayOrder: 30,
@@ -141,8 +136,7 @@ final List<BibleTranslation> kBuiltInTranslations = [
     artifacts: [
       BibleTranslationArtifact(
         format: BibleFormat.usfx,
-        downloadUrl:
-            'https://raw.githubusercontent.com/Atrion/bible-data/main/bibles/English/web/eng-web.usfx.xml',
+        downloadUrl: 'https://raw.githubusercontent.com/Atrion/bible-data/main/bibles/English/web/eng-web.usfx.xml',
         fileName: 'eng-web.usfx.xml',
         isPreferred: true,
       ),

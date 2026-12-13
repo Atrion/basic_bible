@@ -32,7 +32,6 @@ const _bibleData = String.fromEnvironment(
 /// Bundled translation id → source file inside the bible-data repo.
 const _bundled = {
   'kjv': 'bibles/English/kjv/eng-kjv2006_usfx.xml',
-  'asv': 'bibles/English/asv/eng-asv_usfx.xml',
 };
 
 void main() {

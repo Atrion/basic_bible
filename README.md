@@ -67,7 +67,7 @@ flutter run --profile -d linux --dart-define-from-file=dart_defines.json
   - reader font: System Default, bundled fonts in `assets/fonts/`, imported `.ttf`/`.otf` files, or fonts installed on the device
   - words of Jesus in red, optionally bold
   - `Highlight Strong's Words` (off by default): underlines and colours words the source links to Strong's numbers
-  - Strong's dictionary (bundled, offline): tap a verse, then a word under `Strong's words`, to see the original word, pronunciation, definition, origin and KJV renderings; `Find all verses` lists every verse using that number in the translation being read; typing `H430` or `G25` in Bible search does the same. Dictionary text is public domain (see `tool/strongs/`)
+  - Strong's dictionary (bundled, offline): tap a verse, then a word under `Strong's words`, to see the original word, pronunciation, definition, origin and KJV renderings; `Find all verses` lists every verse using that number in the translation being read; typing `H430` or `G25` in Bible search does the same. Dictionary text is public domain. STEP Bible data (CC BY 4.0, Tyndale House) adds a short modern gloss, the kind of word, how the tapped word is parsed in its verse (`Show word parsing`), and who or where a name is (`Show people and places`); Abbott-Smith's full Greek definition sits in a collapsed section. Built by `tool/strongs/`
 - Render partial rich Bible formatting from supported files, including:
   - words of Jesus
   - footnotes

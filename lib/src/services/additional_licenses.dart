@@ -38,6 +38,12 @@ const List<AdditionalLicense> kAdditionalLicenses = [
     packages: ["Strong's Concise Dictionary (James Strong)"],
     assetPath: 'assets/licenses/strongs_dictionary_notice.txt',
   ),
+  // STEP Bible data (assets/strongs): glosses, parsing, word tagging, names.
+  // CC BY 4.0, so the notice carries the required attribution.
+  AdditionalLicense(
+    packages: ['STEP Bible data (Tyndale House, Cambridge)'],
+    assetPath: 'assets/licenses/stepbible_notice.txt',
+  ),
   // SQLite compiled to WebAssembly; web/index.html loads it from cdnjs for
   // drift's web database. SQLite itself is public domain.
   AdditionalLicense(
@@ -49,10 +55,7 @@ const List<AdditionalLicense> kAdditionalLicenses = [
 
 /// Registers [kAdditionalLicenses] with Flutter's [LicenseRegistry]. Call
 /// once at startup. Texts load lazily, only when the license page opens.
-void registerAdditionalLicenses({
-  bool isWeb = kIsWeb,
-  AssetBundle? bundle,
-}) {
+void registerAdditionalLicenses({bool isWeb = kIsWeb, AssetBundle? bundle}) {
   final licenses = [
     for (final license in kAdditionalLicenses)
       if (!license.webOnly || isWeb) license,

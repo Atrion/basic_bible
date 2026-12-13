@@ -1797,6 +1797,58 @@ class AppLocalizationsFr extends AppLocalizations {
   String get strongsNoWords => 'Ce verset n\'a pas de numéros de Strong dans cette traduction.';
 
   @override
+  String get strongsInThisVerse =>
+      'Dans ce verset';
+
+  @override
+  String get strongsFullDefinition =>
+      'Définition complète (Abbott-Smith)';
+
+  @override
+  String get strongsNameDetails =>
+      'Personne ou lieu';
+
+  @override
+  String get strongsNameParents =>
+      'Parents';
+
+  @override
+  String get strongsNameSiblings =>
+      'Frères et sœurs';
+
+  @override
+  String get strongsNamePartners =>
+      'Conjoint ou partenaires';
+
+  @override
+  String get strongsNameChildren =>
+      'Enfants';
+
+  @override
+  String get strongsNameTribe =>
+      'Tribu ou nation';
+
+  @override
+  String get settingsStrongsMorphologyTitle =>
+      'Afficher l\'analyse des mots dans les entrées Strong';
+
+  @override
+  String get settingsStrongsMorphologySubtitle =>
+      'En ouvrant une entrée depuis un verset, montrer comment le mot y est employé : temps, cas, forme verbale, etc.';
+
+  @override
+  String get settingsStrongsNamesTitle =>
+      'Afficher les personnes et les lieux dans les entrées Strong';
+
+  @override
+  String get settingsStrongsNamesSubtitle =>
+      'Pour les noms propres, montrer de qui ou de quoi il s\'agit : famille, tribu et courte description.';
+
+  @override
+  String get strongsStepCredit =>
+      'Les gloses, la morphologie, l\'étiquetage mot à mot et les noms proviennent de STEP Bible (STEPBible.org, Tyndale House Cambridge), sous licence CC BY 4.0. Les définitions grecques viennent du Manual Greek Lexicon d\'Abbott-Smith (domaine public).';
+
+  @override
   String strongsNoEntry(String id) {
     return 'Aucune entrée de dictionnaire pour $id.';
   }

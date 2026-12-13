@@ -11,8 +11,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-StrongsLexicon _bundled() => StrongsLexicon.fromGzipBytes(
-  File('assets/strongs/strongs_lexicon.json.gz').readAsBytesSync(),
+StrongsLexicon _bundled({required bool hebrew}) => StrongsLexicon.fromBytes(
+  File('assets/strongs/lexicon_${hebrew ? 'h' : 'g'}.json.bz2')
+      .readAsBytesSync(),
+);
+
+StrongsBookWords _bundledBook(String id) => StrongsBookWords.fromJson(
+  decodeStrongsBytesSync(
+    File('assets/strongs/words/$id.json.bz2').readAsBytesSync(),
+  ),
+);
+
+StrongsNames _bundledNames() => StrongsNames.fromJson(
+  decodeStrongsBytesSync(
+    File('assets/strongs/names.json.bz2').readAsBytesSync(),
+  ),
 );
 
 BibleVerseSpan _word(String text, String? strongs, {String key = 'strongs'}) =>
@@ -84,40 +97,74 @@ void main() {
   });
 
   group('bundled dictionary', () {
-    final lexicon = _bundled();
+    final hebrew = _bundled(hebrew: true);
+    final greek = _bundled(hebrew: false);
 
     test('has every Hebrew and Greek entry', () {
       for (var n = 1; n <= 8674; n++) {
-        expect(lexicon.lookup(StrongsId(true, n)), isNotNull, reason: 'H$n');
+        expect(hebrew.lookup(StrongsId(true, n)), isNotNull, reason: 'H$n');
       }
-      var greek = 0;
+      var greekCount = 0;
       for (var n = 1; n <= 5624; n++) {
-        if (lexicon.lookup(StrongsId(false, n)) != null) greek++;
+        if (greek.lookup(StrongsId(false, n)) != null) greekCount++;
       }
       // Strong's numbering leaves gaps (2717, 3203-3302).
-      expect(greek, 5523);
+      expect(greekCount, 5523);
     });
 
     test('H430 is Elohim', () {
-      final entry = lexicon.lookup(const StrongsId(true, 430))!;
+      final entry = hebrew.lookup(const StrongsId(true, 430))!;
       expect(entry.word, isNotEmpty);
       expect(entry.transliteration, contains('lôhîym'));
       expect(entry.origin, contains('{H433}'));
       expect(entry.kjvUsage, contains('God'));
+      expect(entry.gloss, 'God');
+      expect(entry.partOfSpeech, contains('Noun'));
     });
 
     test('G25 is agapao', () {
-      final entry = lexicon.lookup(const StrongsId(false, 25))!;
+      final entry = greek.lookup(const StrongsId(false, 25))!;
       // Not compared as a literal: the data and a typed string can differ in
       // Unicode normalisation (precomposed vs combining accents).
       expect(entry.word, isNotEmpty);
       expect(entry.transliteration, startsWith('agap'));
       expect(entry.definition, contains('to love'));
       expect(entry.kjvUsage, contains('love'));
+      expect(entry.gloss, 'to love');
+      expect(entry.partOfSpeech, 'Greek Verb');
+      expect(entry.fullDefinition, isNotEmpty);
     });
 
     test('there is no entry for a number Strong left unused', () {
-      expect(lexicon.lookup(const StrongsId(false, 3250)), isNull);
+      expect(greek.lookup(const StrongsId(false, 3250)), isNull);
+    });
+  });
+
+  group('STEP Bible data', () {
+    test('Genesis 1:1 lists its words in order, with parsing', () {
+      final words = _bundledBook('GEN').wordsOf(1, 1);
+      expect(words.first.id, const StrongsId(true, 7225));
+      expect(words.first.parsing, contains('Noun'));
+      expect(words.any((w) => w.id == const StrongsId(true, 430)), isTrue);
+      expect(words.every((w) => w.form.isNotEmpty), isTrue);
+    });
+
+    test('John 3:16 has the verb for love', () {
+      final words = _bundledBook('JHN').wordsOf(3, 16);
+      final love = words.where((w) => w.id == const StrongsId(false, 25));
+      expect(love, isNotEmpty);
+      expect(love.first.parsing, contains('Verb'));
+    });
+
+    test('a verse that is not in the book has no words', () {
+      expect(_bundledBook('GEN').wordsOf(1, 999), isEmpty);
+    });
+
+    test('names know who H175 is', () {
+      final found = _bundledNames().lookup(const StrongsId(true, 175));
+      expect(found, isNotEmpty);
+      expect(found.first.name, contains('Aaron'));
+      expect(_bundledNames().lookup(const StrongsId(true, 430)), isEmpty);
     });
   });
 
@@ -185,7 +232,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          strongsLexiconProvider.overrideWith((ref) async => _bundled()),
+          strongsLexiconProvider.overrideWith(
+            (ref, hebrew) async => _bundled(hebrew: hebrew),
+          ),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
