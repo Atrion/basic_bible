@@ -127,7 +127,11 @@ class StrongsSheet extends ConsumerWidget {
                     text: entry.definition!,
                     onEntryTap: (other) => showStrongsSheet(context, other),
                   ),
-                if (ref.watch(strongsNamesProvider)) _NameDetails(id: id),
+                // Only for entries STEP marks as a proper name: the names data also
+                // lists God's titles and places that contain "God" under H430.
+                if (ref.watch(strongsNamesProvider) &&
+                    (entry.partOfSpeech ?? '').contains('Proper Name'))
+                  _NameDetails(id: id),
                 if (entry.origin != null)
                   _Section(
                     title: t.strongsOrigin,

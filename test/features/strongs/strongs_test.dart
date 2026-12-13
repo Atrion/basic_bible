@@ -7,9 +7,11 @@ import 'package:basic_bible/src/features/strongs/models/strongs_models.dart';
 import 'package:basic_bible/src/features/strongs/presentation/strongs_sheet.dart';
 import 'package:basic_bible/src/features/strongs/presentation/strongs_tap.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
+import 'package:basic_bible/src/services/shared_preferences_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 StrongsLexicon _bundled({required bool hebrew}) => StrongsLexicon.fromBytes(
   File('assets/strongs/lexicon_${hebrew ? 'h' : 'g'}.json.bz2')
@@ -164,8 +166,19 @@ void main() {
       final found = _bundledNames().lookup(const StrongsId(true, 175));
       expect(found, isNotEmpty);
       expect(found.first.name, contains('Aaron'));
-      expect(_bundledNames().lookup(const StrongsId(true, 430)), isEmpty);
     });
+
+    test(
+      'God is not a proper name, so the sheet will not show names for H430',
+      () {
+        final entry = _bundled(hebrew: true)
+            .lookup(const StrongsId(true, 430))!;
+        expect(entry.partOfSpeech, isNot(contains('Proper Name')));
+        final aaron = _bundled(hebrew: true)
+            .lookup(const StrongsId(true, 175))!;
+        expect(aaron.partOfSpeech, contains('Proper Name'));
+      },
+    );
   });
 
   group('concordance helpers', () {
@@ -229,9 +242,12 @@ void main() {
   testWidgets('the sheet shows the entry and links its cross-references', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
           strongsLexiconProvider.overrideWith(
             (ref, hebrew) async => _bundled(hebrew: hebrew),
           ),
