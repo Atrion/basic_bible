@@ -24,7 +24,7 @@ void main() {
       'Basic Bible (created by PopGTN)',
       "Strong's Concise Dictionary (James Strong)",
     ]);
-    final notice = native.single.paragraphs.map((p) => p.text).join('\n');
+    final notice = native.first.paragraphs.map((p) => p.text).join('\n');
     expect(notice, contains('PopGTN'));
     expect(notice, contains('Apache License'));
 
