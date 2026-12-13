@@ -17,6 +17,8 @@ import 'package:basic_bible/src/features/reader/application/view_models/bible_li
 import 'package:basic_bible/src/features/reader/application/view_models/current_chapter_view_model.dart';
 import 'package:basic_bible/src/features/reader/presentation/reader_view/bible_viewer_tab.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
+import 'package:basic_bible/src/features/strongs/application/strongs_providers.dart';
+import 'package:basic_bible/src/features/strongs/data/strongs_lexicon.dart';
 import 'package:basic_bible/src/services/shared_preferences_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -84,6 +86,14 @@ Future<ProviderContainer> _pumpDocumentReader(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        // A one-entry dictionary: the real files load in an isolate, which a
+        // widget test's clock never waits for.
+        strongsBookWordsProvider.overrideWith((ref, bookId) async => null),
+        strongsLexiconProvider.overrideWith(
+          (ref, hebrew) async => StrongsLexicon({
+            if (!hebrew) 'G1': {'w': 'x', 't': 'alpha', 'x': 'the letter A'},
+          }),
+        ),
         readableBibleBooksProvider.overrideWithValue(
           AsyncValue.data([
             BibleBook(
