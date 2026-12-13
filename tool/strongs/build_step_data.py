@@ -55,6 +55,8 @@ def tag_free(t, limit=None):
     t = re.sub(r'[ \t]+', ' ', t)
     t = re.sub(r'\s*\n\s*', '\n', t).strip()
     t = re.sub(r'\s*\(AS\)\s*$', '', t)
+    # Abbott-Smith marks indentation with leading "__" pairs.
+    t = re.sub(r'^(?:__)+', lambda m: '    ' * (len(m.group(0)) // 2), t, flags=re.M)
     if limit and len(t) > limit:
         cut = t[:limit]
         end = max(cut.rfind('. '), cut.rfind('\n'), cut.rfind('; '))
@@ -93,25 +95,72 @@ def expand_full(text):
     return ' · '.join(parts)
 
 
+TYPOS = {'Intjection': 'Interjection', 'Interogative': 'Interrogative',
+         'DemonstrativePronoun': 'Demonstrative Pronoun'}
+
+
+def fix_typos(text):
+    for wrong, right in TYPOS.items():
+        text = text.replace(wrong, right)
+    return text
+
+
+def lookup_code(code, table):
+    """Expands one brief code; tries shorter forms for the odd ones in the data
+    (`G:A-M`, `G:C-`), and borrows the Hebrew words for Aramaic (`A:N-M`)."""
+    code = code.strip()
+    if not code or code.endswith(':'):
+        return ''
+    if code in table:
+        return table[code]
+    if code.startswith('A:'):
+        for candidate in (code, code[2:]):
+            hebrew = table.get('H:' + candidate)
+            if hebrew:
+                return hebrew.replace('Hebrew', 'Aramaic', 1)
+        generic = {'V': 'Verb', 'N': 'Noun', 'A': 'Adjective', 'Adv': 'Adverb',
+                   'Conj': 'Conjunction', 'Prep': 'Preposition', 'Part': 'Particle',
+                   'Neg': 'Negative', 'DemP': 'Demonstrative Pronoun',
+                   'PerP': 'Personal Pronoun', 'Intj': 'Interjection',
+                   'Intg': 'Interrogative'}
+        word = generic.get(code[2:].split('-')[0])
+        if word:
+            return 'Aramaic ' + word
+    trimmed = code
+    while '-' in trimmed:
+        trimmed = trimmed.rsplit('-', 1)[0]
+        if trimmed in table:
+            return table[trimmed]
+    if code.startswith('N:'):
+        return 'Hebrew Proper Name'
+    return ''
+
+
 def expand_brief(code, table):
     code = code.strip()
     if not code:
         return ''
-    if code in table:
-        return table[code]
+    whole = lookup_code(code, table)
+    if whole:
+        return fix_typos(whole)
     pieces = re.split(r'\s*([/+])\s*', code)
     if len(pieces) > 1:
-        words = [table.get(p, p) for p in pieces[::2]]
+        words = [w for w in (lookup_code(p, table) for p in pieces[::2]) if w]
         joiner = ' or ' if '/' in pieces[1::2] else ' with '
-        return joiner.join(words)
-    return code
+        return fix_typos(joiner.join(dict.fromkeys(words)))
+    return ''
 
 
 heb_brief, heb_full = code_tables('Morphology codes/TEHMC*')
 grk_brief, grk_full = code_tables('Morphology codes/TEGMC*')
+# The Aramaic codes (A:V, A:N-M ...) are listed in the Greek file.
+heb_brief.update({k: v for k, v in grk_brief.items() if k.startswith('A:')})
 print('codes', len(heb_brief), len(heb_full), len(grk_brief), len(grk_full))
 
 # ---- lexicons ---------------------------------------------------------------
+for entry in lex.values():
+    for stale in ('g', 'm', 'a'):
+        entry.pop(stale, None)
 seen = set()
 for fname, brief, greek in (('Lexicons/TBESH*', heb_brief, False), ('Lexicons/TBESG*', grk_brief, True)):
     for line in read(fname):
@@ -131,7 +180,7 @@ for fname, brief, greek in (('Lexicons/TBESH*', heb_brief, False), ('Lexicons/TB
         if morph:
             entry['m'] = morph
         if greek and cols[7].strip():
-            entry['a'] = tag_free(cols[7], 700)
+            entry['a'] = tag_free(cols[7], 2000)
 print('enriched', len(seen))
 for letter in 'HG':
     write(f'lexicon_{letter.lower()}.json.bz2', {k: v for k, v in lex.items() if k[0] == letter})
@@ -185,7 +234,7 @@ def hebrew_words(cols):
     tags = re.split(r'[/\\]', cols[4])
     morphs = cols[5].split('/')
     lang = morphs[0][:1] if morphs and morphs[0] else 'H'
-    form = cantillation.sub('', cols[1]).replace('/', '').replace('\\', '')
+    form = cantillation.sub('', cols[1]).replace('/', '').replace('\\', '').rstrip('־')
     translit = cols[2].replace('/', '').replace('\\', '')
     for i, tag in enumerate(tags):
         if '{' not in tag:
@@ -205,7 +254,7 @@ def greek_words(cols):
         return
     m = re.match(r'^(.*?)\s*\((.*)\)\s*$', cols[1])
     form, translit = (m.group(1), m.group(2)) if m else (cols[1], '')
-    form = re.sub(r'[¶.,;·]+$', '', form)
+    form = re.sub(r'[¶.,;:!?·\u037e\u0387\u2014]+$', '', form)
     sid, _, code = cols[3].partition('=')
     sid = base_id(sid)
     if sid and code:
