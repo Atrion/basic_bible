@@ -1239,7 +1239,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsHighlightStrongsTitle => 'Strong-Wörter hervorheben';
 
   @override
-  String get settingsHighlightStrongsSubtitle => 'Wörter unterstreichen und einfärben, die die Quelle mit Strong-Nummern oder anderen Wortmarkierungen verknüpft. Standardmäßig aus.';
+  String get settingsHighlightStrongsSubtitle =>
+      'Wörter unterstreichen und einfärben, die die Quelle mit Strong-Nummern verknüpft, und per Tippen den Wörterbucheintrag öffnen. Standardmäßig an.';
 
   @override
   String get settingsBracketAdditionsTitle => 'Übersetzerzusätze in Klammern setzen';

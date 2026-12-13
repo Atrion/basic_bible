@@ -1239,7 +1239,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsHighlightStrongsTitle => 'Highlight Strong\'s Words';
 
   @override
-  String get settingsHighlightStrongsSubtitle => 'Underline and colour words the source links to Strong\'s numbers or other word tags. Off by default.';
+  String get settingsHighlightStrongsSubtitle =>
+      'Underline and colour words the source links to Strong\'s numbers, and tap one to open its dictionary entry. On by default.';
 
   @override
   String get settingsBracketAdditionsTitle => 'Bracket Translator Additions';

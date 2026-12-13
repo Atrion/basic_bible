@@ -1236,7 +1236,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsHighlightStrongsTitle => '高亮显示斯特朗词汇';
 
   @override
-  String get settingsHighlightStrongsSubtitle => '为原文关联了斯特朗编号或其他词汇标签的词加下划线并着色。默认关闭。';
+  String get settingsHighlightStrongsSubtitle =>
+      '为原文关联了斯特朗编号的词加下划线并着色，点按词语即可打开其词典条目。默认开启。';
 
   @override
   String get settingsBracketAdditionsTitle => '用方括号标出译者添加的词';

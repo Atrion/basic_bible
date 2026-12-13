@@ -1239,7 +1239,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsHighlightStrongsTitle => 'Resaltar palabras de Strong';
 
   @override
-  String get settingsHighlightStrongsSubtitle => 'Subrayar y colorear las palabras que la fuente vincula a números de Strong u otras etiquetas de palabras. Desactivado por defecto.';
+  String get settingsHighlightStrongsSubtitle =>
+      'Subrayar y colorear las palabras que la fuente vincula a números de Strong, y tocar una para abrir su entrada del diccionario. Activado por defecto.';
 
   @override
   String get settingsBracketAdditionsTitle => 'Poner entre corchetes las adiciones del traductor';

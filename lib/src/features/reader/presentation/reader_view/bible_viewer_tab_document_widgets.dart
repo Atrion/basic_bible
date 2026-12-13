@@ -425,7 +425,16 @@ class _VerseTapParagraph extends RenderParagraph {
     if (!hit) return false;
     if (result.path.last.target case final InlineSpan span) {
       final recognizer = _verseTapFor(span);
-      if (recognizer != null) result.add(HitTestEntry(_VerseTap(recognizer)));
+      if (recognizer != null) {
+        result.add(
+          HitTestEntry(
+            _VerseTap(
+              recognizer,
+              strongs: span is StrongsTextSpan ? span.ids : null,
+            ),
+          ),
+        );
+      }
     }
     return true;
   }
@@ -450,12 +459,54 @@ class _VerseTapParagraph extends RenderParagraph {
 /// Starts a verse's tap on pointer down, as [TextSpan.handleEvent] does for a
 /// span with a recognizer.
 class _VerseTap implements HitTestTarget {
-  _VerseTap(this.recognizer);
+  _VerseTap(this.recognizer, {this.strongs});
 
   final TapGestureRecognizer recognizer;
 
+  /// The Strong's numbers of the word hit, if it is one (see
+  /// [PendingStrongsTap]).
+  final List<StrongsId>? strongs;
+
   @override
   void handleEvent(PointerEvent event, HitTestEntry entry) {
-    if (event is PointerDownEvent) recognizer.addPointer(event);
+    if (event is PointerDownEvent) {
+      pendingStrongsTap.note(strongs);
+      recognizer.addPointer(event);
+    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+      pendingStrongsTap.clearSoon();
+    }
+  }
+}
+
+/// Notes which Strong's word a pointer lands on in [child] (a verse-list
+/// card's text), for the card's tap to read (see [PendingStrongsTap]). It
+/// takes no part in the gesture itself.
+class _StrongsWordListener extends StatefulWidget {
+  const _StrongsWordListener({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_StrongsWordListener> createState() => _StrongsWordListenerState();
+}
+
+class _StrongsWordListenerState extends State<_StrongsWordListener> {
+  BuildContext? _textContext;
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (event) =>
+          pendingStrongsTap.noteAt(_textContext, event.position),
+      onPointerUp: (_) => pendingStrongsTap.clearSoon(),
+      onPointerCancel: (_) => pendingStrongsTap.clearSoon(),
+      child: Builder(
+        builder: (textContext) {
+          _textContext = textContext;
+          return widget.child;
+        },
+      ),
+    );
   }
 }

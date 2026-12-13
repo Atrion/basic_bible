@@ -390,7 +390,7 @@
   "settingsUnderlineProperNamesTitle": "Subrayar nombres propios",
   "settingsUnderlineProperNamesSubtitle": "Subrayar los nombres propios cuando la fuente los marca.",
   "settingsHighlightStrongsTitle": "Resaltar palabras de Strong",
-  "settingsHighlightStrongsSubtitle": "Subrayar y colorear las palabras que la fuente vincula a números de Strong u otras etiquetas de palabras. Desactivado por defecto.",
+  "settingsHighlightStrongsSubtitle": "Subrayar y colorear las palabras que la fuente vincula a números de Strong, y tocar una para abrir su entrada del diccionario. Activado por defecto.",
   "settingsBracketAdditionsTitle": "Poner entre corchetes las adiciones del traductor",
   "settingsBracketAdditionsSubtitle": "Mostrar entre [corchetes] las palabras añadidas por los traductores. Desactívalo si prefieres solo la cursiva.",
   "settingsSourceBoldTitle": "Usar la negrita de la fuente",

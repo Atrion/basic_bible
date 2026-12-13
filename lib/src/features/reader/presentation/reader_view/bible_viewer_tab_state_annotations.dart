@@ -285,7 +285,8 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
     for (final span in spans) {
       inlineSpans.add(
         tappable(
-          TextSpan(
+          StrongsTextSpan(
+            ids: StrongsId.fromSpan(span),
             text: _spanText(
               span,
               bracketTranslatorAdditions: bracketTranslatorAdditions,

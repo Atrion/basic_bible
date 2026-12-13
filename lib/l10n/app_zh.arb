@@ -390,7 +390,7 @@
   "settingsUnderlineProperNamesTitle": "为专有名词加下划线",
   "settingsUnderlineProperNamesSubtitle": "当原文标注专有名词时，为其加下划线。",
   "settingsHighlightStrongsTitle": "高亮显示斯特朗词汇",
-  "settingsHighlightStrongsSubtitle": "为原文关联了斯特朗编号或其他词汇标签的词加下划线并着色。默认关闭。",
+  "settingsHighlightStrongsSubtitle": "为原文关联了斯特朗编号的词加下划线并着色，点按词语即可打开其词典条目。默认开启。",
   "settingsBracketAdditionsTitle": "用方括号标出译者添加的词",
   "settingsBracketAdditionsSubtitle": "将译者添加的词显示在 [方括号] 中。如果您只想使用斜体，请关闭此项。",
   "settingsSourceBoldTitle": "使用原文的粗体样式",
