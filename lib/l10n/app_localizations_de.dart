@@ -1793,6 +1793,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get strongsLexiconCredit => 'Der Text des Strong-Wörterbuchs (James Strong, 1890/1894) ist gemeinfrei und wurde von OpenScriptures, David Troidl, David Instone-Brewer und Ulrik Petersen für die digitale Nutzung aufbereitet.';
 
   @override
+  String get strongsNoWords => 'Dieser Vers hat in dieser Übersetzung keine Strong-Nummern.';
+
+  @override
   String strongsNoEntry(String id) {
     return 'Kein Wörterbucheintrag für $id.';
   }

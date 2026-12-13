@@ -205,6 +205,58 @@ class _VerseMetadataSummary {
   }
 }
 
+/// The Strong's button's sheet: the verse and its Strong's words.
+class _StrongsVerseSheet extends ConsumerWidget {
+  const _StrongsVerseSheet({required this.referenceLabel, required this.verse});
+
+  final String referenceLabel;
+  final BibleVerse verse;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final t = AppLocalizations.of(context)!;
+    final words = StrongsWord.fromVerse(verse);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                referenceLabel,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                verse.text,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontFamily: ref.watch(readerFontFamilyProvider),
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 14),
+              if (words.isEmpty)
+                Text(
+                  t.strongsNoWords,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                )
+              else
+                _StrongsWordsSection(words: words),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The verse's Strong's-tagged words as chips; a tap opens the dictionary
 /// entry, from which every verse using the number can be listed.
 class _StrongsWordsSection extends StatelessWidget {

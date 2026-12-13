@@ -1793,6 +1793,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get strongsLexiconCredit => 'Strong\'s dictionary text (James Strong, 1890/1894) is in the public domain, prepared for digital use by OpenScriptures, David Troidl, David Instone-Brewer and Ulrik Petersen.';
 
   @override
+  String get strongsNoWords => 'This verse has no Strong\'s numbers in this translation.';
+
+  @override
   String strongsNoEntry(String id) {
     return 'No dictionary entry for $id.';
   }

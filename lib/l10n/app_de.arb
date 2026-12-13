@@ -550,6 +550,7 @@
   "strongsWordsTitle": "Strong-Wörter",
   "strongsWordsHint": "Tippe auf ein Wort, um es nachzuschlagen.",
   "strongsLexiconCredit": "Der Text des Strong-Wörterbuchs (James Strong, 1890/1894) ist gemeinfrei und wurde von OpenScriptures, David Troidl, David Instone-Brewer und Ulrik Petersen für die digitale Nutzung aufbereitet.",
+  "strongsNoWords": "Dieser Vers hat in dieser Übersetzung keine Strong-Nummern.",
   "strongsNoEntry": "Kein Wörterbucheintrag für {id}.",
   "strongsConcordanceTitle": "Verse mit Strong {id}",
   "settingsBookNamesTitle": "Buchnamen",
