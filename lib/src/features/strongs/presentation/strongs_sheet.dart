@@ -131,7 +131,7 @@ class StrongsSheet extends ConsumerWidget {
                 // lists God's titles and places that contain "God" under H430.
                 if (ref.watch(strongsNamesProvider) &&
                     (entry.partOfSpeech ?? '').contains('Proper Name'))
-                  _NameDetails(id: id),
+                  _NameDetails(id: id, morph: entry.partOfSpeech),
                 if (entry.origin != null)
                   _Section(
                     title: t.strongsOrigin,
@@ -271,24 +271,69 @@ class _InThisVerse extends ConsumerWidget {
 
 /// Who or where a name is, from STEP Bible's proper-names data.
 class _NameDetails extends ConsumerWidget {
-  const _NameDetails({required this.id});
+  const _NameDetails({required this.id, required this.morph});
 
   final StrongsId id;
+  final String? morph;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final names = ref.watch(strongsNamesForProvider(id)).asData?.value;
-    if (names == null || names.isEmpty) return const SizedBox.shrink();
+    final all = ref.watch(strongsNamesForProvider(id)).asData?.value;
+    if (all == null || all.isEmpty) return const SizedBox.shrink();
+    final names = relevantStrongsNames(all, morph);
     final t = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    if (names.length > 1) {
+      // One number, several people or places (every "Judas"): a line each,
+      // without the family details, which belong to one person.
+      return Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              t.strongsNameDetails,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            for (final other in names)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: other.name,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(
+                        text:
+                            ': ${other.brief ?? other.description ?? other.summary ?? ''}',
+                      ),
+                    ],
+                  ),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
     final name = names.first;
-    final facts = <(String, String?)>[
-      (t.strongsNameParents, name.parents),
-      (t.strongsNameSiblings, name.siblings),
-      (t.strongsNamePartners, name.partners),
-      (t.strongsNameChildren, name.children),
-      (t.strongsNameTribe, name.tribe),
-    ];
+    final isPlace = (morph ?? '').toLowerCase().contains('location');
+    // A place's entry gets the description only: the family on record is the
+    // person the place is named for.
+    final facts = isPlace
+        ? const <(String, String?)>[]
+        : <(String, String?)>[
+            (t.strongsNameParents, name.parents),
+            (t.strongsNameSiblings, name.siblings),
+            (t.strongsNamePartners, name.partners),
+            (t.strongsNameChildren, name.children),
+            (t.strongsNameTribe, name.tribe),
+          ];
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Column(
