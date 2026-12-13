@@ -122,6 +122,8 @@ final List<SyncedSetting> syncedSettings = [
     'reader_underline_word_metadata',
     underlineWordMetadataProvider,
   ),
+  SyncedSetting.provider('strongs_show_morphology', strongsMorphologyProvider),
+  SyncedSetting.provider('strongs_show_names', strongsNamesProvider),
   SyncedSetting.provider(
     'reader_bracket_translator_additions',
     bracketTranslatorAdditionsProvider,

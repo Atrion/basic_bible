@@ -45,4 +45,19 @@ void main() {
     final merged = mergeStoredTranslation(base: web, stored: saved);
     expect(merged.format, BibleFormat.sqlite);
   });
+
+  test('the KJV is the only translation inside the app', () {
+    final inApp = kBuiltInTranslations
+        .where((t) => t.sourceType == BibleSourceType.asset)
+        .map((t) => t.id);
+    expect(inApp, ['kjv']);
+  });
+
+  test('the ASV is a download, with no bundled file', () {
+    final asv = kBuiltInTranslations.firstWhere((t) => t.id == 'asv');
+    expect(asv.sourceType, BibleSourceType.download);
+    expect(asv.filePath, isNull);
+    expect(asv.isLocal, isFalse);
+    expect(asv.artifacts, isNotEmpty);
+  });
 }

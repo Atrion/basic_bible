@@ -376,7 +376,7 @@ class TranslationDatabase extends _$TranslationDatabase {
   /// Verses with a word tagged [id], in canonical order, at most [limit].
   ///
   /// The tag is matched in the stored spans JSON. Translations write the
-  /// number padded (`H0430`, the bundled KJV and ASV) or not (`H430`), under
+  /// number padded (`H0430`, the KJV and ASV) or not (`H430`), under
   /// the key `strongs` (USFX) or `strong` (USFM), so each form is tried. The
   /// SQL match is deliberately loose (`H430` also matches inside `H4300`);
   /// hits are confirmed from the parsed spans, which also yields the words.

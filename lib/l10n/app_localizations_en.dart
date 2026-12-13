@@ -1797,6 +1797,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get strongsNoWords => 'This verse has no Strong\'s numbers in this translation.';
 
   @override
+  String get strongsInThisVerse =>
+      'In this verse';
+
+  @override
+  String get strongsFullDefinition =>
+      'Full definition (Abbott-Smith)';
+
+  @override
+  String get strongsNameDetails =>
+      'Person or place';
+
+  @override
+  String get strongsNameParents =>
+      'Parents';
+
+  @override
+  String get strongsNameSiblings =>
+      'Siblings';
+
+  @override
+  String get strongsNamePartners =>
+      'Spouse or partners';
+
+  @override
+  String get strongsNameChildren =>
+      'Children';
+
+  @override
+  String get strongsNameTribe =>
+      'Tribe or nation';
+
+  @override
+  String get settingsStrongsMorphologyTitle =>
+      'Show word parsing in Strong\'s entries';
+
+  @override
+  String get settingsStrongsMorphologySubtitle =>
+      'When you open an entry from a verse, show how the word is used there: tense, case, stem and so on.';
+
+  @override
+  String get settingsStrongsNamesTitle =>
+      'Show people and places in Strong\'s entries';
+
+  @override
+  String get settingsStrongsNamesSubtitle =>
+      'For names, show who or where it is: family, tribe and a short description.';
+
+  @override
+  String get strongsStepCredit =>
+      'Word glosses, morphology, word-by-word tagging and names come from STEP Bible (STEPBible.org, Tyndale House Cambridge), licensed CC BY 4.0. Greek definitions are from Abbott-Smith\'s Manual Greek Lexicon (public domain).';
+
+  @override
   String strongsNoEntry(String id) {
     return 'No dictionary entry for $id.';
   }

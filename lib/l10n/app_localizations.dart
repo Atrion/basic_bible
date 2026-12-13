@@ -3287,6 +3287,84 @@ abstract class AppLocalizations {
   /// **'This verse has no Strong\'s numbers in this translation.'**
   String get strongsNoWords;
 
+  /// No description provided for @strongsInThisVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'In this verse'**
+  String get strongsInThisVerse;
+
+  /// No description provided for @strongsFullDefinition.
+  ///
+  /// In en, this message translates to:
+  /// **'Full definition (Abbott-Smith)'**
+  String get strongsFullDefinition;
+
+  /// No description provided for @strongsNameDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Person or place'**
+  String get strongsNameDetails;
+
+  /// No description provided for @strongsNameParents.
+  ///
+  /// In en, this message translates to:
+  /// **'Parents'**
+  String get strongsNameParents;
+
+  /// No description provided for @strongsNameSiblings.
+  ///
+  /// In en, this message translates to:
+  /// **'Siblings'**
+  String get strongsNameSiblings;
+
+  /// No description provided for @strongsNamePartners.
+  ///
+  /// In en, this message translates to:
+  /// **'Spouse or partners'**
+  String get strongsNamePartners;
+
+  /// No description provided for @strongsNameChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'Children'**
+  String get strongsNameChildren;
+
+  /// No description provided for @strongsNameTribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Tribe or nation'**
+  String get strongsNameTribe;
+
+  /// No description provided for @settingsStrongsMorphologyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show word parsing in Strong\'s entries'**
+  String get settingsStrongsMorphologyTitle;
+
+  /// No description provided for @settingsStrongsMorphologySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When you open an entry from a verse, show how the word is used there: tense, case, stem and so on.'**
+  String get settingsStrongsMorphologySubtitle;
+
+  /// No description provided for @settingsStrongsNamesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show people and places in Strong\'s entries'**
+  String get settingsStrongsNamesTitle;
+
+  /// No description provided for @settingsStrongsNamesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'For names, show who or where it is: family, tribe and a short description.'**
+  String get settingsStrongsNamesSubtitle;
+
+  /// No description provided for @strongsStepCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Word glosses, morphology, word-by-word tagging and names come from STEP Bible (STEPBible.org, Tyndale House Cambridge), licensed CC BY 4.0. Greek definitions are from Abbott-Smith\'s Manual Greek Lexicon (public domain).'**
+  String get strongsStepCredit;
+
   /// No description provided for @strongsNoEntry.
   ///
   /// In en, this message translates to:

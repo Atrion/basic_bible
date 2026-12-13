@@ -16,8 +16,8 @@ Use `TODO_STATUS.md` beside this file as the execution tracker:
 
 ## Current Product State
 - The core implemented feature is Bible reading.
-- Bible content is bundled in `assets/bible/` and can also be fetched from GitHub-defined translation URLs.
-- The app has translation selection for Bible data with `kjv`, `asv`, and `web` currently defined in code.
+- Only the KJV is bundled (`assets/bible/kjv.sqlite.gz`); every other translation, the ASV and WEB included, is downloaded from the bible-data repository (its catalog lists them).
+- The app has translation selection for Bible data with `kjv` (bundled), `asv` and `web` (downloads) defined in code.
 - UI scaffolding exists for authentication, settings, themes, language selection, and menu-driven feature areas.
 - Personal notes/highlights now exist as a separate user-data feature with a reader selection bar, note editor, and Notes screen.
 - The prayer list (`lib/src/features/prayer/`, `/home/prayer-list`): prayers with a title, optional
@@ -176,7 +176,6 @@ Use `TODO_STATUS.md` beside this file as the execution tracker:
 - The reference-picker UI lives under `reference_picker/` so:
   - `reference_picker/chapter_bar.dart` owns the chapter bar
   - `reference_picker/reference_picker_screen.dart` owns the main picker screen
-  - `reference_picker/reference_screen.dart` owns the separate references screen
 - Desktop/web style verse-range selection now exists only inside the Bible viewer. `Shift+Click` extends selection from a local reader anchor verse, but this behavior is intentionally scoped to `reader_view/` and should not be copied into reference pickers, editors, or future split-view note/document panes without an explicit product decision.
 - Source-study metadata in the verse details sheet such as `Strong's`, lemma,
   morphology, and quote-speaker values is controlled by the reader setting
@@ -188,12 +187,20 @@ Use `TODO_STATUS.md` beside this file as the execution tracker:
 
 - Strong's lookup lives in `lib/src/features/strongs/`. `StrongsId.tryParse`
   normalises every number format (`H0430`, `H430`, `strong:H430`; USFM stores
-  it under `strong`, USFX under `strongs`). The dictionary is a bundled gzipped
-  JSON asset, public domain, rebuilt with `tool/strongs/build_strongs_lexicon.py`
-  (only Strong's own text; the BDB glosses in the Hebrew XML are deliberately
-  left out). The concordance is a LIKE over the stored `spans` JSON, confirmed
-  from the parsed spans. Verse taps still select the verse; word-level lookup
-  is through the `Strong's words` chips in the verse details sheet.
+  it under `strong`, USFX under `strongs`). All data is bzip2 JSON in
+  `assets/strongs/` and is decoded off the UI thread (`compute`): per-testament
+  dictionaries (`lexicon_h/g`; public-domain Strong's text plus STEP Bible's
+  gloss and kind of word, and Abbott-Smith for Greek), one file per book in
+  `words/` (original-language words with parsing, keyed `chapter.verse`) and
+  `names.json.bz2` (people and places by Strong's number). Rebuild with
+  `tool/strongs/build_strongs_lexicon.py` then `build_step_data.py <STEPBible-Data clone>`.
+  STEP data is CC BY 4.0 and must stay credited. The BDB-derived Hebrew
+  definitions in TBESH are deliberately not used. The concordance is a LIKE
+  over the stored `spans` JSON, confirmed from the parsed spans. With
+  `Highlight Strong's Words` on, tapping a tagged word opens its entry
+  (`pendingStrongsTap`); the entry gets the verse so `Show word parsing` can
+  show how that word is parsed there. `Show people and places` gates the name
+  details.
 
 ### Split view
 - Split view (#84) runs a second `BibleViewerTab` (the same reader widget, not a copy) inside a child Riverpod scope, `splitPaneContainerProvider` in `reader/application/view_models/split_view_view_models.dart`. The pane gets its own translation, chapter and verse selection; settings, fonts and notes storage are shared.
@@ -377,13 +384,9 @@ This split is a structural maintenance improvement, not a feature change. Treat 
 
 ## Important Implementation Caveats
 
-### Translation asset lookup mismatch
-- The repository looks for local files using patterns like `assets/bible/$translationId.$ext`.
-- Current bundled files use names such as:
-  - `eng-kjv2006_usfx.xml`
-  - `eng-web.usfx.xml`
-  - `asv_osis.xml`
-- Because the IDs in code are `kjv`, `web`, and `asv`, local lookup may miss bundled assets and fall back to download behavior.
+### Bundled translation and app size
+- A bundled translation is found through its `filePath` in `kBuiltInTranslations`, not by a naming pattern. Only the KJV has one. A phone that already had the ASV from an older version keeps it (it is cached like any download); new installs download it.
+- Release builds (`flutter build apk/appbundle --release`) use `--split-debug-info` (symbols are saved as the `debug-symbols-v*` workflow artifact; read a crash trace with `flutter symbolize -i trace.txt -d app.android-arm64.symbols`) and R8 shrinking (`android/app/build.gradle.kts`, `android/app/proguard-rules.pro`). `--obfuscate` is deliberately not used: the source is public, and it only makes traces harder to read.
 
 ### Web storage
 - Non-web platforms use a file-backed SQLite path.

@@ -111,6 +111,18 @@ class CreditsScreen extends StatelessWidget {
             title: 'OpenScriptures Strong\'s dictionaries',
             url: 'https://github.com/openscriptures/strongs',
           ),
+          const SizedBox(height: 8),
+          Text(
+            AppLocalizations.of(context)!.strongsStepCredit,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          _LinkTile(
+            icon: Icons.menu_book_outlined,
+            title: 'STEP Bible data (STEPBible.org)',
+            url: 'https://stepbible.github.io/STEPBible-Data/',
+          ),
           const Divider(height: 32),
           Text(
             'This version',

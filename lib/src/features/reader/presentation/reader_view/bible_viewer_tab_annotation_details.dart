@@ -8,12 +8,14 @@ class _VerseDetailsSheet extends ConsumerWidget {
   const _VerseDetailsSheet({
     required this.referenceLabel,
     required this.verse,
+    required this.strongsReference,
     required this.annotationEntries,
     required this.onReferenceTap,
   });
 
   final String referenceLabel;
   final BibleVerse verse;
+  final BibleReference strongsReference;
   final List<_VerseAnnotationEntry> annotationEntries;
   final ValueChanged<_ReferenceTarget> onReferenceTap;
 
@@ -96,7 +98,10 @@ class _VerseDetailsSheet extends ConsumerWidget {
               ),
               if (strongsWords.isNotEmpty) ...[
                 const SizedBox(height: 14),
-                _StrongsWordsSection(words: strongsWords),
+                _StrongsWordsSection(
+                  words: strongsWords,
+                  reference: strongsReference,
+                ),
               ],
               if (showSourceDetails && metadataSummary.hasContent) ...[
                 const SizedBox(height: 14),
@@ -207,9 +212,14 @@ class _VerseMetadataSummary {
 
 /// The Strong's button's sheet: the verse and its Strong's words.
 class _StrongsVerseSheet extends ConsumerWidget {
-  const _StrongsVerseSheet({required this.referenceLabel, required this.verse});
+  const _StrongsVerseSheet({
+    required this.referenceLabel,
+    required this.reference,
+    required this.verse,
+  });
 
   final String referenceLabel;
+  final BibleReference reference;
   final BibleVerse verse;
 
   @override
@@ -248,7 +258,7 @@ class _StrongsVerseSheet extends ConsumerWidget {
                   ),
                 )
               else
-                _StrongsWordsSection(words: words),
+                _StrongsWordsSection(words: words, reference: reference),
             ],
           ),
         ),
@@ -260,9 +270,10 @@ class _StrongsVerseSheet extends ConsumerWidget {
 /// The verse's Strong's-tagged words as chips; a tap opens the dictionary
 /// entry, from which every verse using the number can be listed.
 class _StrongsWordsSection extends StatelessWidget {
-  const _StrongsWordsSection({required this.words});
+  const _StrongsWordsSection({required this.words, required this.reference});
 
   final List<StrongsWord> words;
+  final BibleReference reference;
 
   @override
   Widget build(BuildContext context) {
@@ -277,7 +288,7 @@ class _StrongsWordsSection extends StatelessWidget {
           ActionChip(
             visualDensity: VisualDensity.compact,
             label: Text('${word.text}  ${id.key}'),
-            onPressed: () => showStrongsSheet(context, id),
+            onPressed: () => showStrongsSheet(context, id, verse: reference),
           ),
         );
       }

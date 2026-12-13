@@ -1,1 +1,0 @@
-lib/src/features/reader/presentation/split_view/secondary_reader_pane.dart

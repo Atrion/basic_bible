@@ -1,0 +1,23 @@
+STEP Bible data, https://stepbible.github.io/STEPBible-Data/
+
+Copyright Tyndale House, Cambridge, and STEPBible.org (www.STEPBible.org).
+Licensed under the Creative Commons Attribution 4.0 International license
+(CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+
+Used in this app (assets/strongs):
+
+  - the short English gloss and the kind of word for each Strong's number
+    (Tyndale Brief lexicon of Extended Strongs, TBESH and TBESG);
+  - the word-by-word Hebrew text and its parsing (Translators Amalgamated
+    Hebrew OT, TAHOT) and the word-by-word Greek text and its parsing
+    (Translators Amalgamated Greek NT, TAGNT);
+  - the people and places data (Tyndale Theological Dictionary names, TIPNR).
+
+The data was converted to a compact form for this app and the Strong's
+numbers were reduced to their base numbers. Changes were made. Tyndale House
+and STEPBible.org do not endorse this app.
+
+The Greek full definitions shown in this app are from Abbott-Smith's Manual
+Greek Lexicon of the New Testament (1922), which is in the public domain.
+The Hebrew definition text that STEP Bible takes from the Brown-Driver-Briggs
+lexicon is not included.

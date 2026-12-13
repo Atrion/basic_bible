@@ -63,10 +63,12 @@ class StrongsEntry extends Equatable {
     required this.word,
     required this.transliteration,
     required this.pronunciation,
+    this.gloss,
     this.partOfSpeech,
     this.origin,
     this.definition,
     this.kjvUsage,
+    this.fullDefinition,
   });
 
   final StrongsId id;
@@ -76,7 +78,10 @@ class StrongsEntry extends Equatable {
   final String transliteration;
   final String pronunciation;
 
-  /// Hebrew only (e.g. `n-m`); Strong's Greek has none.
+  /// A short modern gloss ("God", "to love"), from STEP Bible.
+  final String? gloss;
+
+  /// What kind of word it is, in words ("Hebrew Noun (Masculine)").
   final String? partOfSpeech;
 
   /// Derivation, e.g. `plural of {H433};`. `{H433}` marks another entry.
@@ -87,6 +92,10 @@ class StrongsEntry extends Equatable {
 
   /// How the King James Version renders the word.
   final String? kjvUsage;
+
+  /// The fuller Greek definition from Abbott-Smith's Manual Greek Lexicon
+  /// (public domain). Greek only.
+  final String? fullDefinition;
 
   factory StrongsEntry.fromJson(StrongsId id, Map<String, dynamic> json) {
     String? text(String key) {
@@ -99,10 +108,12 @@ class StrongsEntry extends Equatable {
       word: text('w') ?? '',
       transliteration: text('t') ?? '',
       pronunciation: text('p') ?? '',
+      gloss: text('g'),
       partOfSpeech: text('m'),
       origin: text('d'),
       definition: text('x'),
       kjvUsage: text('k'),
+      fullDefinition: text('a'),
     );
   }
 
@@ -112,10 +123,12 @@ class StrongsEntry extends Equatable {
     word,
     transliteration,
     pronunciation,
+    gloss,
     partOfSpeech,
     origin,
     definition,
     kjvUsage,
+    fullDefinition,
   ];
 }
 
@@ -195,4 +208,89 @@ List<StrongsVerseHit> searchStrongsInMemory(
     }
   }
   return hits;
+}
+
+/// One word of a verse in the original language, as tagged by STEP Bible:
+/// the form as written, how it is pronounced, and how it is parsed here.
+class StrongsVerseWord extends Equatable {
+  const StrongsVerseWord({
+    required this.id,
+    required this.form,
+    required this.transliteration,
+    required this.parsing,
+  });
+
+  final StrongsId id;
+  final String form;
+  final String transliteration;
+
+  /// The parsing in words ("Verb · Qal · Perfect · Third · Masculine ·
+  /// Singular").
+  final String parsing;
+
+  @override
+  List<Object?> get props => [id, form, transliteration, parsing];
+}
+
+/// A person or place from STEP Bible's proper-names data.
+class StrongsName extends Equatable {
+  const StrongsName({
+    required this.name,
+    this.kind,
+    this.description,
+    this.brief,
+    this.summary,
+    this.parents,
+    this.siblings,
+    this.partners,
+    this.children,
+    this.tribe,
+  });
+
+  final String name;
+
+  /// `Male`, `Female`, `Place` and the like.
+  final String? kind;
+  final String? description;
+  final String? brief;
+  final String? summary;
+  final String? parents;
+  final String? siblings;
+  final String? partners;
+  final String? children;
+  final String? tribe;
+
+  factory StrongsName.fromJson(Map<String, dynamic> json) {
+    String? text(String key) {
+      final value = json[key];
+      return value is String && value.trim().isNotEmpty ? value.trim() : null;
+    }
+
+    return StrongsName(
+      name: text('n') ?? '',
+      kind: text('k'),
+      description: text('d'),
+      brief: text('b'),
+      summary: text('x'),
+      parents: text('p'),
+      siblings: text('s'),
+      partners: text('w'),
+      children: text('o'),
+      tribe: text('t'),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    name,
+    kind,
+    description,
+    brief,
+    summary,
+    parents,
+    siblings,
+    partners,
+    children,
+    tribe,
+  ];
 }

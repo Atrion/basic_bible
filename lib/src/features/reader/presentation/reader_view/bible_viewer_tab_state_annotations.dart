@@ -24,6 +24,11 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
           referenceLabel:
               '${displayBookNameForReference(widget.books, widget.reference.bookId)} $chapterNumber:${verse.number}',
           verse: verse,
+          strongsReference: BibleReference(
+            bookId: widget.reference.bookId,
+            chapter: chapterNumber,
+            verse: verse.number,
+          ),
           annotationEntries: annotationEntries,
           onReferenceTap: (referenceEntry) =>
               _previewReferenceFromSheet(sheetContext, referenceEntry),

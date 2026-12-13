@@ -218,12 +218,18 @@ jobs:
           if [ -n "$GOOGLE_WEB_CLIENT_ID" ]; then
             DEFINES+=("--dart-define=GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID")
           fi
+          # --split-debug-info moves the Dart debug symbols out of the app into
+          # build/symbols (smaller app). Keep them: crash traces from this exact
+          # build can only be read with them (flutter symbolize). The APK and
+          # the bundle are separate compiles, so each gets its own folder.
           flutter build apk --release \
+            --split-debug-info=build/symbols/apk \
             --build-name="${{ steps.version.outputs.version }}" \
             --build-number="${{ steps.version.outputs.build_number }}" \
             "${DEFINES[@]}"
           if [ "$SIGNED" = "release key" ]; then
             flutter build appbundle --release \
+              --split-debug-info=build/symbols/aab \
               --build-name="${{ steps.version.outputs.version }}" \
               --build-number="${{ steps.version.outputs.build_number }}" \
               "${DEFINES[@]}"
@@ -346,3 +352,13 @@ jobs:
           name: from-gravel-hill-bible-v${{ steps.version.outputs.version }}
           path: releases/*.apk
           if-no-files-found: error
+
+      # Needed to read a crash trace from this release (flutter symbolize -i
+      # trace.txt -d app.android-arm64.symbols). Download it from the run page.
+      - name: Keep the debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-v${{ steps.version.outputs.version }}
+          path: build/symbols
+          if-no-files-found: error
+          retention-days: 365

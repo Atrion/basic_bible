@@ -397,7 +397,14 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
         ref.read(underlineWordMetadataProvider) &&
         ref.read(selectedVersesProvider).isEmpty &&
         !_isRangeSelectionGesture) {
-      _openStrongsEntry(strongs.first);
+      _openStrongsEntry(
+        strongs.first,
+        BibleReference(
+          bookId: bookId,
+          chapter: chapterNumber,
+          verse: verse.number,
+        ),
+      );
       return;
     }
 
@@ -413,7 +420,7 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
   }
 
   /// Opens the Strong's dictionary entry for [id] over the reader.
-  void _openStrongsEntry(StrongsId id) {
+  void _openStrongsEntry(StrongsId id, BibleReference verse) {
     // Above the reader font, so the sheet's interface keeps the app font.
     final appContext = ReaderFontScope.outside(context);
     showModalBottomSheet<void>(
@@ -421,7 +428,10 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      builder: inReaderScope(appContext, (_) => StrongsSheet(id: id)),
+      builder: inReaderScope(
+        appContext,
+        (_) => StrongsSheet(id: id, verse: verse),
+      ),
     );
   }
 

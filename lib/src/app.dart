@@ -8,6 +8,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:basic_bible/l10n/app_localizations.dart';
 
 // Screens
+import 'features/annotations/application/view_models/annotation_selection_view_models.dart';
 import 'features/home/application/view_models/reader_link_opener.dart';
 import 'features/home/presentation/home_screen.dart';
 import 'features/hymns/application/hymn_links.dart';
@@ -326,9 +327,10 @@ class _MyAppState extends ConsumerState<MyApp> {
         final readerLink = ReaderDeepLink.tryParse(state.uri);
         if (readerLink != null) {
           // Not while the router is mid-redirect: providers change next tick.
-          Future.microtask(
-            () => ref.read(readerLinkOpenerProvider).open(readerLink),
-          );
+          Future.microtask(() {
+            _dismissOpenReaderUi();
+            ref.read(readerLinkOpenerProvider).open(readerLink);
+          });
           return '/home';
         }
         return null;
@@ -373,6 +375,18 @@ class _MyAppState extends ConsumerState<MyApp> {
       if (payload != null) _openFromNotification(payload);
       await refresh();
     });
+  }
+
+  /// A link that opens a verse lands on a clean reader: a verse that was
+  /// selected, and any sheet, dialog or menu opened from it, belong to what
+  /// the person was reading before, so they are closed rather than left
+  /// covering the verse the link names.
+  void _dismissOpenReaderUi() {
+    _router.routerDelegate.navigatorKey.currentState?.popUntil(
+      (route) => route is! PopupRoute,
+    );
+    ref.read(selectedVersesProvider.notifier).clear();
+    ref.read(highlightPaletteExpandedProvider.notifier).state = false;
   }
 
   void _openFromNotification(String payload) {
