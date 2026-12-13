@@ -390,6 +390,17 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
   }
 
   void _handleVerseTap(String bookId, int chapterNumber, BibleVerse verse) {
+    // A tap on a Strong's word opens its dictionary entry (with "Highlight
+    // Strong's Words" on), unless verses are being selected: then it selects.
+    final strongs = pendingStrongsTap.take();
+    if (strongs != null &&
+        ref.read(underlineWordMetadataProvider) &&
+        ref.read(selectedVersesProvider).isEmpty &&
+        !_isRangeSelectionGesture) {
+      _openStrongsEntry(strongs.first);
+      return;
+    }
+
     if (_isRangeSelectionGesture) {
       final selectedVerses = ref.read(selectedVersesProvider);
       if (selectedVerses.isNotEmpty && _selectionAnchorReference != null) {
@@ -399,6 +410,19 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
     }
 
     _selectVerse(bookId, chapterNumber, verse);
+  }
+
+  /// Opens the Strong's dictionary entry for [id] over the reader.
+  void _openStrongsEntry(StrongsId id) {
+    // Above the reader font, so the sheet's interface keeps the app font.
+    final appContext = ReaderFontScope.outside(context);
+    showModalBottomSheet<void>(
+      context: appContext,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: inReaderScope(appContext, (_) => StrongsSheet(id: id)),
+    );
   }
 
   bool get _isRangeSelectionGesture =>
@@ -595,9 +619,8 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
                       fallbackTranslationId: translationId,
                       fallbackTranslationName: fallbackTranslationName,
                       books: widget.books,
-                      returnLabel: AppLocalizations.of(
-                        context,
-                      )!.backToNoteAction,
+                      returnLabel: AppLocalizations.of(context)!
+                          .backToNoteAction,
                       onOpenInBible: (previewSheetContext, preview) async {
                         await ref
                             .read(currentTranslationProvider.notifier)
@@ -676,9 +699,8 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
                               fallbackTranslationId: translationId,
                               fallbackTranslationName: fallbackTranslationName,
                               books: widget.books,
-                              returnLabel: AppLocalizations.of(
-                                context,
-                              )!.backToNoteAction,
+                              returnLabel: AppLocalizations.of(context)!
+                                  .backToNoteAction,
                               onOpenInBible:
                                   (previewSheetContext, preview) async {
                                     await ref
@@ -735,14 +757,12 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
                             context: context,
                             builder: (ctx) => AlertDialog(
                               title: Text(
-                                AppLocalizations.of(
-                                  context,
-                                )!.deleteAnnotationTitle,
+                                AppLocalizations.of(context)!
+                                    .deleteAnnotationTitle,
                               ),
                               content: Text(
-                                AppLocalizations.of(
-                                  context,
-                                )!.deleteAnnotationDescription,
+                                AppLocalizations.of(context)!
+                                    .deleteAnnotationDescription,
                               ),
                               actions: [
                                 TextButton(

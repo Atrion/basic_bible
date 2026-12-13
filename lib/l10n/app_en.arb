@@ -697,7 +697,7 @@
   "settingsUnderlineProperNamesTitle": "Underline Proper Names",
   "settingsUnderlineProperNamesSubtitle": "Underline proper nouns when the source marks them.",
   "settingsHighlightStrongsTitle": "Highlight Strong's Words",
-  "settingsHighlightStrongsSubtitle": "Underline and colour words the source links to Strong's numbers or other word tags. Off by default.",
+  "settingsHighlightStrongsSubtitle": "Underline and colour words the source links to Strong's numbers, and tap one to open its dictionary entry. On by default.",
   "settingsBracketAdditionsTitle": "Bracket Translator Additions",
   "settingsBracketAdditionsSubtitle": "Show translator-supplied words in [brackets]. Turn this off if you prefer italic-only rendering.",
   "settingsSourceBoldTitle": "Use Source Bold Styling",

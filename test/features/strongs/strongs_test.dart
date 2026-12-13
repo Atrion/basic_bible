@@ -5,6 +5,7 @@ import 'package:basic_bible/src/features/strongs/application/strongs_providers.d
 import 'package:basic_bible/src/features/strongs/data/strongs_lexicon.dart';
 import 'package:basic_bible/src/features/strongs/models/strongs_models.dart';
 import 'package:basic_bible/src/features/strongs/presentation/strongs_sheet.dart';
+import 'package:basic_bible/src/features/strongs/presentation/strongs_tap.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +25,7 @@ BibleVerseSpan _word(String text, String? strongs, {String key = 'strongs'}) =>
     );
 
 void main() {
+  pendingTapTests();
   group('StrongsId.tryParse', () {
     test('reads the forms Bible data and people use', () {
       for (final text in [
@@ -210,5 +212,23 @@ void main() {
     await tester.tap(find.text('H433'));
     await tester.pumpAndSettle();
     expect(find.text("Strong's H433"), findsOneWidget);
+  });
+}
+
+void pendingTapTests() {
+  group('PendingStrongsTap', () {
+    test('take returns the noted word once', () {
+      final pending = PendingStrongsTap();
+      pending.note(const [StrongsId(true, 430)]);
+      expect(pending.take(), const [StrongsId(true, 430)]);
+      expect(pending.take(), isNull);
+    });
+
+    test('noting no word forgets an earlier one', () {
+      final pending = PendingStrongsTap();
+      pending.note(const [StrongsId(true, 430)]);
+      pending.note(const []);
+      expect(pending.take(), isNull);
+    });
   });
 }

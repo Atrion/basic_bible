@@ -568,34 +568,36 @@ extension _BibleTextViewStateRendering on _BibleTextViewState {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: RichText(
-                  text: TextSpan(
-                    style: TextStyle(
-                      fontFamily: _readerFontFamily(context),
-                      fontSize: widget.fontSize,
-                      color: bodyColor,
-                      height: 1.5 * widget.lineSpacing,
-                    ),
-                    children: [
-                      TextSpan(
-                        text: '${verse.number} ',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: numberColor,
-                          fontSize: widget.fontSize - 2,
+                child: _StrongsWordListener(
+                  child: RichText(
+                    text: TextSpan(
+                      style: TextStyle(
+                        fontFamily: _readerFontFamily(context),
+                        fontSize: widget.fontSize,
+                        color: bodyColor,
+                        height: 1.5 * widget.lineSpacing,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: '${verse.number} ',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: numberColor,
+                            fontSize: widget.fontSize - 2,
+                          ),
                         ),
-                      ),
-                      ..._buildVerseContentSpans(
-                        context,
-                        verse,
-                        bodyColor: bodyColor,
-                        isSelectedVerse: isSelected,
-                        // Verse-list mode should use the card highlight only.
-                        // Document mode owns the inline text highlighting style.
-                        backgroundColor: null,
-                        applySelectionTint: false,
-                      ),
-                    ],
+                        ..._buildVerseContentSpans(
+                          context,
+                          verse,
+                          bodyColor: bodyColor,
+                          isSelectedVerse: isSelected,
+                          // Verse-list mode should use the card highlight only.
+                          // Document mode owns the inline text highlighting style.
+                          backgroundColor: null,
+                          applySelectionTint: false,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

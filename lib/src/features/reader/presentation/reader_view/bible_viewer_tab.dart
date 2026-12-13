@@ -2,6 +2,7 @@ import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/features/settings/application/view_models/book_name_view_models.dart';
 import 'package:basic_bible/src/features/strongs/models/strongs_models.dart';
 import 'package:basic_bible/src/features/strongs/presentation/strongs_sheet.dart';
+import 'package:basic_bible/src/features/strongs/presentation/strongs_tap.dart';
 import 'package:basic_bible/src/utils/localized_labels.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/bible_books_notifier.dart';
 import 'package:basic_bible/src/features/annotations/application/view_models/annotation_data_view_models.dart';
@@ -344,16 +345,14 @@ class _BibleViewerTabState extends ConsumerState<BibleViewerTab> {
                   ),
             loading: () => const _LoadingView(),
             error: (error, stack) => _ErrorView(
-              message: AppLocalizations.of(
-                context,
-              )!.readerErrorMessage(_loadErrorText(context, error)),
+              message: AppLocalizations.of(context)!
+                  .readerErrorMessage(_loadErrorText(context, error)),
             ),
           ),
           loading: () => const _LoadingView(),
           error: (error, stack) => _ErrorView(
-            message: AppLocalizations.of(
-              context,
-            )!.failedToLoadBible(_loadErrorText(context, error)),
+            message: AppLocalizations.of(context)!
+                .failedToLoadBible(_loadErrorText(context, error)),
           ),
         );
       },

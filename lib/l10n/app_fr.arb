@@ -390,7 +390,7 @@
   "settingsUnderlineProperNamesTitle": "Souligner les noms propres",
   "settingsUnderlineProperNamesSubtitle": "Souligner les noms propres lorsque la source les signale.",
   "settingsHighlightStrongsTitle": "Surligner les mots Strong",
-  "settingsHighlightStrongsSubtitle": "Souligner et colorer les mots que la source relie à des numéros de Strong ou à d'autres étiquettes de mots. Désactivé par défaut.",
+  "settingsHighlightStrongsSubtitle": "Souligner et colorer les mots que la source relie à des numéros de Strong, et en toucher un pour ouvrir son entrée du dictionnaire. Activé par défaut.",
   "settingsBracketAdditionsTitle": "Mettre les ajouts des traducteurs entre crochets",
   "settingsBracketAdditionsSubtitle": "Afficher les mots ajoutés par les traducteurs entre [crochets]. Désactivez cette option si vous préférez l'italique seul.",
   "settingsSourceBoldTitle": "Utiliser le gras de la source",

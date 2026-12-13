@@ -86,7 +86,7 @@ class UnderlineProperNamesNotifier extends _ReaderDisplayPreferenceNotifier {
 
 class UnderlineWordMetadataNotifier extends _ReaderDisplayPreferenceNotifier {
   UnderlineWordMetadataNotifier(SharedPreferences prefs)
-    : super(prefs, 'reader_underline_word_metadata', false);
+    : super(prefs, 'reader_underline_word_metadata', true);
 }
 
 class BracketTranslatorAdditionsNotifier

@@ -160,9 +160,8 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          AppLocalizations.of(
-            context,
-          )!.highlightSavedMessage(references.length),
+          AppLocalizations.of(context)!
+              .highlightSavedMessage(references.length),
         ),
       ),
     );
@@ -202,9 +201,8 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          AppLocalizations.of(
-            context,
-          )!.highlightRemovedMessage(highlightAnnotations.length),
+          AppLocalizations.of(context)!
+              .highlightRemovedMessage(highlightAnnotations.length),
         ),
       ),
     );
@@ -276,9 +274,8 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            AppLocalizations.of(
-              context,
-            )!.noteVerseLimit(_maxVersesPerNoteSelection),
+            AppLocalizations.of(context)!
+                .noteVerseLimit(_maxVersesPerNoteSelection),
           ),
         ),
       );

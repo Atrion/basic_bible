@@ -1239,7 +1239,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsHighlightStrongsTitle => 'Surligner les mots Strong';
 
   @override
-  String get settingsHighlightStrongsSubtitle => 'Souligner et colorer les mots que la source relie à des numéros de Strong ou à d\'autres étiquettes de mots. Désactivé par défaut.';
+  String get settingsHighlightStrongsSubtitle =>
+      'Souligner et colorer les mots que la source relie à des numéros de Strong, et en toucher un pour ouvrir son entrée du dictionnaire. Activé par défaut.';
 
   @override
   String get settingsBracketAdditionsTitle => 'Mettre les ajouts des traducteurs entre crochets';
