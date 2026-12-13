@@ -355,6 +355,24 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
     }
   }
 
+  /// Opens the verse details sheet (Strong's words, footnotes, references)
+  /// for the first selected verse: the Strong's button.
+  Future<void> _handleStrongsPressed() async {
+    final selected = [...ref.read(selectedVersesProvider)];
+    if (selected.isEmpty) return;
+    final reference = selected.first;
+    final chapter = await ref
+        .read(bibleRepositoryProvider)
+        .loadChapterVerses(
+          ref.read(currentTranslationProvider),
+          reference.bookId,
+          reference.chapter,
+        );
+    final verse = _findVerseInChapter(chapter, reference.verse);
+    if (verse == null || !mounted) return;
+    _showVerseDetailsSheet(context, reference.chapter, verse);
+  }
+
   /// Copies the selected verses' text to the clipboard (the Copy button).
   Future<void> _handleSelectionCopy(
     List<BibleBook> books, {

@@ -521,6 +521,7 @@ class _BibleViewerTabState extends ConsumerState<BibleViewerTab> {
             onSharePressed: () => _handleSelectionShare(books),
             onPrayPressed: () => _handlePrayPressed(selectedVerses),
             onMemorizePressed: _handleMemorizePressed,
+            onStrongsPressed: _handleStrongsPressed,
           ),
         ),
       ),
