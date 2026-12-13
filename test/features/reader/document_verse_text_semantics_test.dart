@@ -66,12 +66,18 @@ final _chapter = BibleChapter(
   ],
 );
 
-Future<ProviderContainer> _pumpDocumentReader(WidgetTester tester) async {
+Future<ProviderContainer> _pumpDocumentReader(
+  WidgetTester tester, {
+  bool strongsTap = false,
+}) async {
   SharedPreferences.setMockInitialValues({
     'bible_translation': 'kjv',
     'bible_book': 'LUK',
     'bible_chapter': 1,
     'reader_layout_mode': 'document',
+    // With it on, a tap on a Strong's word opens its entry instead of
+    // selecting the verse (see the last test).
+    'reader_underline_word_metadata': strongsTap,
   });
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(
@@ -204,5 +210,16 @@ void main() {
     expect(container.read(selectedVersesProvider), [
       const BibleReference(bookId: 'LUK', chapter: 1, verse: 5),
     ]);
+  });
+
+  testWidgets("tapping a Strong's word opens its entry instead of selecting", (
+    tester,
+  ) async {
+    final container = await _pumpDocumentReader(tester, strongsTap: true);
+
+    await _tapWord(tester, 'gamma2');
+    await tester.pumpAndSettle();
+    expect(find.text("Strong's G1"), findsOneWidget);
+    expect(container.read(selectedVersesProvider), isEmpty);
   });
 }
