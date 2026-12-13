@@ -168,6 +168,26 @@ void main() {
       expect(found.first.name, contains('Aaron'));
     });
 
+    test('several people under one number are narrowed and listed', () {
+      final names = _bundledNames();
+      final judas = names.lookup(const StrongsId(false, 2455));
+      expect(judas.length, greaterThan(3));
+      final kept = relevantStrongsNames(
+        judas,
+        'Proper Name (Masculine) of a Person',
+      );
+      expect(kept.every((n) => n.kind == 'Male'), isTrue);
+      // A place number with no place record keeps what STEP links to it.
+      final judah = names.lookup(const StrongsId(false, 2448));
+      expect(relevantStrongsNames(judah, 'Proper Name of a Location'), judah);
+      const place = StrongsName(name: 'Judea', kind: 'Place');
+      const man = StrongsName(name: 'Judah', kind: 'Male');
+      expect(
+        relevantStrongsNames(const [man, place], 'Proper Name of a Location'),
+        [place],
+      );
+    });
+
     test(
       'God is not a proper name, so the sheet will not show names for H430',
       () {

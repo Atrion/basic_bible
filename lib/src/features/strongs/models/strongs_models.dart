@@ -294,3 +294,33 @@ class StrongsName extends Equatable {
     tribe,
   ];
 }
+
+/// The records that fit an entry whose kind of word reads [morph] ("Proper
+/// Name of a Male Person", "... of a Location"). One Strong's number can name
+/// many people ("Judas" is seven men), so this narrows by sex and by person or
+/// place, and drops repeats. When nothing fits, all of them are kept: STEP
+/// links the number to them, even where its word type says something else.
+List<StrongsName> relevantStrongsNames(
+  List<StrongsName> all,
+  String? morph, {
+  int limit = 10,
+}) {
+  final m = (morph ?? '').toLowerCase();
+  String? kind;
+  if (m.contains('feminine') || m.contains('female')) {
+    kind = 'Female';
+  } else if (m.contains('masculine') || m.contains('male')) {
+    kind = 'Male';
+  } else if (m.contains('location') || m.contains('place')) {
+    kind = 'Place';
+  }
+  var chosen = kind == null
+      ? all
+      : all.where((name) => name.kind == kind).toList();
+  if (chosen.isEmpty) chosen = all;
+  final seen = <String>{};
+  return [
+    for (final name in chosen)
+      if (seen.add('${name.name}|${name.brief ?? name.description}')) name,
+  ].take(limit).toList();
+}
