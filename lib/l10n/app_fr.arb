@@ -550,6 +550,7 @@
   "strongsWordsTitle": "Mots Strong",
   "strongsWordsHint": "Touchez un mot pour le consulter.",
   "strongsLexiconCredit": "Le texte du dictionnaire de Strong (James Strong, 1890/1894) est dans le domaine public ; il a été préparé pour l'usage numérique par OpenScriptures, David Troidl, David Instone-Brewer et Ulrik Petersen.",
+  "strongsNoWords": "Ce verset n'a pas de numéros de Strong dans cette traduction.",
   "strongsNoEntry": "Aucune entrée de dictionnaire pour {id}.",
   "strongsConcordanceTitle": "Versets avec Strong {id}",
   "settingsBookNamesTitle": "Noms des livres",

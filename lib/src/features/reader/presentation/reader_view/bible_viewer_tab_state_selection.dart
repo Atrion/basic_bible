@@ -355,9 +355,9 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
     }
   }
 
-  /// Opens the verse details sheet (Strong's words, footnotes, references)
-  /// for the first selected verse: the Strong's button.
-  Future<void> _handleStrongsPressed() async {
+  /// Opens the Strong's words of the first selected verse (the Strong's
+  /// button), from which each word's dictionary entry can be opened.
+  Future<void> _handleStrongsPressed(List<BibleBook> books) async {
     final selected = [...ref.read(selectedVersesProvider)];
     if (selected.isEmpty) return;
     final reference = selected.first;
@@ -370,7 +370,20 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
         );
     final verse = _findVerseInChapter(chapter, reference.verse);
     if (verse == null || !mounted) return;
-    _showVerseDetailsSheet(context, reference.chapter, verse);
+    final label =
+        '${displayBookNameForReference(books, reference.bookId)} '
+        '${reference.chapter}:${verse.number}';
+    // Above the reader font, so the sheet's interface keeps the app font.
+    final appContext = ReaderFontScope.outside(context);
+    await showModalBottomSheet<void>(
+      context: appContext,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: inReaderScope(
+        appContext,
+        (_) => _StrongsVerseSheet(referenceLabel: label, verse: verse),
+      ),
+    );
   }
 
   /// Copies the selected verses' text to the clipboard (the Copy button).

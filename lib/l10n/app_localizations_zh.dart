@@ -1786,6 +1786,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get strongsLexiconCredit => '斯特朗词典文本（James Strong，1890/1894）属于公有领域，由 OpenScriptures、David Troidl、David Instone-Brewer 和 Ulrik Petersen 整理为电子版。';
 
   @override
+  String get strongsNoWords => '此译本中该经节没有斯特朗编号。';
+
+  @override
   String strongsNoEntry(String id) {
     return '没有 $id 的词典条目。';
   }

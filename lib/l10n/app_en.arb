@@ -1028,6 +1028,7 @@
   "strongsWordsTitle": "Strong's words",
   "strongsWordsHint": "Tap a word to look it up.",
   "strongsLexiconCredit": "Strong's dictionary text (James Strong, 1890/1894) is in the public domain, prepared for digital use by OpenScriptures, David Troidl, David Instone-Brewer and Ulrik Petersen.",
+  "strongsNoWords": "This verse has no Strong's numbers in this translation.",
   "strongsNoEntry": "No dictionary entry for {id}.",
   "@strongsNoEntry": {
     "placeholders": {
