@@ -311,6 +311,7 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
                 span.kind,
                 underlineProperNames: underlineProperNames,
                 underlineWordMetadata: underlineWordMetadata,
+                hasStrongs: StrongsId.fromSpan(span).isNotEmpty,
               ),
               backgroundColor: effectiveBackgroundColor,
             ),
@@ -480,7 +481,11 @@ extension _BibleTextViewStateAnnotations on _BibleTextViewState {
     BibleVerseSpanKind kind, {
     bool underlineProperNames = true,
     bool underlineWordMetadata = false,
+    bool hasStrongs = false,
   }) {
+    // Words the source tags with a Strong's number are underlined whatever
+    // else they are, red-letter words of Jesus included.
+    if (underlineWordMetadata && hasStrongs) return TextDecoration.underline;
     switch (kind) {
       case BibleVerseSpanKind.word:
         return underlineWordMetadata ? TextDecoration.underline : null;
