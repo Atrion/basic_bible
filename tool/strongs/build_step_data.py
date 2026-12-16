@@ -208,6 +208,55 @@ print('enriched', len(seen), '+ multi-sense', len(senses))
 for entry in lex.values():
     if entry.get('d'):
         entry['d'] = entry['d'].replace('.;', '.')
+# ---- text clean-up ----------------------------------------------------------
+KIND_FIXES = (
+    ('Greek Noun Neuter', 'Greek Noun (Neuter)'),
+    (' with no gender', ''),
+    ('Proper Name of a Male some kind', 'Proper Name (Masculine)'),
+    ('Proper Name of a Female of some kind OR of a Location', 'Proper Name'),
+    ('Proper Name of a Female of some kind', 'Proper Name (Feminine)'),
+    ('Proper Name (Masculine) of some kind', 'Proper Name (Masculine)'),
+    ('Proper Name of some kind', 'Proper Name'),
+    ('Proper Name (Masculine) of a Person', 'Proper Name of a Male Person'),
+    ('Proper Name (Feminine) of a Person', 'Proper Name of a Female Person'),
+    ('Proper Name (Masculine) of a Location', 'Proper Name of a Location'),
+    ('Proper Name (Feminine) of a Location', 'Proper Name of a Location'),
+    (' (ie not the name of a person or place)', ''),
+    (' (upper case for other than a person or place)', ''),
+)
+
+
+def clean_kind(kind):
+    for old, new in KIND_FIXES:
+        kind = kind.replace(old, new)
+    if len(kind) > 80:  # one STEP code chains a dozen word types together
+        kind = kind.split(' WITH ')[0] + ' (compound form)'
+    return kind
+
+
+def clean_text(text):
+    """Tidy punctuation left behind where tags or Hebrew words were removed."""
+    text = re.sub(r'\{(?![HG]\d)([^{}]*)\}', r'\1', text)  # {father} -> father (keeps {H123} links)
+    for _ in range(3):
+        text = re.sub(r'\b(or|and)\s*;', r'\1', text)
+        text = re.sub(r'([;,])\s*;', r'\1', text)
+    text = re.sub(r'\s+([;,.:)])', r'\1', text)
+    text = re.sub(r'\(\s+', '(', text)
+    text = re.sub(r'([,;])\((?!\))', r'\1 (', text)
+    text = re.sub(r'\.;', '.', text)
+    text = re.sub(r'\s*\b(?:Also|Compare|See(?: also)?)\s*\.\s*$', '', text)  # its link was lost
+    return re.sub(r'  +', ' ', text).strip()
+
+
+for entry in lex.values():
+    for field in ('d', 'x', 'k'):
+        if entry.get(field):
+            entry[field] = clean_text(entry[field])
+    if entry.get('m'):
+        entry['m'] = clean_kind(entry['m'])
+    if entry.get('a'):
+        entry['a'] = entry['a'].replace('??', '')
+
 for letter in 'HG':
     write(f'lexicon_{letter.lower()}.json.bz2', {k: v for k, v in lex.items() if k[0] == letter})
 
@@ -221,8 +270,26 @@ def base_id(tag):
 
 
 def verse_key(ref):
-    m = re.match(r'^([0-9A-Za-z]{3})\.(\d+)\.(\d+)#', ref)
-    return (m.group(1).upper() + '.' + m.group(2) + '.' + m.group(3)) if m else None
+    """KJV 'BOOK.chapter.verse'. Hebrew refs are 'Psa.22.1(22.2)' (KJV first); Greek refs
+    are 'Php.1.16[1.17]' (KJV in the brackets) and may carry a '{...}' variant."""
+    m = re.match(r'^([0-9A-Za-z]{3})\.(\d+)\.(\d+)(?:\([^)]*\))?(?:\[(\d+)\.(\d+)\])?(?:\{[^}]*\})?#', ref)
+    if not m:
+        return None
+    chapter, verse = (m.group(4), m.group(5)) if m.group(4) else (m.group(2), m.group(3))
+    return m.group(1).upper() + '.' + chapter + '.' + verse
+
+
+def expand_code(code, codes):
+    """A morphology code in words. Joined forms ('CONJ + G1565=D-NPM') list each part."""
+    if code in codes:
+        text = expand_full(codes[code])
+    else:
+        pieces = []
+        for piece in re.split(r'\s*\+\s*', code):
+            piece = piece.split('=', 1)[1] if '=' in piece else piece
+            pieces.append(expand_full(codes[piece]) if piece in codes else piece)
+        text = ' + '.join(pieces)
+    return text.replace('Conjunction+Imperfect', 'Consecutive Imperfect')
 
 
 def build(files, parser, codes):
@@ -244,7 +311,7 @@ def build(files, parser, codes):
                 entry['v'][cv] = entry['v'][cv] + ';' + word if cv in entry['v'] else word
     return {
         book: {
-            'c': {str(n): expand_full(codes[c]) if c in codes else c for n, c in enumerate(e['codes'])},
+            'c': {str(n): expand_code(c, codes) for n, c in enumerate(e['codes'])},
             'v': e['v'],
         }
         for book, e in books.items()
@@ -299,14 +366,27 @@ def strip_markup(text):
     """<ref="Exo.6.23">Exo.6.23</ref> -> Exo.6.23, other tags and entities too."""
     text = re.sub(r'<ref=[^>]*>(.*?)</ref>', r'\1', text)
     text = re.sub(r'</?[A-Za-z][^>]*>', '', text)
+    text = re.sub(r'\s*\(Multiple references, see article for details\)', '', text)
     return html.unescape(text)
+
+
+def tidy_names(text):
+    """TIPNR identifiers -> plain words: Bethel_1, daughter2_of_Lot, Unnamed#1, Name=H0804H."""
+    text = re.sub(r'\s*\([^()=]*=[HG]\d{4}[A-Za-z]?\)', '', text)       # (Jerusalem=H3389)
+    text = re.sub(r'=[HG]\d{4}[A-Za-z]?', '', text)                        # Asshur=H0804H
+    text = re.sub(r'^([^=]{1,60})=\s*(\w)', lambda m: m.group(2).upper(), text)  # "Abronah= near X"
+    text = re.sub(r'Unnamed#\d+', 'unnamed', text)
+    text = re.sub(r'_\d+\b', '', text)
+    text = text.replace('_', ' ')
+    text = re.sub(r'\b([a-z]+)\d\b', r'\1', text)
+    return re.sub(r'\s+', ' ', text).strip()
 
 
 def clean_names(text):
     text = strip_markup(text)
     text = re.sub(r'@[A-Za-z0-9.\-]+(?:\(\?\))?', '', text)
     text = re.sub(r'\([dafe?]\)', '', text)
-    return re.sub(r'\s+', ' ', text).replace(' ,', ',').strip(' +,')
+    return tidy_names(re.sub(r'\s+', ' ', text).replace(' ,', ',').strip(' +,'))
 
 
 names = {}
@@ -318,7 +398,7 @@ while i < len(lines):
     if line.startswith('$') or not re.match(r'^[^\s–@$‖][^\t]*@[^\t]+=\w+', cols[0]):
         i += 1
         continue
-    name = cols[0].split('@')[0].split('|')[-1]
+    name = tidy_names(cols[0].split('@')[0].split('|')[-1])
     rec = {'n': name}
     for key, idx in (('d', 1), ('p', 2), ('s', 3), ('w', 4), ('o', 5), ('t', 6)):
         if len(cols) > idx and clean_names(cols[idx]):
@@ -330,9 +410,9 @@ while i < len(lines):
     while j < len(lines) and not lines[j].startswith('$'):
         sub = lines[j]
         if sub.startswith('@Brief='):
-            rec['b'] = strip_markup(sub[7:]).strip()
+            rec['b'] = tidy_names(strip_markup(sub[7:]))
         elif sub.startswith('@Short='):
-            rec['x'] = strip_markup(sub[7:].split('@Article')[0]).strip()
+            rec['x'] = tidy_names(strip_markup(sub[7:].split('@Article')[0]))
         elif sub.startswith('–'):
             sc = sub.split('\t')
             if len(sc) > 2 and sc[0].strip('– ').split()[0] in ('Named', 'Spelled', 'Greek', 'Name'):
@@ -343,6 +423,8 @@ while i < len(lines):
         m = re.search(r'=([HG]\d{4})', cols[0])
         if m:
             ids.add(base_id(m.group(1)))
+    if rec.get('d', '').lower() == rec['n'].lower():
+        del rec['d']
     # Drop fields that are only a placeholder such as ">" or a map link.
     for field in [f for f, v in rec.items() if f != 'i' and (not re.search(r'\w', v) or 'http' in v)]:
         del rec[field]
@@ -352,8 +434,34 @@ while i < len(lines):
     i = j
 by_id = {}
 records = list(names.values())
+
+
+def letters(text):
+    return re.sub(r'[^a-z]', '', text.lower())
+
+
+# STEP links one Strong's number to every record that mentions it (the LORD, H3068, also
+# lists Jerusalem). Keep the records whose name appears in the dictionary entry's own gloss,
+# KJV renderings or definition; when none do, keep them all.
+def entry_text(sid):
+    e = lex.get(sid)
+    return letters(' '.join(str(e.get(f) or '') for f in ('g', 'k', 'x', 'd'))) if e else ''
+
+
+def relevant(sid, idxs):
+    text = entry_text(sid)
+    if not text or len(idxs) < 2:
+        return idxs
+    keep = [i for i in idxs if letters(records[i]['n'].split('_')[0])[:4] in text]
+    return keep or idxs
+
 for idx, rec in enumerate(records):
     for sid in rec.pop('i'):
         by_id.setdefault(sid, []).append(idx)
+by_id = {sid: relevant(sid, idxs) for sid, idxs in by_id.items()}
+used = {i for idxs in by_id.values() for i in idxs}
+remap = {old: new for new, old in enumerate(sorted(used))}
+records = [records[i] for i in sorted(used)]
+by_id = {sid: [remap[i] for i in idxs] for sid, idxs in by_id.items()}
 write('names.json.bz2', {'r': records, 'i': by_id})
 print('study data written:', total, 'bytes compressed')
