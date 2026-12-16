@@ -181,7 +181,33 @@ for fname, brief, greek in (('Lexicons/TBESH*', heb_brief, False), ('Lexicons/TB
             entry['m'] = morph
         if greek and cols[7].strip():
             entry['a'] = tag_free(cols[7], 2000)
-print('enriched', len(seen))
+# STEP splits some words into senses (H1984a, H1984b ...). The plain number has
+# no row of its own, so combine the distinct sense glosses.
+senses = {}
+for fname, brief in (('Lexicons/TBESH*', heb_brief), ('Lexicons/TBESG*', grk_brief)):
+    for line in read(fname):
+        cols = line.split('\t')
+        m = re.match(r'^([HG])(\d{4})[a-z]$', cols[0]) if len(cols) >= 8 else None
+        if not m:
+            continue
+        key = m.group(1) + str(int(m.group(2)))
+        if key in seen or key not in lex:
+            continue
+        gloss = cols[6].split(':')[0].strip()
+        found = senses.setdefault(key, {'g': [], 'm': expand_brief(cols[5], brief)})
+        if gloss and gloss not in found['g']:
+            found['g'].append(gloss)
+for key, found in senses.items():
+    if found['g']:
+        lex[key]['g'] = ' / '.join(found['g'][:3])
+    if found['m']:
+        lex[key]['m'] = found['m']
+print('enriched', len(seen), '+ multi-sense', len(senses))
+
+# Strong's origin text sometimes ends ".;" (H477 "contracted for H474.;").
+for entry in lex.values():
+    if entry.get('d'):
+        entry['d'] = entry['d'].replace('.;', '.')
 for letter in 'HG':
     write(f'lexicon_{letter.lower()}.json.bz2', {k: v for k, v in lex.items() if k[0] == letter})
 
@@ -269,7 +295,15 @@ for files, parser, codes in (
         write(f'words/{book}.json.bz2', data)
 
 # ---- names ------------------------------------------------------------------
+def strip_markup(text):
+    """<ref="Exo.6.23">Exo.6.23</ref> -> Exo.6.23, other tags and entities too."""
+    text = re.sub(r'<ref=[^>]*>(.*?)</ref>', r'\1', text)
+    text = re.sub(r'</?[A-Za-z][^>]*>', '', text)
+    return html.unescape(text)
+
+
 def clean_names(text):
+    text = strip_markup(text)
     text = re.sub(r'@[A-Za-z0-9.\-]+(?:\(\?\))?', '', text)
     text = re.sub(r'\([dafe?]\)', '', text)
     return re.sub(r'\s+', ' ', text).replace(' ,', ',').strip(' +,')
@@ -296,9 +330,9 @@ while i < len(lines):
     while j < len(lines) and not lines[j].startswith('$'):
         sub = lines[j]
         if sub.startswith('@Brief='):
-            rec['b'] = sub[7:].strip()
+            rec['b'] = strip_markup(sub[7:]).strip()
         elif sub.startswith('@Short='):
-            rec['x'] = sub[7:].split('@Article')[0].strip()
+            rec['x'] = strip_markup(sub[7:].split('@Article')[0]).strip()
         elif sub.startswith('–'):
             sc = sub.split('\t')
             if len(sc) > 2 and sc[0].strip('– ').split()[0] in ('Named', 'Spelled', 'Greek', 'Name'):
@@ -309,6 +343,9 @@ while i < len(lines):
         m = re.search(r'=([HG]\d{4})', cols[0])
         if m:
             ids.add(base_id(m.group(1)))
+    # Drop fields that are only a placeholder such as ">" or a map link.
+    for field in [f for f, v in rec.items() if f != 'i' and (not re.search(r'\w', v) or 'http' in v)]:
+        del rec[field]
     if ids and ('b' in rec or 'd' in rec):
         rec['i'] = sorted(ids)
         names.setdefault(rec['n'] + '|' + ','.join(rec['i']), rec)
