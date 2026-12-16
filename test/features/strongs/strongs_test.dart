@@ -199,6 +199,66 @@ void main() {
         expect(aaron.partOfSpeech, contains('Proper Name'));
       },
     );
+
+    test('the LORD (H3068) is not listed with Jerusalem', () {
+      final found = _bundledNames().lookup(const StrongsId(true, 3068));
+      expect(found.map((n) => n.name), ['LORD']);
+    });
+
+    test('names read as plain words, with no STEP identifiers', () {
+      final judas = _bundledNames().lookup(const StrongsId(false, 2455));
+      final text = judas
+          .expand(
+            (n) => [n.name, n.description, n.brief, n.summary, n.children],
+          )
+          .whereType<String>()
+          .join(' ');
+      expect(text, isNot(matches(RegExp(r'[_#@]|=[HG]\d'))));
+      expect(text, isNot(contains('see article')));
+    });
+
+    test('verses whose numbering differs from the Hebrew still have words', () {
+      // Psalm 22 counts its title as verse 1 in Hebrew; Psalm 22:12 is Bashan.
+      final psalm = _bundledBook('PSA');
+      final ids = psalm.wordsOf(22, 12).map((w) => w.id.key);
+      expect(ids, contains('H1316'));
+      expect(psalm.wordsOf(22, 19).map((w) => w.id.key), contains('H3068'));
+      // Philippians 1:16 and 1:17 are swapped in the Greek text.
+      expect(_bundledBook('PHP').wordsOf(1, 17), isNotEmpty);
+      expect(_bundledBook('2CO').wordsOf(13, 14), isNotEmpty);
+    });
+
+    test('words with several senses still have a gloss and kind of word', () {
+      final halal = _bundled(hebrew: true).lookup(const StrongsId(true, 1984))!;
+      expect(halal.gloss, contains('/'));
+      expect(halal.partOfSpeech, 'Hebrew Verb');
+      for (var n = 1; n <= 8674; n++) {
+        final entry = _bundled(hebrew: true).lookup(StrongsId(true, n))!;
+        expect(entry.gloss, isNotNull, reason: 'H$n has no gloss');
+      }
+    });
+
+    test('definitions carry no braces and no raw morphology codes', () {
+      final father = _bundled(hebrew: true).lookup(const StrongsId(true, 2))!;
+      expect(father.definition, 'father');
+      final elisha = _bundled(hebrew: true).lookup(const StrongsId(true, 477))!;
+      expect(elisha.origin, isNot(contains('.;')));
+      final greek = _bundled(hebrew: false);
+      for (var n = 1; n <= 5624; n++) {
+        final kind = greek.lookup(StrongsId(false, n))?.partOfSpeech ?? '';
+        expect(kind, isNot(endsWith(' Neuter')), reason: 'G$n: $kind');
+        expect(kind, isNot(contains('some kind')), reason: 'G$n: $kind');
+      }
+      final joined = _bundledBook('MAT');
+      for (var v = 1; v <= 25; v++) {
+        for (final word in joined.wordsOf(1, v)) {
+          expect(
+            word.parsing,
+            isNot(matches(RegExp(r'[A-Z]-[A-Z0-9]|=|G\d{4}'))),
+          );
+        }
+      }
+    });
   });
 
   group('concordance helpers', () {
