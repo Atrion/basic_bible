@@ -193,7 +193,7 @@ Use `TODO_STATUS.md` beside this file as the execution tracker:
   gloss and kind of word, and Abbott-Smith for Greek), one file per book in
   `words/` (original-language words with parsing, keyed `chapter.verse`) and
   `names.json.bz2` (people and places by Strong's number). Rebuild with
-  `tool/strongs/build_strongs_lexicon.py` then `build_step_data.py <STEPBible-Data clone>`.
+  `tool/strongs/build_strongs_lexicon.py` then `build_step_data.py <STEPBible-Data clone>`, then `add_kjv_aliases.py` (copies each word under the KJV's Strong's number too, so "In this verse" finds inflected forms such as G2076).
   STEP data is CC BY 4.0 and must stay credited. The BDB-derived Hebrew
   definitions in TBESH are deliberately not used. The concordance is a LIKE
   over the stored `spans` JSON, confirmed from the parsed spans. With

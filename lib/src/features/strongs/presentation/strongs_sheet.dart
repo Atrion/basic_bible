@@ -131,7 +131,7 @@ class StrongsSheet extends ConsumerWidget {
                 // lists God's titles and places that contain "God" under H430.
                 if (ref.watch(strongsNamesProvider) &&
                     (entry.partOfSpeech ?? '').contains('Proper Name'))
-                  _NameDetails(id: id, morph: entry.partOfSpeech),
+                  _NameDetails(id: id, morph: entry.partOfSpeech, verse: verse),
                 if (entry.origin != null)
                   _Section(
                     title: t.strongsOrigin,
@@ -271,16 +271,25 @@ class _InThisVerse extends ConsumerWidget {
 
 /// Who or where a name is, from STEP Bible's proper-names data.
 class _NameDetails extends ConsumerWidget {
-  const _NameDetails({required this.id, required this.morph});
+  const _NameDetails({required this.id, required this.morph, this.verse});
 
   final StrongsId id;
   final String? morph;
+
+  /// The verse the sheet was opened from, to pick the right person.
+  final BibleReference? verse;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final all = ref.watch(strongsNamesForProvider(id)).asData?.value;
     if (all == null || all.isEmpty) return const SizedBox.shrink();
-    final names = relevantStrongsNames(all, morph);
+    final names = relevantStrongsNames(
+      all,
+      morph,
+      verse: verse?.verse == null
+          ? null
+          : '${verse!.bookId.toUpperCase()}.${verse!.chapter}.${verse!.verse}',
+    );
     final t = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     if (names.length > 1) {

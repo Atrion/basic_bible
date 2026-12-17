@@ -245,6 +245,7 @@ class StrongsName extends Equatable {
     this.partners,
     this.children,
     this.tribe,
+    this.verses = const [],
   });
 
   final String name;
@@ -259,6 +260,10 @@ class StrongsName extends Equatable {
   final String? partners;
   final String? children;
   final String? tribe;
+
+  /// Verses (`MAT.10.4`) where this record is named. Only kept for a number that
+  /// names several people, so the right one can be picked from the verse.
+  final List<String> verses;
 
   factory StrongsName.fromJson(Map<String, dynamic> json) {
     String? text(String key) {
@@ -277,6 +282,11 @@ class StrongsName extends Equatable {
       partners: text('w'),
       children: text('o'),
       tribe: text('t'),
+      verses: [
+        if (json['v'] is List)
+          for (final v in json['v'] as List<dynamic>)
+            if (v is String) v,
+      ],
     );
   }
 
@@ -292,6 +302,7 @@ class StrongsName extends Equatable {
     partners,
     children,
     tribe,
+    verses,
   ];
 }
 
@@ -300,9 +311,13 @@ class StrongsName extends Equatable {
 /// many people ("Judas" is seven men), so this narrows by sex and by person or
 /// place, and drops repeats. When nothing fits, all of them are kept: STEP
 /// links the number to them, even where its word type says something else.
+///
+/// [verse] (`MAT.10.4`) narrows further to the people named in that verse, when
+/// any are listed there.
 List<StrongsName> relevantStrongsNames(
   List<StrongsName> all,
   String? morph, {
+  String? verse,
   int limit = 10,
 }) {
   final m = (morph ?? '').toLowerCase();
@@ -318,6 +333,10 @@ List<StrongsName> relevantStrongsNames(
       ? all
       : all.where((name) => name.kind == kind).toList();
   if (chosen.isEmpty) chosen = all;
+  if (verse != null && chosen.length > 1) {
+    final named = chosen.where((name) => name.verses.contains(verse)).toList();
+    if (named.isNotEmpty) chosen = named;
+  }
   final seen = <String>{};
   return [
     for (final name in chosen)

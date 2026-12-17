@@ -60,7 +60,7 @@ def tag_free(t, limit=None):
     if limit and len(t) > limit:
         cut = t[:limit]
         end = max(cut.rfind('. '), cut.rfind('\n'), cut.rfind('; '))
-        t = (cut[:end + 1] if end > limit * 0.5 else cut.rstrip()) + ' …'
+        t = (cut[:end + 1] if end > limit * 0.5 else cut).rstrip() + ' …'
     return t
 
 
@@ -92,6 +92,7 @@ def expand_full(text):
         part = part.strip()
         if part:
             parts.append(part)
+    parts = [p for i, p in enumerate(parts) if p not in parts[:i]]
     return ' · '.join(parts)
 
 
@@ -173,7 +174,7 @@ for fname, brief, greek in (('Lexicons/TBESH*', heb_brief, False), ('Lexicons/TB
             continue
         seen.add(key)
         entry = lex[key]
-        gloss = cols[6].strip()
+        gloss = cols[6].split(':')[0].strip()  # STEP writes 'mighty: ox'; keep the headword
         if gloss:
             entry['g'] = gloss
         morph = expand_brief(cols[5], brief)
@@ -252,6 +253,15 @@ for entry in lex.values():
     for field in ('d', 'x', 'k'):
         if entry.get(field):
             entry[field] = clean_text(entry[field])
+    for field in ('d', 'x', 'k'):
+        if entry.get(field):
+            # A link to a number the dictionary lacks (Strong's own typo) becomes plain text.
+            entry[field] = re.sub(
+                r'\{([HG])0*(\d+)\}',
+                lambda m: m.group(0) if m.group(1) + m.group(2) in lex else m.group(1) + m.group(2),
+                entry[field],
+            )
+            entry[field] = re.sub(r'\s*\[\s*$', '', entry[field])
     if entry.get('m'):
         entry['m'] = clean_kind(entry['m'])
     if entry.get('a'):
@@ -279,6 +289,19 @@ def verse_key(ref):
     return m.group(1).upper() + '.' + chapter + '.' + verse
 
 
+# STEP gives some forms their own number (G6063 oida, "a Form of G1492"). Tag the word with
+# the dictionary number a reader will open, so "In this verse" finds it.
+ALIASES = {}
+for fname in ('Lexicons/TBESG*', 'Lexicons/TBESH*'):
+    for line in read(fname):
+        cols = line.split('\t')
+        if len(cols) > 2 and re.match(r'^[HG]\d{4}$', cols[0]) and re.search(r'a (?:Form|Spelling|Name) of', cols[1]):
+            target = base_id(cols[2]) if re.match(r'^[HG]\d{4}', cols[2]) else None
+            if target and target[0] == cols[0][0] and target != base_id(cols[0]) and target in lex and base_id(cols[0]) not in lex:
+                ALIASES[base_id(cols[0])] = target
+print('aliases', len(ALIASES), ALIASES)
+
+
 def expand_code(code, codes):
     """A morphology code in words. Joined forms ('CONJ + G1565=D-NPM') list each part."""
     if code in codes:
@@ -304,6 +327,7 @@ def build(files, parser, codes):
             book, _, cv = key.partition('.')
             entry = books.setdefault(book, {'codes': [], 'index': {}, 'v': {}})
             for sid, form, translit, code in parser(cols):
+                sid = ALIASES.get(sid, sid)
                 if code not in entry['index']:
                     entry['index'][code] = len(entry['codes'])
                     entry['codes'].append(code)
@@ -343,15 +367,18 @@ def greek_words(cols):
     if len(cols) < 4:
         return
     kind = cols[0].split('=')[-1]
-    if 'K' not in kind:
+    if 'k' not in kind.lower():  # K: in the Textus Receptus (the KJV's text); k: a minor variant of it
         return
     m = re.match(r'^(.*?)\s*\((.*)\)\s*$', cols[1])
     form, translit = (m.group(1), m.group(2)) if m else (cols[1], '')
-    form = re.sub(r'[¶.,;:!?·\u037e\u0387\u2014]+$', '', form)
-    sid, _, code = cols[3].partition('=')
-    sid = base_id(sid)
-    if sid and code:
-        yield sid, form, translit, code
+    form = re.sub(r'^[\[(]+', '', form)  # [[Καὶ ... ]] mark passages some manuscripts omit
+    form = re.sub(r'[¶.,;:!?·\]\)¬\u037e\u0387\u2014]+$', '', form)
+    # A contracted word is two words in one: "G2532=CONJ + G1565=D-NSM" (kakeinos).
+    for piece in re.split(r'\s*\+\s*', cols[3]):
+        sid, _, code = piece.partition('=')
+        sid = base_id(sid.strip())
+        if sid and code:
+            yield sid, form, translit, code.strip()
 
 
 for files, parser, codes in (
@@ -389,6 +416,28 @@ def clean_names(text):
     return tidy_names(re.sub(r'\s+', ' ', text).replace(' ,', ',').strip(' +,'))
 
 
+def parse_refs(text):
+    """TIPNR's abbreviated reference list ("1Sa.26.7-9; 2Sa.2.18,24; 3.30; 10.10") as
+    'BOOK.chapter.verse' keys. "ff" and other open-ended marks count as their first verse."""
+    keys, book, chapter = set(), None, None
+    for token in re.split(r'\s*;\s*', text):
+        token = re.sub(r'ff|\?', '', token).strip()
+        m = re.match(r'^([1-3]?[A-Za-z]{2,3})\.(.*)$', token)
+        if m:
+            book, token = m.group(1).upper(), m.group(2)
+        if not book or not re.match(r'^\d+\.\d', token):
+            continue
+        chapter, _, verses = token.partition('.')
+        for part in verses.split(','):
+            part = part.strip()
+            span = re.match(r'^(\d+)-(\d+)$', part)
+            if span and int(span.group(2)) - int(span.group(1)) < 200:
+                keys.update(f'{book}.{chapter}.{v}' for v in range(int(span.group(1)), int(span.group(2)) + 1))
+            elif re.match(r'^\d+', part):
+                keys.add(f'{book}.{chapter}.{re.match(r"^\d+", part).group(0)}')
+    return keys
+
+
 names = {}
 lines = read('Proper Nouns/TIPNR*')
 i = 0
@@ -413,6 +462,10 @@ while i < len(lines):
             rec['b'] = tidy_names(strip_markup(sub[7:]))
         elif sub.startswith('@Short='):
             rec['x'] = tidy_names(strip_markup(sub[7:].split('@Article')[0]))
+        elif sub.startswith('– Total'):
+            sc = sub.split('\t')
+            if len(sc) > 4:
+                rec['_refs'] = sorted(parse_refs(sc[4]))
         elif sub.startswith('–'):
             sc = sub.split('\t')
             if len(sc) > 2 and sc[0].strip('– ').split()[0] in ('Named', 'Spelled', 'Greek', 'Name'):
@@ -426,7 +479,7 @@ while i < len(lines):
     if rec.get('d', '').lower() == rec['n'].lower():
         del rec['d']
     # Drop fields that are only a placeholder such as ">" or a map link.
-    for field in [f for f, v in rec.items() if f != 'i' and (not re.search(r'\w', v) or 'http' in v)]:
+    for field in [f for f, v in rec.items() if f not in ('i', '_refs') and (not re.search(r'\w', v) or 'http' in v)]:
         del rec[field]
     if ids and ('b' in rec or 'd' in rec):
         rec['i'] = sorted(ids)
@@ -463,5 +516,12 @@ used = {i for idxs in by_id.values() for i in idxs}
 remap = {old: new for new, old in enumerate(sorted(used))}
 records = [records[i] for i in sorted(used)]
 by_id = {sid: [remap[i] for i in idxs] for sid, idxs in by_id.items()}
+# Where one number names several people, keep each one's verses so the sheet can pick the
+# person from the verse it was opened in. Everything else drops its list.
+ambiguous = {i for idxs in by_id.values() if len(idxs) > 1 for i in idxs}
+for idx, rec in enumerate(records):
+    refs = rec.pop('_refs', [])
+    if idx in ambiguous and refs:
+        rec['v'] = refs
 write('names.json.bz2', {'r': records, 'i': by_id})
 print('study data written:', total, 'bytes compressed')
