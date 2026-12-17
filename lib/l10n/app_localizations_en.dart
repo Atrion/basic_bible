@@ -1801,6 +1801,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'In this verse';
 
   @override
+  String get strongsMeaningHere => 'Meaning here';
+
+  @override
+  String get strongsEditionsAll => 'Found in every Greek edition';
+
+  @override
+  String get strongsEditionsSome => 'Found in';
+
+  @override
+  String get strongsQere => 'Scribal correction (Qere)';
+
+  @override
+  String get lsjTitle => 'Full LSJ entry (classical Greek)';
+
+  @override
+  String get lsjNoEntry => 'The full LSJ lexicon has no entry for this number.';
+
+  @override
+  String get lsjCredit => 'LSJ text: Tyndale House, Cambridge (CC BY 4.0), via STEPBible.';
+
+  @override
+  String get lsjSources => 'Sources';
+
+  @override
   String get strongsFullDefinition =>
       'Full definition (Abbott-Smith)';
 

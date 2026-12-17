@@ -101,13 +101,18 @@ class UserAnnotation extends Equatable {
 
   List<AnnotationVerseLink> get allVerses => [primaryVerse, ...linkedVerses];
 
-  bool touchesReference(BibleReference reference, {String? translationId}) {
+  bool touchesReference(
+    BibleReference reference, {
+    String? translationId,
+    AnnotationNumbering? numbering,
+  }) {
     // Hot path: the reader calls this per annotation per verse per frame,
     // so check primary + linked directly instead of allocating [allVerses].
     if (annotationVerseLinkMatchesReference(
       primaryVerse,
       reference,
       translationId: translationId,
+      numbering: numbering,
     )) {
       return true;
     }
@@ -116,6 +121,7 @@ class UserAnnotation extends Equatable {
         link,
         reference,
         translationId: translationId,
+        numbering: numbering,
       ),
     );
   }
@@ -168,15 +174,32 @@ class UserAnnotation extends Equatable {
   ];
 }
 
+/// Where an annotation's verse sits in the numbering of the Bible being read.
+/// A note saved in a Hebrew, Latin or Greek Bible is stored with that Bible's
+/// verse numbers; shown in another Bible they have to be converted (Joel 3:1
+/// in the Hebrew is Joel 2:28 in English).
+typedef AnnotationNumbering = BibleReference Function(AnnotationVerseLink link);
+
+/// Whether [link] is [reference]. With a [translationId] only that
+/// translation's own notes count, as stored. Without one (notes shown across
+/// translations) the link is first moved into the reader's numbering when a
+/// [numbering] is given.
 bool annotationVerseLinkMatchesReference(
   AnnotationVerseLink link,
   BibleReference reference, {
   String? translationId,
+  AnnotationNumbering? numbering,
 }) {
-  return link.bookId == reference.bookId &&
-      link.chapter == reference.chapter &&
-      link.verse == reference.verse &&
-      (translationId == null || link.translationId == translationId);
+  if (translationId != null) {
+    return link.translationId == translationId &&
+        link.bookId == reference.bookId &&
+        link.chapter == reference.chapter &&
+        link.verse == reference.verse;
+  }
+  final at = numbering?.call(link);
+  return (at?.bookId ?? link.bookId) == reference.bookId &&
+      (at?.chapter ?? link.chapter) == reference.chapter &&
+      (at?.verse ?? link.verse) == reference.verse;
 }
 
 /// Whether [a] and [b] point at the same verse of the same translation.

@@ -10,6 +10,7 @@ import 'package:basic_bible/src/features/reader/application/view_models/bible_li
 import 'package:basic_bible/src/features/reader/application/view_models/reader_session_view_models.dart';
 import 'package:basic_bible/src/features/reader/presentation/reader_scope.dart';
 import 'package:basic_bible/src/features/reader/presentation/reference_picker/reference_preview_sheet.dart';
+import 'package:basic_bible/src/features/versification/application/versification_providers.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:basic_bible/src/utils/reference_utils.dart';
 import 'package:flutter/material.dart';
@@ -264,9 +265,17 @@ class NoteActions {
         );
       }
 
+      // The note's verse is numbered as in its own translation; when it opens
+      // in another one, move it to that one's numbering.
+      final numbering = await container.read(versificationTableProvider.future);
+      final opened = numbering.convert(
+        reference,
+        fromTranslation: preferredTranslationId,
+        toTranslation: container.read(currentTranslationProvider),
+      );
       await container
           .read(currentReferenceProvider.notifier)
-          .setReference(reference);
+          .setReference(opened);
       if (context.mounted) showReader(context, container);
     } catch (_) {
       messenger.showSnackBar(

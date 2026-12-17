@@ -56,6 +56,9 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Fetch the bundled hymn books (BHB, NBHB, GHB)
+        run: dart run tool/hymnals/fetch_hymnals.dart
+
       # The native USFM parser DLL is installed next to the .exe by the CMake step.
       - name: Build native USFM parser
         run: cargo build --release --manifest-path native/usfm_parser/Cargo.toml

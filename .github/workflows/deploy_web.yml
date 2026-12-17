@@ -82,6 +82,9 @@ jobs:
         working-directory: .
         run: flutter pub get
 
+      - name: Fetch the bundled hymn books (BHB, NBHB, GHB)
+        run: dart run tool/hymnals/fetch_hymnals.dart
+
       # Android App Links: the fingerprint of the key that signs the Android
       # builds (public, derived here from the signing secrets) so shared links
       # https://bible.fromgravelhill.ca/bible/... open straight in the app.

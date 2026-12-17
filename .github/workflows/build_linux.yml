@@ -50,6 +50,9 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Fetch the bundled hymn books (BHB, NBHB, GHB)
+        run: dart run tool/hymnals/fetch_hymnals.dart
+
       - name: Install Linux build tools
         run: |
           sudo apt-get update

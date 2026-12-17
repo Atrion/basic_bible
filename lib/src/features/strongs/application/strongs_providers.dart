@@ -3,6 +3,7 @@ import 'package:basic_bible/src/features/reader/application/view_models/bible_li
 import 'package:basic_bible/src/features/reader/application/view_models/reader_session_view_models.dart';
 import 'package:basic_bible/src/features/strongs/data/strongs_lexicon.dart';
 import 'package:basic_bible/src/features/strongs/models/strongs_models.dart';
+import 'package:basic_bible/src/features/versification/application/versification_providers.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,6 +31,17 @@ final strongsBookWordsProvider =
       (ref, bookId) => StrongsBookWords.loadBundled(bookId),
     );
 
+/// [verse], read in the current translation, as the Strong's data numbers it
+/// (English/KJV). A Hebrew, Latin or Greek Bible numbers some verses
+/// differently (Psalm titles, Joel 2:28 and many more), so the verse is mapped
+/// first; for an English Bible it comes back unchanged.
+final strongsEnglishVerseProvider =
+    FutureProvider.family<BibleReference, BibleReference>((ref, verse) async {
+      final translationId = ref.watch(currentTranslationProvider);
+      final table = await ref.watch(versificationTableProvider.future);
+      return table.toEnglishReference(verse, translationId);
+    }, dependencies: [currentTranslationProvider]);
+
 /// How the words tagged with [StrongsId] are parsed in a verse: every
 /// occurrence, in reading order.
 final strongsParsingProvider =
@@ -37,7 +49,10 @@ final strongsParsingProvider =
       List<StrongsVerseWord>,
       ({BibleReference verse, StrongsId id})
     >((ref, query) async {
-      final verse = query.verse;
+      if (query.verse.verse == null) return const [];
+      final verse = await ref.watch(
+        strongsEnglishVerseProvider(query.verse).future,
+      );
       final number = verse.verse;
       if (number == null) return const [];
       final book = await ref.watch(
@@ -48,7 +63,7 @@ final strongsParsingProvider =
         for (final word in book.wordsOf(verse.chapter, number))
           if (word.id == query.id) word,
       ];
-    });
+    }, dependencies: [strongsEnglishVerseProvider]);
 
 /// The people and places data, loaded once on first use.
 final strongsNamesDataProvider = FutureProvider<StrongsNames>(

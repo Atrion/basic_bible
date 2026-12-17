@@ -154,6 +154,7 @@ final _derivedReaderProviders = <Override>[
   selectedVerseProvider,
   selectedVerseAnnotationsProvider,
   annotationTranslationFilterProvider,
+  annotationNumberingProvider,
   annotationsByChapterProvider,
   visibleChapterAnnotationsProvider,
   translationActionsProvider,

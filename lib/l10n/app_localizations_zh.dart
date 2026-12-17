@@ -1794,6 +1794,30 @@ class AppLocalizationsZh extends AppLocalizations {
       '在本节中';
 
   @override
+  String get strongsMeaningHere => '此处含义';
+
+  @override
+  String get strongsEditionsAll => '见于所有希腊文版本';
+
+  @override
+  String get strongsEditionsSome => '见于';
+
+  @override
+  String get strongsQere => '抄写员更正（Qere）';
+
+  @override
+  String get lsjTitle => '完整 LSJ 词条（古典希腊语）';
+
+  @override
+  String get lsjNoEntry => '完整 LSJ 词典中没有此编号的词条。';
+
+  @override
+  String get lsjCredit => 'LSJ 文本：剑桥廷代尔书院（CC BY 4.0），经 STEPBible 提供。';
+
+  @override
+  String get lsjSources => '来源';
+
+  @override
   String get strongsFullDefinition =>
       '完整释义（Abbott-Smith）';
 

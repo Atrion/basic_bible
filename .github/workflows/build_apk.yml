@@ -150,6 +150,9 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Fetch the bundled hymn books (BHB, NBHB, GHB)
+        run: dart run tool/hymnals/fetch_hymnals.dart
+
       # Quality gate: if analysis finds errors or any test fails, the job stops
       # here and NO release is published (the version number is not used up).
       # Lints/warnings are reported in the log but do not block a release.

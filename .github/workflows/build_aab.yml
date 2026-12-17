@@ -1,7 +1,7 @@
 # Added by From Gravel Hill Enterprises (https://fromgravelhill.ca/)
-name: Build Android AAB (Play Bundle)
+name: Build Android AAB (Manual)
 
-# Manual only: Actions tab > "Build Android AAB (Play Bundle)" > Run workflow.
+# Manual only: Actions tab > "Build Android AAB (Manual)" > Run workflow.
 #
 # Builds the Google Play app bundle (.aab) for the branch you pick. It is never built by a push.
 # The bundle is PRIVATE, the same as the one the regular "Build Android APK Release" workflow
@@ -78,6 +78,9 @@ jobs:
 
       - name: Get dependencies
         run: flutter pub get
+
+      - name: Fetch the bundled hymn books (BHB, NBHB, GHB)
+        run: dart run tool/hymnals/fetch_hymnals.dart
 
       # Same numbering as the other Android workflows: major*1000000 + minor*1000 + patch
       # is the version code, so it always rises with the version.

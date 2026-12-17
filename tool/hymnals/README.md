@@ -1,11 +1,17 @@
 # Bundled hymnals
 
-The app ships pre-built hymnal assets in `assets/hymnals/<id>.json.gz`. **Never
-edit those by hand.** Build them with:
+The app ships pre-built hymnal assets in `assets/hymnals/<id>.json.gz` (BHB,
+NBHB and GHB). **Never edit those by hand.** Every build workflow, and
+`make hymnals`, downloads them from the hymn site's catalog
+(`tool/hymnals/fetch_hymnals.dart`, checked against the catalog's sizes and
+SHA-256 sums). The older route, building BHB and NBHB from the private sources
+below, is `make hymnals-private`.
 
 ```sh
-make hymnals   # = git submodule update --init tool/hymnals/sources
-               #   + dart run tool/hymnals/build_hymnal.dart bhb nbhb
+make hymnals           # = dart run tool/hymnals/fetch_hymnals.dart bhb nbhb ghb-2001
+make hymnals-private   # = git submodule update --init tool/hymnals/sources
+                       #   + dart run tool/hymnals/build_hymnal.dart bhb nbhb
+                       #   + dart run tool/hymnals/fetch_hymnals.dart ghb-2001
 ```
 
 **The hymn text is private.** `sources/` is a submodule pointing at the private

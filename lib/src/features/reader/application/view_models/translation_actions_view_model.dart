@@ -1,4 +1,5 @@
 import 'package:basic_bible/src/features/library/data/app_bible_repository.dart';
+import 'package:basic_bible/src/features/versification/application/versification_providers.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:basic_bible/src/services/download_notification_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,10 +38,31 @@ class TranslationActions {
   /// reference to whatever chapter is visible in continuous-scroll mode so the
   /// switch does not jump the reader back to the last *tapped* chapter.
   Future<void> switchTo(String translationId, {bool persist = true}) async {
+    final fromTranslation = _ref.read(currentTranslationProvider);
     await _anchorVisibleReference();
+    await _renumberReference(fromTranslation, translationId);
     await _ref
         .read(currentTranslationProvider.notifier)
         .setTranslation(translationId, persist: persist);
+  }
+
+  /// Hebrew, Latin and Greek Bibles number some verses differently from the
+  /// English ones (Psalm titles, Joel 2:28, Malachi 4 and many more). Moves the
+  /// reader's place to the same passage under the new Bible's numbering, so
+  /// switching Bibles keeps the reader on the verse they were reading.
+  Future<void> _renumberReference(String from, String to) async {
+    if (from == to) return;
+    final table = await _ref.read(versificationTableProvider.future);
+    final current = _ref.read(currentReferenceProvider);
+    final moved = table.convert(
+      current,
+      fromTranslation: from,
+      toTranslation: to,
+    );
+    if (moved == current) return;
+    await _ref
+        .read(currentReferenceProvider.notifier)
+        .setReference(moved, focusVerse: false);
   }
 
   /// Downloads [translation], switches to it and refreshes the translation

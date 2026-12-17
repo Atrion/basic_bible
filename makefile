@@ -32,21 +32,28 @@ ANDROID_CERT_SHA256 ?=
 # web OAuth client (http://localhost:<port>) for Google sign-in to work.
 WEB_PORT ?= 5000
 
-# Hymnals to bundle. Override to hold one back, e.g. while publishing
-# permission is pending:  make deploy HYMNALS=bhb
+# Hymnals to bundle (catalog ids). Override to hold one back, e.g. while
+# publishing permission is pending:  make deploy HYMNALS="bhb nbhb"
 # A book left out here must also be commented out of kBundledHymnals in
 # lib/src/features/hymns/data/hymnal_repository.dart.
-HYMNALS ?= bhb nbhb
+HYMNALS ?= bhb nbhb ghb-2001
 
-# Builds assets/hymnals/*.json.gz from the private hymnal sources submodule
-# (PopGTN/basic_bible_hymnals). The built files hold full hymn text, so they
-# are gitignored here and generated before every build that ships them.
-# Old .json.gz files are removed first, so a hymnal left out of HYMNALS is
-# never shipped from an earlier build.
+# Downloads assets/hymnals/*.json.gz from the From Gravel Hill hymn site's
+# catalog (checked against its sizes and SHA-256 sums). The files are
+# gitignored; every build workflow does the same. Old .json.gz files are
+# removed first, so a hymnal left out of HYMNALS is never shipped from an
+# earlier build.
 hymnals:
+	rm -f assets/hymnals/*.json.gz
+	dart run tool/hymnals/fetch_hymnals.dart $(HYMNALS)
+
+# The old route: build BHB and NBHB from the private PopGTN/basic_bible_hymnals
+# submodule (needs access to it). See docs/hymnal_sources_setup.md.
+hymnals-private:
 	git submodule update --init tool/hymnals/sources
 	rm -f assets/hymnals/*.json.gz
-	dart run tool/hymnals/build_hymnal.dart $(HYMNALS)
+	dart run tool/hymnals/build_hymnal.dart bhb nbhb
+	dart run tool/hymnals/fetch_hymnals.dart ghb-2001
 
 deploy:
 	@echo "Cleaning previous build artifacts..."
@@ -108,4 +115,10 @@ android-fingerprint:
 run-web:
 	flutter run -d chrome --web-port $(WEB_PORT) $(WEB_DEFINES)
 
-.PHONY: deploy hymnals run-web android-fingerprint
+.PHONY: deploy hymnals hymnals-private run-web android-fingerprint versification
+
+# Rebuilds assets/versification/tvtms.json.bz2 (verse numbering of each Bible).
+# Needs STEPBible-Data and bible-data clones; see docs/versification.md.
+#   make versification STEP=../STEPBible-Data BIBLE_DATA=../bible-data
+versification:
+	python3 tool/versification/build_versification.py $(STEP) $(BIBLE_DATA)

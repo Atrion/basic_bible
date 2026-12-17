@@ -238,12 +238,14 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
     final chapterAnnotations = _annotationsForChapter(bookId, chapterNumber);
     if (chapterAnnotations.isEmpty) return const [];
     final translationFilter = ref.watch(annotationTranslationFilterProvider);
+    final numbering = ref.watch(annotationNumberingProvider);
     final reference = _verseReference(bookId, chapterNumber, verse);
     return [
       for (final annotation in chapterAnnotations)
         if (annotation.touchesReference(
           reference,
           translationId: translationFilter,
+          numbering: numbering,
         ))
           annotation,
     ];
@@ -338,6 +340,7 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
     if (!_chapterHasVerse(chapter, otherVerseNumber)) return false;
 
     final translationFilter = ref.watch(annotationTranslationFilterProvider);
+    final numbering = ref.watch(annotationNumberingProvider);
     final annotations = _annotationsForChapter(bookId, chapterNumber);
     if (annotations.isEmpty) return false;
     final currentReference = _verseReference(bookId, chapterNumber, verse);
@@ -353,10 +356,12 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
           annotation.touchesReference(
             currentReference,
             translationId: translationFilter,
+            numbering: numbering,
           ) &&
           annotation.touchesReference(
             otherReference,
             translationId: translationFilter,
+            numbering: numbering,
           ),
     );
   }
@@ -524,11 +529,13 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
     BibleReference reference, {
     required String? translationFilter,
   }) {
+    final numbering = ref.read(annotationNumberingProvider);
     final filtered = annotations
         .where(
           (annotation) => annotation.touchesReference(
             reference,
             translationId: translationFilter,
+            numbering: numbering,
           ),
         )
         .toList();
@@ -629,8 +636,9 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
                       fallbackTranslationId: translationId,
                       fallbackTranslationName: fallbackTranslationName,
                       books: widget.books,
-                      returnLabel: AppLocalizations.of(context)!
-                          .backToNoteAction,
+                      returnLabel: AppLocalizations.of(
+                        context,
+                      )!.backToNoteAction,
                       onOpenInBible: (previewSheetContext, preview) async {
                         await ref
                             .read(currentTranslationProvider.notifier)
@@ -709,8 +717,9 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
                               fallbackTranslationId: translationId,
                               fallbackTranslationName: fallbackTranslationName,
                               books: widget.books,
-                              returnLabel: AppLocalizations.of(context)!
-                                  .backToNoteAction,
+                              returnLabel: AppLocalizations.of(
+                                context,
+                              )!.backToNoteAction,
                               onOpenInBible:
                                   (previewSheetContext, preview) async {
                                     await ref
@@ -767,12 +776,14 @@ extension _BibleTextViewStateCore on _BibleTextViewState {
                             context: context,
                             builder: (ctx) => AlertDialog(
                               title: Text(
-                                AppLocalizations.of(context)!
-                                    .deleteAnnotationTitle,
+                                AppLocalizations.of(
+                                  context,
+                                )!.deleteAnnotationTitle,
                               ),
                               content: Text(
-                                AppLocalizations.of(context)!
-                                    .deleteAnnotationDescription,
+                                AppLocalizations.of(
+                                  context,
+                                )!.deleteAnnotationDescription,
                               ),
                               actions: [
                                 TextButton(

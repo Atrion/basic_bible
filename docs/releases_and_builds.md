@@ -7,7 +7,8 @@ runs from the **Actions** tab of the repository.
 | Workflow | When it runs | What it makes |
 | --- | --- | --- |
 | Build Android APK Release | Every push to `Stable` (not for docs-only changes), or by hand | Analyzes and tests, then publishes release `v0.0.N` with the signed APK and a changelog. The Google Play bundle (`.aab`) goes in a private draft release. |
-| Build Android Test Build | Every push to `test` or a `dev/**` branch, or by hand | A pre-release "Test build: branch" with a signed APK for trying a change on a phone. Replaced on each push; a `dev/**` one is removed when the branch is deleted. |
+| Build Android Test Build (Manual) | By hand only (never on a push) | A pre-release "Test build: branch" with a signed APK for trying a change on a phone. Replaced each time it is run; a `dev/**` one is removed when the branch is deleted. |
+| Build Android AAB (Manual) | By hand only | The Google Play bundle (`.aab`) on its own, without a new release. It goes in a private draft release `play-v<version>`; download it there, upload it in the Play Console, delete the draft, never click Publish. Options: a version (empty = the latest release's), and whether to run the analyzer and tests first. |
 | Build Windows / Linux / macOS Release (Manual) | By hand, or started by the APK workflow (see below) | A zip (Windows, macOS) or tar.gz (Linux), added to the newest release together with an install note. |
 | Deploy Web | Every push to `Stable`, or by hand | The web app at https://bible.fromgravelhill.ca (setup: `docs/web_hosting.md`). |
 
