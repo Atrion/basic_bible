@@ -228,6 +228,47 @@ void main() {
       expect(_bundledBook('2CO').wordsOf(13, 14), isNotEmpty);
     });
 
+    test('a word has the number STEP gave it and the one the KJV used', () {
+      // The KJV tags "departed" H3212 where STEP tags the headword H1980.
+      final ids = _bundledBook('GEN').wordsOf(12, 4).map((w) => w.id.key);
+      expect(ids, containsAll(['H1980', 'H3212']));
+      // Romans 8:28 "we know": STEP's own form number G6063 is G1492 here.
+      final rom = _bundledBook('ROM').wordsOf(8, 28).map((w) => w.id.key);
+      expect(rom, contains('G1492'));
+      expect(rom, isNot(contains('G6063')));
+    });
+
+    test('the verse picks the person when one number names several', () {
+      final judas = _bundledNames().lookup(const StrongsId(false, 2455));
+      const kind = 'Proper Name (Masculine) of a Person';
+      final betrayer = relevantStrongsNames(judas, kind, verse: 'LUK.22.3');
+      expect(betrayer, hasLength(1));
+      expect(betrayer.single.brief, contains('betrayed'));
+      final galilean = relevantStrongsNames(judas, kind, verse: 'ACT.5.37');
+      expect(galilean.single.brief, contains('Galilean'));
+      // A verse no record lists keeps every candidate.
+      expect(
+        relevantStrongsNames(judas, kind, verse: 'MAT.1.2').length,
+        greaterThan(3),
+      );
+    });
+
+    test('Textus Receptus words and contracted words are kept', () {
+      // "David the king begat" (Matthew 1:6): "the king" is in the TR only.
+      final king = _bundledBook('MAT')
+          .wordsOf(1, 6)
+          .where((w) => w.id.key == 'G935');
+      expect(king, hasLength(2));
+      // κἀκεῖ is "and" + "there" in one word, so both numbers find it.
+      final ids = _bundledBook('MAT').wordsOf(5, 23).map((w) => w.id.key);
+      expect(ids, containsAll(['G2532', 'G1563']));
+    });
+
+    test('brackets around disputed passages are not part of the word', () {
+      final words = _bundledBook('MRK').wordsOf(16, 20);
+      expect(words.last.form, 'ἀμήν');
+    });
+
     test('words with several senses still have a gloss and kind of word', () {
       final halal = _bundled(hebrew: true).lookup(const StrongsId(true, 1984))!;
       expect(halal.gloss, contains('/'));
