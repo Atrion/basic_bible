@@ -29,6 +29,8 @@ out_dir = Path(__file__).resolve().parents[2] / 'assets/strongs'
 lex = {}
 for letter in 'hg':
     lex.update(json.loads(bz2.decompress((out_dir / f'lexicon_{letter}.json.bz2').read_bytes())))
+# Strong's own range only; STEP's extra numbers are added again below, so a rerun gives the same result.
+lex = {k: v for k, v in lex.items() if int(k[1:]) <= (8674 if k[0] == 'H' else 5624)}
 
 total = 0
 
@@ -320,6 +322,50 @@ for entry in lex.values():
         entry['m'] = clean_kind(entry['m'])
     if entry.get('a'):
         entry['a'] = entry['a'].replace('??', '')
+
+# STEP numbers beyond Strong's own: Hebrew prefixes and suffixes (H9001-H9039: "them", "me", "and"),
+# Abbott-Smith words Strong's lacks (G6000s) and a few LSJ words (G7000-G9999). They appear in the
+# words files, so give them dictionary entries too.
+step_used = set()
+for path in src.glob('Translators Amalgamated OT+NT/TA*.txt'):
+    for found in re.findall(r'\b([HG](?:[6-9]\d{3}|[1-9]\d{4}))[A-Za-z]?\b', path.read_text(encoding='utf-8-sig')):
+        step_used.add(found)
+extras = 0
+for fname, brief, greek in (('Lexicons/TBESH*', heb_brief, False), ('Lexicons/TBESG*', grk_brief, True)):
+    for line in read(fname):
+        cols = line.split('\t')
+        if len(cols) < 8 or not re.match(r'^[HG]\d{4,5}$', cols[0]):
+            continue
+        key = ('G' if greek else 'H') + str(int(cols[0][1:]))
+        if key in lex or key not in step_used:
+            continue
+        if re.search(r'a (?:Form|Spelling|Name) of', cols[1]) and cols[2][:1] == key[0]:
+            continue  # a spelling of another number: the words are tagged with that one (ALIASES below)
+        entry = {'w': cols[3].strip(), 't': cols[4].strip()}
+        gloss = cols[6].split(':')[0].strip()
+        if re.fullmatch(r'\[[^\w?]*\]', gloss):
+            continue  # STEP's own marks for punctuation, not words
+        if gloss:
+            entry['g'] = gloss
+        morph = expand_brief(cols[5], brief)
+        if morph:
+            entry['m'] = morph
+        text = tag_free(cols[7], 2000)
+        if text:
+            entry['a' if greek else 'x'] = text
+        if not entry.get('m'):  # STEP gives no kind for its affixes and a few LSJ words
+            low = text.lower()
+            if greek:
+                entry['m'] = 'Greek Word'
+            elif low.startswith('prefix') or 'prefix' in low.split(':')[0]:
+                entry['m'] = 'Hebrew Prefix'
+            elif 'suffix' in low:
+                entry['m'] = 'Hebrew Suffix'
+            else:
+                entry['m'] = 'Hebrew Affix'
+        lex[key] = entry
+        extras += 1
+print('extra STEP entries', extras)
 
 for letter in 'HG':
     write(f'lexicon_{letter.lower()}.json.bz2', {k: v for k, v in lex.items() if k[0] == letter})
