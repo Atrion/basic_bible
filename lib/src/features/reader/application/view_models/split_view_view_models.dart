@@ -1,5 +1,6 @@
 import 'package:basic_bible/src/features/annotations/application/view_models/annotation_data_view_models.dart';
 import 'package:basic_bible/src/features/annotations/application/view_models/annotation_selection_view_models.dart';
+import 'package:basic_bible/src/features/strongs/application/strongs_providers.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:basic_bible/src/services/shared_preferences_provider.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -158,6 +159,8 @@ final _derivedReaderProviders = <Override>[
   annotationsByChapterProvider,
   visibleChapterAnnotationsProvider,
   translationActionsProvider,
+  strongsEnglishVerseProvider,
+  strongsParsingProvider,
 ];
 
 /// Moves readers off translations that are going away (deleted, removed,
