@@ -20,7 +20,8 @@ supplied by Online Bible, for which STEP says permission is needed, so only the
 STEP gloss, form and morphology are taken from it. The Greek definitions are
 Abbott-Smith (1922), public domain. TFLSJ (full LSJ) is not used.
 """
-import bz2, html, json, re, sys
+import bz2
+import unicodedata, html, json, re, sys
 from pathlib import Path
 
 src = Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/step')
@@ -34,7 +35,11 @@ total = 0
 
 def write(name, obj):
     global total
-    raw = json.dumps(obj, ensure_ascii=False, separators=(',', ':')).encode()
+    # One Unicode form everywhere (STEP mixes oxia U+1F75 and tonos U+03AE), so the
+    # same Greek word is always the same string for search and comparison.
+    raw = unicodedata.normalize(
+        'NFC', json.dumps(obj, ensure_ascii=False, separators=(',', ':'))
+    ).encode()
     path = out_dir / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(bz2.compress(raw, 9))
