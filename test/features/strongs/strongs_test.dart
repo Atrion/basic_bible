@@ -68,8 +68,8 @@ void main() {
         'love',
         'H',
         'H0',
-        'H8675',
-        'G5625',
+        'H100000',
+        'G100000',
         'X12',
         'H12 G3',
       ]) {
@@ -77,6 +77,10 @@ void main() {
       }
       expect(StrongsId.tryParse('H8674'), isNotNull);
       expect(StrongsId.tryParse('G5624'), isNotNull);
+      // STEP's extra numbers above Strong's own.
+      expect(StrongsId.tryParse('H9038'), isNotNull);
+      expect(StrongsId.tryParse('G6006'), isNotNull);
+      expect(StrongsId.tryParse('G20447'), isNotNull);
     });
 
     test('key is unpadded and padded is four digits', () {
@@ -261,6 +265,42 @@ void main() {
       expect(baptist.single.brief, contains('Baptist'));
       final apostle = relevantStrongsNames(john, kind, verse: 'MAT.4.21');
       expect(apostle.single.brief, contains('Zebedee'));
+    });
+
+    test("STEP's extra numbers have dictionary entries", () {
+      final amphi = _bundled(hebrew: false)
+          .lookup(const StrongsId(false, 6006));
+      expect(amphi, isNotNull);
+      expect(amphi!.word, 'ἀμφιβάλλω');
+      final them = _bundled(hebrew: true).lookup(const StrongsId(true, 9038))!;
+      expect(them.gloss, 'them');
+      // Every word of every book has an entry (or is a numbered spelling that
+      // points at one).
+      final hebrewLexicon = _bundled(hebrew: true);
+      final greekLexicon = _bundled(hebrew: false);
+      for (final book in ['EXO', 'MRK']) {
+        final words = _bundledBook(book);
+        final chapters = book == 'EXO' ? 40 : 16;
+        for (var c = 1; c <= chapters; c++) {
+          for (var v = 1; v <= 60; v++) {
+            for (final word in words.wordsOf(c, v)) {
+              final lexicon = word.id.isHebrew ? hebrewLexicon : greekLexicon;
+              expect(
+                lexicon.lookup(word.id),
+                isNotNull,
+                reason: '$book $c:$v ${word.id}',
+              );
+            }
+          }
+        }
+      }
+    });
+
+    test('a verse missing from STEP gets the KJV numbers, unparsed', () {
+      // Joshua 21:36 is not in the Leningrad text STEP follows.
+      final words = _bundledBook('JOS').wordsOf(21, 36);
+      expect(words.map((w) => w.id.key), contains('H1221'));
+      expect(words.every((w) => w.parsing.isEmpty), isTrue);
     });
 
     test('every number the KJV tags in a verse has a word listed for it', () {

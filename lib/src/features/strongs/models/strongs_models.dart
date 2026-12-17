@@ -20,20 +20,22 @@ class StrongsId extends Equatable {
       '${isHebrew ? 'H' : 'G'}${number.toString().padLeft(4, '0')}';
 
   static final RegExp _pattern = RegExp(
-    r"^(?:strong'?s?[:\s-]*)?([hg])\s*0*(\d{1,4})[a-z]?$",
+    r"^(?:strong'?s?[:\s-]*)?([hg])\s*0*(\d{1,5})[a-z]?$",
     caseSensitive: false,
   );
 
   /// Reads `H430`, `h0430`, `strong:H430`, `Strong's G25` and the like.
-  /// Returns null for anything else (including 0 and numbers past the
-  /// dictionary: Hebrew 1-8674, Greek 1-5624).
+  /// Returns null for anything else (including 0 and numbers past 99999).
+  /// Strong's own numbers are Hebrew 1-8674 and Greek 1-5624; the dictionary
+  /// also holds STEP's extra ones above those (Hebrew prefixes and suffixes
+  /// H9001-H9049, Greek words Strong's lacks G6000 and up, five digits for a few).
   static StrongsId? tryParse(String? text) {
     if (text == null) return null;
     final match = _pattern.firstMatch(text.trim());
     if (match == null) return null;
     final isHebrew = match.group(1)!.toLowerCase() == 'h';
     final number = int.parse(match.group(2)!);
-    if (number < 1 || number > (isHebrew ? 8674 : 5624)) return null;
+    if (number < 1 || number > 99999) return null;
     return StrongsId(isHebrew, number);
   }
 

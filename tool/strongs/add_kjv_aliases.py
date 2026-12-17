@@ -135,9 +135,10 @@ for _kjv, _sid in MANUAL_ALIAS.items():
 added = collections.Counter()
 for bk, ch, vn, spans in rows:
     data = book(bk.upper())['v'].get(f'{ch}.{vn}')
-    if not data:
+    if not data and not re.search(r'"strongs":"[HG]', spans or ''):
         continue
-    words = data.split(';')
+    # A verse STEP's text lacks altogether (Joshua 21:36-37) still gets the KJV's numbers, unparsed.
+    words = data.split(';') if data else []
     present = {w.split('|')[0] for w in words}
     extra = []
     wanted = collections.Counter(norm_id(x) for m in re.finditer(r'"strongs":"([^"]*)"', spans or '')
@@ -165,7 +166,7 @@ for bk, ch, vn, spans in rows:
             # the KJV word's stem.
             stem = greek_key(lex[kjv]['w'])[:-2]
             if len(stem) >= 3:
-                orphans = [w for w in words if w.split('|')[0] not in lex and stem in greek_key(w.split('|')[1])]
+                orphans = [w for w in words if int(w.split('|')[0][1:]) >= 6000 and w[0] == 'G' and stem in greek_key(w.split('|')[1])]
                 if len(orphans) == 1:
                     found = orphans
                     added['orphan'] += 1

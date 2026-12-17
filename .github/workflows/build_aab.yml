@@ -1,0 +1,203 @@
+# Added by From Gravel Hill Enterprises (https://fromgravelhill.ca/)
+name: Build Android AAB (Play Bundle)
+
+# Manual only: Actions tab > "Build Android AAB (Play Bundle)" > Run workflow.
+#
+# Builds the Google Play app bundle (.aab) for the branch you pick. It is never built by a push.
+# The bundle is PRIVATE, the same as the one the regular "Build Android APK Release" workflow
+# makes: it goes in a DRAFT release named play-v<version> (a draft is visible only to people with
+# write access to this repository). It is not kept as a run artifact, because artifacts of a public
+# repository can be downloaded by anyone signed in to GitHub.
+# Download it from the draft, upload it in the Play Console, then delete the draft.
+# Never click Publish on it. Use this workflow when you want a bundle without a new release.
+#
+# Google Play only accepts a bundle signed with your upload key, so this stops with a clear
+# message if the keystore secrets are missing (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD), instead of making a debug-signed bundle Play would reject.
+#
+# Version: by default the latest release's number is used, so the bundle matches the app people
+# have. Play needs each upload to have a higher version code than the one before, so for a repeat
+# upload of the same version give a newer "version" (for example 0.0.30).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Optional version for the bundle (e.g. 0.0.30). Empty = the latest release version'
+        required: false
+        default: ''
+      run_checks:
+        description: 'Run the analyzer and the tests first (stops the build if they fail)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # creates the private draft release for the bundle
+
+concurrency:
+  group: aab-build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PARSER_REPO: ${{ vars.PARSER_REPO || 'PopGTN/bible_parser_flutter' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Checkout parser package
+        if: ${{ hashFiles('bible_parser_flutter/pubspec.yaml') == '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.PARSER_REPO }}
+          token: ${{ secrets.PARSER_REPO_TOKEN || github.token }}
+          path: bible_parser_flutter
+
+      - name: Place parser beside the app
+        run: mv bible_parser_flutter ../bible_parser_flutter
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      # Same numbering as the other Android workflows: major*1000000 + minor*1000 + patch
+      # is the version code, so it always rises with the version.
+      - name: Work out version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OVERRIDE: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "$OVERRIDE" ]; then
+            if ! [[ "$OVERRIDE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::version must look like 0.0.30 or 1.0.0 (three numbers)"; exit 1
+            fi
+            IFS=. read -r a b c <<< "$OVERRIDE"
+            BEST="$((10#$a)).$((10#$b)).$((10#$c))"
+            BEST_N=$(( 10#$a*1000000 + 10#$b*1000 + 10#$c ))
+          else
+            TAGS=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName \
+              --jq '.[].tagName' | grep -E '^v[0-9]+\.[0-9]+(\.[0-9]+)?$' || true)
+            BEST_N=0; BEST="0.0.0"
+            for t in $TAGS; do
+              v="${t#v}"; IFS=. read -r a b c <<< "$v"
+              if [ -z "${c:-}" ]; then c=$((10#$b)); b=0; a=0; fi
+              n=$(( 10#$a*1000000 + 10#$b*1000 + 10#$c ))
+              if [ "$n" -gt "$BEST_N" ]; then BEST_N=$n; BEST="$((10#$a)).$((10#$b)).$((10#$c))"; fi
+            done
+          fi
+          echo "version=$BEST" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BEST_N" >> "$GITHUB_OUTPUT"
+          echo "Bundle for v$BEST (versionCode $BEST_N)"
+
+      - name: Analyze
+        if: ${{ inputs.run_checks }}
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Install SQLite (used by the database tests)
+        if: ${{ inputs.run_checks }}
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      - name: Run tests
+        if: ${{ inputs.run_checks }}
+        run: flutter test
+
+      - name: Configure release signing
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::No release key is set up (ANDROID_KEYSTORE_BASE64 and the other three keystore secrets). Google Play rejects a debug-signed bundle, so none was built."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | sed '/^-----/d' | tr -d '[:space:]"\047' > "$RUNNER_TEMP/keystore.b64"
+          if ! base64 -d "$RUNNER_TEMP/keystore.b64" > android/release.jks 2>/dev/null \
+             || [ ! -s android/release.jks ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not valid base64. Re-create the secret from the .jks file: it must be one long line containing nothing else."
+            exit 1
+          fi
+          if ! keytool -list -keystore android/release.jks \
+               -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::The keystore decoded fine but could not be opened with ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS. Check the password and the alias."
+            exit 1
+          fi
+          {
+            echo "storeFile=release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+
+      - name: Build Play bundle
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          DEFINES=("--dart-define=APP_VERSION=${{ steps.version.outputs.version }}")
+          if [ -n "$GOOGLE_WEB_CLIENT_ID" ]; then
+            DEFINES+=("--dart-define=GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID")
+          fi
+          flutter build appbundle --release \
+            --split-debug-info=build/symbols \
+            --build-name="${{ steps.version.outputs.version }}" \
+            --build-number="${{ steps.version.outputs.build_number }}" \
+            "${DEFINES[@]}"
+          mkdir -p releases
+          cp build/app/outputs/bundle/release/app-release.aab \
+            "releases/from-gravel-hill-bible-v${{ steps.version.outputs.version }}.aab"
+          ls -lh releases
+
+      # Crash traces from this exact build can only be read with these.
+      - name: Keep the debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-symbols-aab-v${{ steps.version.outputs.version }}
+          path: build/symbols
+          if-no-files-found: error
+          retention-days: 30
+
+      # A DRAFT release is private (only people with write access see it). Never published.
+      - name: Put the bundle in a private draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          AAB="releases/from-gravel-hill-bible-v$VERSION.aab"
+          TAG="play-v$VERSION"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$AAB" --clobber --repo "$GITHUB_REPOSITORY"
+            echo "::notice title=Google Play::Replaced the bundle in the existing draft $TAG."
+          else
+            gh release create "$TAG" "$AAB" \
+              --repo "$GITHUB_REPOSITORY" \
+              --draft \
+              --target "$GITHUB_SHA" \
+              --title "Google Play bundle $VERSION (private)" \
+              --notes "Private file for the Play Console. Upload it there, then delete this draft. Never click Publish on it."
+            echo "::notice title=Google Play::The app bundle is in a private draft release named $TAG."
+          fi
