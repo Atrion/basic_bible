@@ -52,7 +52,8 @@ class PreparedHymnalImport {
   final bool replacesExisting;
 }
 
-/// Built by tool/hymnals/build_hymnal.dart.
+/// Fetched into assets/hymnals by tool/hymnals/fetch_hymnals.dart (every build
+/// workflow and `make hymnals` run it); keep its default ids in step with this list.
 const kBundledHymnals = <BundledHymnal>[
   BundledHymnal(
     id: 'bhb',
@@ -65,6 +66,12 @@ const kBundledHymnals = <BundledHymnal>[
     assetPath: 'assets/hymnals/nbhb.json.gz',
     title: 'The New Believers Hymnbook',
     shortTitle: 'NBHB',
+  ),
+  BundledHymnal(
+    id: 'ghb-2001',
+    assetPath: 'assets/hymnals/ghb-2001.json.gz',
+    title: 'The Gospel Hymn Book (2001)',
+    shortTitle: 'GHB',
   ),
 ];
 

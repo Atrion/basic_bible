@@ -2,6 +2,7 @@ import 'package:basic_bible/src/features/home/application/view_models/home_navig
 import 'package:basic_bible/src/features/reader/application/view_models/bible_library_view_models.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/reader_session_view_models.dart';
 import 'package:basic_bible/src/features/reader/models/reader_deep_link.dart';
+import 'package:basic_bible/src/features/versification/application/versification_providers.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -38,9 +39,25 @@ class ReaderLinkOpener {
             );
       }
     }
+    // A link made in another translation (a shared verse, a note) numbers the
+    // verse as that translation does; follow it into the one now being read.
+    var reference = link.reference;
+    var focus = link.focus;
+    if (translationId != null) {
+      final current = _ref.read(currentTranslationProvider);
+      if (translationId != current) {
+        final table = await _ref.read(versificationTableProvider.future);
+        reference = table.convert(
+          reference,
+          fromTranslation: translationId,
+          toTranslation: current,
+        );
+        if (reference != link.reference) focus = null;
+      }
+    }
     await _ref
         .read(currentReferenceProvider.notifier)
-        .setReference(link.reference, focus: link.focus);
+        .setReference(reference, focus: focus);
     _ref.read(homeTabIndexProvider.notifier).state = HomeTabs.bible;
   }
 }

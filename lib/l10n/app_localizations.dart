@@ -3293,6 +3293,54 @@ abstract class AppLocalizations {
   /// **'In this verse'**
   String get strongsInThisVerse;
 
+  /// No description provided for @strongsMeaningHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Meaning here'**
+  String get strongsMeaningHere;
+
+  /// No description provided for @strongsEditionsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Found in every Greek edition'**
+  String get strongsEditionsAll;
+
+  /// No description provided for @strongsEditionsSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Found in'**
+  String get strongsEditionsSome;
+
+  /// No description provided for @strongsQere.
+  ///
+  /// In en, this message translates to:
+  /// **'Scribal correction (Qere)'**
+  String get strongsQere;
+
+  /// No description provided for @lsjTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Full LSJ entry (classical Greek)'**
+  String get lsjTitle;
+
+  /// No description provided for @lsjNoEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'The full LSJ lexicon has no entry for this number.'**
+  String get lsjNoEntry;
+
+  /// No description provided for @lsjCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'LSJ text: Tyndale House, Cambridge (CC BY 4.0), via STEPBible.'**
+  String get lsjCredit;
+
+  /// No description provided for @lsjSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get lsjSources;
+
   /// No description provided for @strongsFullDefinition.
   ///
   /// In en, this message translates to:
@@ -4774,7 +4822,6 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
-
 
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {

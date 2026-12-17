@@ -1,9 +1,9 @@
 # Added by From Gravel Hill Enterprises (https://fromgravelhill.ca/)
-name: Build Android Test Build
+name: Build Android Test Build (Manual)
 
 # Android test builds for trying changes on a phone before they reach Stable.
 #
-# Manual only: Actions > "Build Android Test Build" > Run workflow builds the chosen
+# Manual only: Actions > "Build Android Test Build (Manual)" > Run workflow builds the chosen
 # branch and posts it as a PRE-release named "Test build: <branch>" (tag test-<branch>).
 # Pushes no longer build a test APK. A build is
 # replaced each time it is run for that branch, and removed when a dev/** branch is
@@ -64,6 +64,9 @@ jobs:
 
       - name: Get dependencies
         run: flutter pub get
+
+      - name: Fetch the bundled hymn books (BHB, NBHB, GHB)
+        run: dart run tool/hymnals/fetch_hymnals.dart
 
       # Same version numbering as build_apk.yml: the latest release's number is
       # reused as the version code, so the test build can replace that release

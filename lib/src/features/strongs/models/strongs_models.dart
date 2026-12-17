@@ -220,18 +220,39 @@ class StrongsVerseWord extends Equatable {
     required this.form,
     required this.transliteration,
     required this.parsing,
+    this.gloss = '',
+    this.editions = const [],
   });
 
   final StrongsId id;
   final String form;
   final String transliteration;
 
+  /// What the word means in this verse, as STEP Bible words it ("we have
+  /// seen"), as opposed to the dictionary meaning of its number.
+  final String gloss;
+
+  /// The Greek editions that have this word (`NA28`, `TR`, `Byz` ...). Empty
+  /// for a word every edition has. For Hebrew, `Q` marks a Qere reading: a
+  /// scribal correction of the written text.
+  final List<String> editions;
+
+  /// Whether this Hebrew word is a Qere (scribal correction) reading.
+  bool get isQere => editions.length == 1 && editions.first == 'Q';
+
   /// The parsing in words ("Verb · Qal · Perfect · Third · Masculine ·
   /// Singular").
   final String parsing;
 
   @override
-  List<Object?> get props => [id, form, transliteration, parsing];
+  List<Object?> get props => [
+    id,
+    form,
+    transliteration,
+    parsing,
+    gloss,
+    editions,
+  ];
 }
 
 /// A person or place from STEP Bible's proper-names data.

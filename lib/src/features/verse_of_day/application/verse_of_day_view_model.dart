@@ -6,6 +6,9 @@ import 'package:basic_bible/src/features/reader/application/view_models/reader_s
 import 'package:basic_bible/src/features/verse_of_day/application/local_date_view_model.dart';
 import 'package:basic_bible/src/features/verse_of_day/data/verse_of_day_list_repository.dart';
 import 'package:basic_bible/src/features/verse_of_day/data/verse_of_day_schedule.dart';
+import 'package:basic_bible/src/features/versification/application/versification_providers.dart';
+import 'package:basic_bible/src/features/versification/data/versification_table.dart';
+import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:basic_bible/src/services/shared_preferences_provider.dart';
 import 'package:basic_bible/src/utils/reference_utils.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
@@ -46,6 +49,33 @@ class VerseOfDay {
 }
 
 const String _fallbackTranslationId = 'kjv';
+
+/// The list gives verses in English numbering; this is the same passage as a
+/// Hebrew, Latin or Greek Bible numbers it (Joel 2:28 is Joel 3:1 in Hebrew).
+/// A passage the other numbering splits across two chapters shows its first
+/// verse only.
+VerseOfDayEntry verseOfDayEntryIn(
+  VersificationTable table,
+  VerseOfDayEntry entry,
+  String translationId,
+) {
+  BibleReference at(int verse) => table.convert(
+    BibleReference(bookId: entry.bookId, chapter: entry.chapter, verse: verse),
+    fromTranslation: _fallbackTranslationId,
+    toTranslation: translationId,
+  );
+  final first = at(entry.firstVerse);
+  final last = entry.isRange ? at(entry.lastVerse) : first;
+  final firstVerse = first.verse ?? entry.firstVerse;
+  final lastVerse = last.verse ?? entry.lastVerse;
+  final together = last.chapter == first.chapter && lastVerse >= firstVerse;
+  return VerseOfDayEntry(
+    bookId: first.bookId,
+    chapter: first.chapter,
+    firstVerse: firstVerse,
+    lastVerse: together ? lastVerse : firstVerse,
+  );
+}
 
 final verseOfDayListRepositoryProvider = Provider<VerseOfDayListRepository>(
   (ref) =>
@@ -88,10 +118,16 @@ final verseOfDayProvider = FutureProvider.autoDispose
     .family<VerseOfDay?, VerseOfDayRequest>((ref, request) async {
       final repository = ref.read(bibleRepositoryProvider);
       final schedule = await ref.watch(verseOfDayScheduleProvider.future);
-      final entry = schedule.entryFor(request.year, request.month, request.day);
+      final listed = schedule.entryFor(
+        request.year,
+        request.month,
+        request.day,
+      );
+      final table = await ref.read(versificationTableProvider.future);
 
       Future<VerseOfDay?> attempt(String translationId) async {
         try {
+          final entry = verseOfDayEntryIn(table, listed, translationId);
           // Only the one book row: the full shell would decode every
           // chapter's blocks on the UI isolate, for each of the widget's
           // seven days. It also leaves the reader's active translation alone,

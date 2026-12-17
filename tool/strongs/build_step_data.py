@@ -415,8 +415,21 @@ def expand_code(code, codes):
     return text.replace('Conjunction+Imperfect', 'Consecutive Imperfect')
 
 
+def clean_gloss(text):
+    """The word's meaning in this verse, as STEP words it: no field or word separators, and
+    STEP's own markers ([implied], <not translated>) kept for the reader."""
+    text = re.sub(r'\{[\d.]+\}', ' ', text)  # {22}: where the word sits in another edition's order
+    text = re.sub(r'[|;\t]+', ' ', text.replace('/', ' ').replace('\\', ' '))
+    return re.sub(r'\s+', ' ', text).strip().rstrip(',.;:·').strip()
+
+
+GREEK_EDITIONS = ('NA28', 'NA27', 'Tyn', 'SBL', 'WH', 'Treg', 'TR', 'Byz')
+
+
 def build(files, parser, codes):
-    """{book: {'c': {index: expansion}, 'v': {'chapter.verse': 'id|form|translit|code;...'}}}"""
+    """{book: {'c': {index: expansion}, 'v': {'chapter.verse': 'id|form|translit|code|gloss|editions;...'}}}
+    The gloss and editions are optional trailing fields; editions is '' when every edition
+    has the word (Greek) or the text is the plain Leningrad reading (Hebrew)."""
     books = {}
     for path in sorted(src.glob(files)):
         for line in path.read_text(encoding='utf-8-sig').splitlines():
@@ -426,12 +439,13 @@ def build(files, parser, codes):
                 continue
             book, _, cv = key.partition('.')
             entry = books.setdefault(book, {'codes': [], 'index': {}, 'v': {}})
-            for sid, form, translit, code in parser(cols):
+            for sid, form, translit, code, gloss, editions in parser(cols):
                 sid = ALIASES.get(sid, sid)
                 if code not in entry['index']:
                     entry['index'][code] = len(entry['codes'])
                     entry['codes'].append(code)
-                word = '|'.join([sid, form, translit, str(entry['index'][code])])
+                word = '|'.join([sid, form, translit, str(entry['index'][code]), clean_gloss(gloss), editions])
+                word = word.rstrip('|')
                 entry['v'][cv] = entry['v'][cv] + ';' + word if cv in entry['v'] else word
     return {
         book: {
@@ -453,6 +467,9 @@ def hebrew_words(cols):
     lang = morphs[0][:1] if morphs and morphs[0] else 'H'
     form = cantillation.sub('', cols[1]).replace('/', '').replace('\\', '').rstrip('־')
     translit = cols[2].replace('/', '').replace('\\', '')
+    glosses = cols[3].split('/') if len(cols) > 3 else []
+    aligned = len(glosses) == len(tags)
+    editions = 'Q' if kind.startswith('Q') else ''  # the Qere: a scribal correction (Ketiv noted in STEP)
     for i, tag in enumerate(tags):
         if '{' not in tag:
             continue
@@ -460,7 +477,8 @@ def hebrew_words(cols):
         if not sid or i >= len(morphs):
             continue
         code = morphs[i] if i == 0 else lang + morphs[i]
-        yield sid, form, translit, code
+        gloss = glosses[i] if aligned else (cols[3] if len(cols) > 3 and sum('{' in t for t in tags) == 1 else '')
+        yield sid, form, translit, code, gloss, editions
 
 
 def greek_words(cols):
@@ -474,11 +492,15 @@ def greek_words(cols):
     form = re.sub(r'^[\[(]+', '', form)  # [[Καὶ ... ]] mark passages some manuscripts omit
     form = re.sub(r'[¶.,;:!?·\]\)¬\u037e\u0387\u2014]+$', '', form)
     # A contracted word is two words in one: "G2532=CONJ + G1565=D-NSM" (kakeinos).
+    gloss = cols[2] if len(cols) > 2 else ''
+    present = [e for e in (cols[5].split('+') if len(cols) > 5 else []) if e in GREEK_EDITIONS]
+    editions = '' if len(present) == len(GREEK_EDITIONS) or not present else '+'.join(present)
     for piece in re.split(r'\s*\+\s*', cols[3]):
         sid, _, code = piece.partition('=')
         sid = base_id(sid.strip())
         if sid and code:
-            yield sid, form, translit, code.strip()
+            yield sid, form, translit, code.strip(), gloss, editions
+            gloss = ''  # a contracted word's meaning belongs to its first part
 
 
 for files, parser, codes in (

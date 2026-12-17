@@ -80,7 +80,8 @@ class StrongsBookWords {
   }
 
   /// Words of [chapter]:[verse] in reading order. Each is
-  /// `id|form|transliteration|code` in the file.
+  /// `id|form|transliteration|code|gloss|editions` in the file; the last two
+  /// are optional (editions are `+`-separated).
   List<StrongsVerseWord> wordsOf(int chapter, int verse) {
     final raw = _verses['$chapter.$verse'];
     if (raw is! String) return const [];
@@ -96,6 +97,10 @@ class StrongsBookWords {
           form: parts[1],
           transliteration: parts[2],
           parsing: (_codes[parts[3]] as String?) ?? '',
+          gloss: parts.length > 4 ? parts[4] : '',
+          editions: parts.length > 5 && parts[5].isNotEmpty
+              ? parts[5].split('+')
+              : const [],
         ),
       );
     }

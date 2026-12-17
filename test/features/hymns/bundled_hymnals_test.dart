@@ -26,11 +26,11 @@ Future<Hymnal> _load(BundledHymnal book) async {
   );
 }
 
-/// The assets are built from the private hymnal sources (`make hymnals`).
-/// In a clone without access, skip instead of failing.
+/// The assets are fetched by `make hymnals` / tool/hymnals/fetch_hymnals.dart
+/// (every build workflow does it). In a clone that hasn't, skip instead of failing.
 String? _skipIfMissing(BundledHymnal book) => File(book.assetPath).existsSync()
     ? null
-    : '${book.assetPath} not built (needs the private submodule; run make hymnals)';
+    : '${book.assetPath} not fetched (run make hymnals)';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -50,7 +50,9 @@ void main() {
         expect(hymnal.info.title, book.title);
         expect(hymnal.info.publisher, isNotNull);
         expect(hymnal.info.copyright, isNotNull);
-        expect(hymnal.info.permissionNotice, isNotNull);
+        if (hymnal.info.rightsStatus == 'permission_granted') {
+          expect(hymnal.info.permissionNotice, isNotNull);
+        }
         expect(hymnal.hymns.length, greaterThan(100));
         final numbers = hymnal.hymns.map((h) => h.number).toList();
         expect(
@@ -90,5 +92,12 @@ void main() {
 
   test('the default book is bundled', () {
     expect(kBundledHymnals.map((b) => b.id), contains(kDefaultHymnalId));
+  });
+
+  test('BHB, NBHB and GHB all ship in the app', () {
+    expect(
+      kBundledHymnals.map((b) => b.shortTitle),
+      containsAll(['BHB', 'NBHB', 'GHB']),
+    );
   });
 }

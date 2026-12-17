@@ -55,6 +55,9 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Fetch the bundled hymn books (BHB, NBHB, GHB)
+        run: dart run tool/hymnals/fetch_hymnals.dart
+
       # Optional repository secrets for Google sign-in (see docs/google_sync_setup.md):
       # GOOGLE_DESKTOP_CLIENT_ID and GOOGLE_DESKTOP_CLIENT_SECRET.
       - name: Build macOS

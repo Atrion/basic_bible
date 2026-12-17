@@ -1801,6 +1801,30 @@ class AppLocalizationsDe extends AppLocalizations {
       'In diesem Vers';
 
   @override
+  String get strongsMeaningHere => 'Bedeutung hier';
+
+  @override
+  String get strongsEditionsAll => 'In jeder griechischen Ausgabe enthalten';
+
+  @override
+  String get strongsEditionsSome => 'Enthalten in';
+
+  @override
+  String get strongsQere => 'Schreiberkorrektur (Qere)';
+
+  @override
+  String get lsjTitle => 'Vollständiger LSJ-Eintrag (klassisches Griechisch)';
+
+  @override
+  String get lsjNoEntry => 'Das vollständige LSJ-Lexikon hat keinen Eintrag für diese Nummer.';
+
+  @override
+  String get lsjCredit => 'LSJ-Text: Tyndale House, Cambridge (CC BY 4.0), über STEPBible.';
+
+  @override
+  String get lsjSources => 'Quellen';
+
+  @override
   String get strongsFullDefinition =>
       'Ausführliche Definition (Abbott-Smith)';
 

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:basic_bible/l10n/app_localizations.dart';
+import 'package:basic_bible/src/features/strongs/application/lsj_providers.dart';
 import 'package:basic_bible/src/features/strongs/application/strongs_providers.dart';
 import 'package:basic_bible/src/features/strongs/data/strongs_lexicon.dart';
 import 'package:basic_bible/src/features/strongs/models/strongs_models.dart';
@@ -14,8 +15,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 StrongsLexicon _bundled({required bool hebrew}) => StrongsLexicon.fromBytes(
-  File('assets/strongs/lexicon_${hebrew ? 'h' : 'g'}.json.bz2')
-      .readAsBytesSync(),
+  File(
+    'assets/strongs/lexicon_${hebrew ? 'h' : 'g'}.json.bz2',
+  ).readAsBytesSync(),
 );
 
 StrongsBookWords _bundledBook(String id) => StrongsBookWords.fromJson(
@@ -162,6 +164,28 @@ void main() {
       expect(love.first.parsing, contains('Verb'));
     });
 
+    test('words carry their meaning in this verse', () {
+      final love = _bundledBook(
+        'JHN',
+      ).wordsOf(3, 16).firstWhere((w) => w.id == const StrongsId(false, 25));
+      expect(love.gloss, 'loved');
+      final created = _bundledBook(
+        'GEN',
+      ).wordsOf(1, 1).firstWhere((w) => w.id == const StrongsId(true, 1254));
+      expect(created.gloss, 'he created');
+    });
+
+    test('Greek words say which editions have them', () {
+      final words = _bundledBook('JHN').wordsOf(3, 16);
+      final theGod = words.firstWhere(
+        (w) => w.id == const StrongsId(false, 2316),
+      );
+      expect(theGod.editions, isEmpty); // every edition has it
+      final him = words.firstWhere((w) => w.id == const StrongsId(false, 846));
+      expect(him.editions, containsAll(['TR', 'Byz']));
+      expect(him.editions, isNot(contains('NA28')));
+    });
+
     test('a verse that is not in the book has no words', () {
       expect(_bundledBook('GEN').wordsOf(1, 999), isEmpty);
     });
@@ -195,11 +219,13 @@ void main() {
     test(
       'God is not a proper name, so the sheet will not show names for H430',
       () {
-        final entry = _bundled(hebrew: true)
-            .lookup(const StrongsId(true, 430))!;
+        final entry = _bundled(
+          hebrew: true,
+        ).lookup(const StrongsId(true, 430))!;
         expect(entry.partOfSpeech, isNot(contains('Proper Name')));
-        final aaron = _bundled(hebrew: true)
-            .lookup(const StrongsId(true, 175))!;
+        final aaron = _bundled(
+          hebrew: true,
+        ).lookup(const StrongsId(true, 175))!;
         expect(aaron.partOfSpeech, contains('Proper Name'));
       },
     );
@@ -268,8 +294,9 @@ void main() {
     });
 
     test("STEP's extra numbers have dictionary entries", () {
-      final amphi = _bundled(hebrew: false)
-          .lookup(const StrongsId(false, 6006));
+      final amphi = _bundled(
+        hebrew: false,
+      ).lookup(const StrongsId(false, 6006));
       expect(amphi, isNotNull);
       expect(amphi!.word, 'ἀμφιβάλλω');
       final them = _bundled(hebrew: true).lookup(const StrongsId(true, 9038))!;
@@ -322,9 +349,9 @@ void main() {
 
     test('Textus Receptus words and contracted words are kept', () {
       // "David the king begat" (Matthew 1:6): "the king" is in the TR only.
-      final king = _bundledBook('MAT')
-          .wordsOf(1, 6)
-          .where((w) => w.id.key == 'G935');
+      final king = _bundledBook(
+        'MAT',
+      ).wordsOf(1, 6).where((w) => w.id.key == 'G935');
       expect(king, hasLength(2));
       // κἀκεῖ is "and" + "there" in one word, so both numbers find it.
       final ids = _bundledBook('MAT').wordsOf(5, 23).map((w) => w.id.key);
@@ -485,6 +512,50 @@ void main() {
     await tester.tap(find.text('H433'));
     await tester.pumpAndSettle();
     expect(find.text("Strong's H433"), findsOneWidget);
+  });
+
+  testWidgets('a Greek sheet opens the bundled full LSJ entry', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          strongsLexiconProvider.overrideWith(
+            (ref, hebrew) async => _bundled(hebrew: hebrew),
+          ),
+          lsjEntriesProvider.overrideWith(
+            (ref) async => {'G25': '0\u0001ἀγαπάω\u0002\n1to love dearly'},
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () =>
+                    showStrongsSheet(context, const StrongsId(false, 25)),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    const title = 'Full LSJ entry (classical Greek)';
+    expect(find.text(title), findsOneWidget);
+    expect(find.textContaining('to love dearly'), findsNothing); // not opened
+    await tester.ensureVisible(find.text(title));
+    await tester.tap(find.text(title));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('to love dearly', findRichText: true),
+      findsOneWidget,
+    );
   });
 }
 

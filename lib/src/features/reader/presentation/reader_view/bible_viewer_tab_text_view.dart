@@ -294,6 +294,7 @@ class _BibleTextViewState extends ConsumerState<_BibleTextView> {
     // pane then never reached this one until something else rebuilt it.
     ref.watch(annotationsByChapterProvider);
     ref.watch(annotationTranslationFilterProvider);
+    ref.watch(annotationNumberingProvider);
     // Selection reaches the verses through _SelectedVersesScope, not
     // through this view's build: a tap rebuilds only the verses it changes.
     return _SelectedVersesScope(

@@ -2,6 +2,7 @@ import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/features/library/data/app_bible_repository.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/bible_library_view_models.dart';
 import 'package:basic_bible/src/features/settings/application/view_models/reader_font_view_models.dart';
+import 'package:basic_bible/src/features/versification/application/versification_providers.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
 import 'package:basic_bible/src/utils/readable_colors.dart';
 import 'package:basic_bible/src/utils/reference_utils.dart';
@@ -93,12 +94,12 @@ class _ReferencePreviewSheetState extends ConsumerState<ReferencePreviewSheet> {
   static const _maxPreviewVerses = 60;
 
   Future<ResolvedReferencePreview?> _loadPreview() async {
-    final range =
+    final wanted =
         widget.range ??
         (widget.reference?.verse == null
             ? null
             : BibleReferenceRange.single(widget.reference!));
-    if (range == null) return null;
+    if (wanted == null) return null;
 
     final repository = ref.read(bibleRepositoryProvider);
     final attempts = <({String id, String name})>[
@@ -115,8 +116,18 @@ class _ReferencePreviewSheetState extends ConsumerState<ReferencePreviewSheet> {
         ),
     ];
 
+    final numbering = await ref.read(versificationTableProvider.future);
     for (final attempt in attempts) {
       try {
+        // The passage is numbered as in the preferred translation; another
+        // one (the fallback) may number it differently.
+        final range = attempt.id == widget.preferredTranslationId
+            ? wanted
+            : numbering.convertRange(
+                wanted,
+                fromTranslation: widget.preferredTranslationId,
+                toTranslation: attempt.id,
+              );
         await repository.loadLocalBibleShell(attempt.id);
         final verses = <({int chapter, BibleVerse verse})>[];
         for (

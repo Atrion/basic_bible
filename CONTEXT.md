@@ -194,6 +194,8 @@ Use `TODO_STATUS.md` beside this file as the execution tracker:
   `words/` (original-language words with parsing, keyed `chapter.verse`) and
   `names.json.bz2` (people and places by Strong's number). Rebuild with
   `tool/strongs/build_strongs_lexicon.py` then `build_step_data.py <STEPBible-Data clone>`, then `add_kjv_aliases.py` (copies each word under the KJV's Strong's number too, so "In this verse" finds inflected forms such as G2076).
+  Word records in `words/<BOOK>.json.bz2` are `id|form|translit|code[|gloss[|editions]]`: `gloss` is STEP's meaning of the word in that verse; `editions` is the `+`-joined Greek editions that have the word (empty = all eight), or `Q` for a Hebrew Qere reading. Both are optional so old data still parses (`StrongsBookWords.wordsOf`).
+- The full LSJ lexicon is bundled as `assets/strongs/lsj.json.bz2` (4 MB; built by `tool/strongs/build_lsj.py`). It is only decoded when a reader opens "Full LSJ entry" on a Greek Strong's sheet (`LsjSection`, `lsjEntriesProvider`; `parseLsjEntry` reads the compact markup, citations are tappable).
   STEP data is CC BY 4.0 and must stay credited. The BDB-derived Hebrew
   definitions in TBESH are deliberately not used. The concordance is a LIKE
   over the stored `spans` JSON, confirmed from the parsed spans. With
@@ -641,3 +643,14 @@ Phase 1 means:
   - `lib/src/services/app_database.dart`
 - For feature/status questions, prefer repo truth over the README checklist.
 - For execution tracking, update `TODO_STATUS.md` in the same commit or task that changes project behavior.
+
+
+## Verse numbering across traditions (versification)
+
+English Bibles (KJV, NRSV and nearly all English translations) share one verse numbering; Hebrew, Latin (Vulgate/Douay) and Greek (LXX) Bibles number some verses differently (Psalm titles, Psalms 9-147 in the Latin/Greek, Genesis 32, Joel, Malachi and more). `assets/versification/tvtms.json.bz2` (built by `tool/versification/build_versification.py` from STEP Bible's TVTMS, CC BY 4.0) holds the ranges that differ, and says which tradition each downloadable Bible follows (per book where a Bible mixes them, e.g. Brenton: Greek Psalms, Hebrew elsewhere). `VersificationTable` (`lib/src/features/versification/`) maps verses to and from English numbering. Used by:
+- `TranslationActions.switchTo`: the reader's place is renumbered when the Bible changes, so Joel 2:28 in the KJV opens Joel 3:1 in a Hebrew Bible.
+- the Strong's sheet (`strongsEnglishVerseProvider`): the verse is converted to English numbering before looking up the word data and names, which are keyed by English numbers.
+- notes shown across translations (`annotationNumberingProvider`, used by `annotationsByChapterProvider`, `touchesReference` and `selectedVerseAnnotationsProvider`): a note's verse is converted from the translation it was saved in to the one being read.
+- opening a passage in another Bible: `NoteActions.openInReader` (fallback translation), `ReaderLinkOpener` (a link from another translation) and the reference preview sheet (`convertRange`).
+- the Verse of the Day (`verseOfDayEntryIn`): the list is English-numbered, so the verse is converted for a Hebrew/Latin/Greek reader.
+Bibles not in the table (and the KJV) use English numbering. **To rebuild the table** (new Bible in bible-data, or a new TVTMS): `python3 tool/versification/build_versification.py <STEPBible-Data clone> <bible-data clone>` from the repo root, then commit the regenerated `assets/versification/tvtms.json.bz2`; steps and checks are in `docs/versification.md`. Not needed (same-translation data): search results, Strong's concordance hits, cross-references, memory verses. Not converted: prayer verses (stored without a translation), and the Esther additions, Daniel additions, 3-4 Maccabees and Brenton's Ezra/Nehemiah, which have no English counterpart book (the reader keeps the same numbers there).

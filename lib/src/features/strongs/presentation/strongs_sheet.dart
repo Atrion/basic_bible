@@ -1,6 +1,7 @@
 import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/features/strongs/application/strongs_providers.dart';
 import 'package:basic_bible/src/features/strongs/models/strongs_models.dart';
+import 'package:basic_bible/src/features/strongs/presentation/lsj_section.dart';
 import 'package:basic_bible/src/features/strongs/presentation/strongs_concordance_screen.dart';
 import 'package:basic_bible/src/features/settings/application/view_models/reader_display_preferences_view_models.dart';
 import 'package:basic_bible/src/models/bible_models.dart';
@@ -164,6 +165,7 @@ class StrongsSheet extends ConsumerWidget {
                       ),
                     ],
                   ),
+                LsjSection(id: id),
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
@@ -217,7 +219,7 @@ class _InThisVerse extends ConsumerWidget {
     final seen = <String>{};
     final rows = <Widget>[];
     for (final word in words) {
-      if (!seen.add('${word.form}|${word.parsing}')) continue;
+      if (!seen.add('${word.form}|${word.parsing}|${word.gloss}')) continue;
       rows.add(
         Padding(
           padding: const EdgeInsets.only(top: 6),
@@ -249,6 +251,28 @@ class _InThisVerse extends ConsumerWidget {
           ),
         ),
       );
+      final detail = <String>[
+        if (word.gloss.isNotEmpty) '${t.strongsMeaningHere}: ${word.gloss}',
+        if (word.isQere)
+          t.strongsQere
+        else if (!id.isHebrew)
+          word.editions.isEmpty
+              ? t.strongsEditionsAll
+              : '${t.strongsEditionsSome}: ${word.editions.join(', ')}',
+      ];
+      if (detail.isNotEmpty) {
+        rows.add(
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              detail.join('  ·  '),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        );
+      }
     }
     return Padding(
       padding: const EdgeInsets.only(top: 16),
@@ -283,12 +307,16 @@ class _NameDetails extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final all = ref.watch(strongsNamesForProvider(id)).asData?.value;
     if (all == null || all.isEmpty) return const SizedBox.shrink();
+    // The names data is keyed by English verse numbers.
+    final english = verse?.verse == null
+        ? null
+        : ref.watch(strongsEnglishVerseProvider(verse!)).asData?.value;
     final names = relevantStrongsNames(
       all,
       morph,
-      verse: verse?.verse == null
+      verse: english?.verse == null
           ? null
-          : '${verse!.bookId.toUpperCase()}.${verse!.chapter}.${verse!.verse}',
+          : '${english!.bookId.toUpperCase()}.${english.chapter}.${english.verse}',
     );
     final t = AppLocalizations.of(context)!;
     final theme = Theme.of(context);

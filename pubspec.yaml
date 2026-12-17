@@ -93,6 +93,9 @@ flutter:
     # tool/strongs/build_strongs_lexicon.py. Public-domain text.
     - "assets/strongs/"
     - "assets/strongs/words/"
+    # Verse-numbering table (English, Hebrew, Latin, Greek), built by
+    # tool/versification/build_versification.py from STEP Bible's TVTMS.
+    - "assets/versification/"
     # Bundled hymnals, built by tool/hymnals/build_hymnal.dart (never edit
     # by hand). Only built .json.gz files live here; raw sources stay in tool/.
     - "assets/hymnals/"

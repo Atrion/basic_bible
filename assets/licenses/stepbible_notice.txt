@@ -4,14 +4,20 @@ Copyright Tyndale House, Cambridge, and STEPBible.org (www.STEPBible.org).
 Licensed under the Creative Commons Attribution 4.0 International license
 (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
 
-Used in this app (assets/strongs):
+Used in this app (assets/strongs and assets/versification):
 
   - the short English gloss and the kind of word for each Strong's number
     (Tyndale Brief lexicon of Extended Strongs, TBESH and TBESG);
   - the word-by-word Hebrew text and its parsing (Translators Amalgamated
     Hebrew OT, TAHOT) and the word-by-word Greek text and its parsing
     (Translators Amalgamated Greek NT, TAGNT);
-  - the people and places data (Tyndale Theological Dictionary names, TIPNR).
+  - each word's meaning in its verse and the editions that contain it
+    (columns of TAHOT and TAGNT);
+  - the people and places data (Tyndale Theological Dictionary names, TIPNR);
+  - the full Liddell-Scott-Jones Greek lexicon (Tyndale's formatted LSJ,
+    TFLSJ), shown in the Greek Strong's entries;
+  - the verse-numbering table for the English, Hebrew, Latin and Greek
+    traditions (Translators Versification Traditions, TVTMS).
 
 The data was converted to a compact form for this app and the Strong's
 numbers were reduced to their base numbers. Changes were made. Tyndale House
