@@ -164,6 +164,42 @@ heb_brief.update({k: v for k, v in grk_brief.items() if k.startswith('A:')})
 print('codes', len(heb_brief), len(heb_full), len(grk_brief), len(grk_full))
 
 # ---- lexicons ---------------------------------------------------------------
+def unmatched_close(text):
+    """Indexes of ')' with no '(' before them."""
+    depth, out = 0, []
+    for i, ch in enumerate(text):
+        if ch == '(':
+            depth += 1
+        elif ch == ')':
+            if depth:
+                depth -= 1
+            else:
+                out.append(i)
+    return out
+
+
+def close_open(text):
+    """Add the ')' Strong's lost where "(…;" was cut at the semicolon, before any trailing mark."""
+    text = ''.join(ch for i, ch in enumerate(text) if i not in set(unmatched_close(text)))
+    missing = text.count('(') - text.count(')')
+    if missing <= 0:
+        return text
+    tail = re.search(r'[;,.\s]*$', text).group(0)
+    return text[: len(text) - len(tail)] + ')' * missing + tail.strip()
+
+
+def balance_entry(entry):
+    d, x = entry.get('d') or '', entry.get('x') or ''
+    # A "(" in the derivation closed by a ")" in the meaning: the split fell inside the brackets.
+    if d.count('(') > d.count(')') and unmatched_close(x):
+        i = unmatched_close(x)[-1]
+        entry['x'] = (x[:i] + x[i + 1:]).strip()
+        entry['d'] = close_open(d)
+    for field in ('d', 'x', 'k'):
+        if entry.get(field):
+            entry[field] = close_open(entry[field])
+
+
 for entry in lex.values():
     for stale in ('g', 'm', 'a'):
         entry.pop(stale, None)
@@ -187,6 +223,13 @@ for fname, brief, greek in (('Lexicons/TBESH*', heb_brief, False), ('Lexicons/TB
             entry['m'] = morph
         if greek and cols[7].strip():
             entry['a'] = tag_free(cols[7], 2000)
+# STEP attaches the wrong Abbott-Smith article to a few forms (ὑμᾶς, σέ and σοί show the article for αὐτός,
+# μόδιος the one for μοιχαλίς); a missing article is better than another word's.
+for bad in ('G3426', 'G4571', 'G4671', 'G4675', 'G4776', 'G5209', 'G5210', 'G5213'):
+    if bad in lex:
+        lex[bad].pop('a', None)
+if 'G5209' in lex and not lex['G5209'].get('m') and lex.get('G5210', {}).get('m'):
+    lex['G5209']['m'] = lex['G5210']['m']
 # STEP splits some words into senses (H1984a, H1984b ...). The plain number has
 # no row of its own, so combine the distinct sense glosses.
 senses = {}
@@ -243,6 +286,9 @@ def clean_kind(kind):
 def clean_text(text):
     """Tidy punctuation left behind where tags or Hebrew words were removed."""
     text = re.sub(r'\{(?![HG]\d)([^{}]*)\}', r'\1', text)  # {father} -> father (keeps {H123} links)
+    # STEP's editorial notes ("lemma אי missing vowel, corrected to אִי", "xlit x corrected to y").
+    text = re.sub(r'\s*\b(?:lemma|xlit)\b[^;{}]*?corrected to[^;{}]*', '', text)
+    text = re.sub(r'\b(or|and)(\s+(or|and))+\b', r'\1', text)
     for _ in range(3):
         text = re.sub(r'\b(or|and)\s*;', r'\1', text)
         text = re.sub(r'([;,])\s*;', r'\1', text)
@@ -250,6 +296,8 @@ def clean_text(text):
     text = re.sub(r'\(\s+', '(', text)
     text = re.sub(r'([,;])\((?!\))', r'\1 (', text)
     text = re.sub(r'\.;', '.', text)
+    text = re.sub(r'[,;]\)', ')', text)
+    text = re.sub(r'\s*\(\)', '', text)
     text = re.sub(r'\s*\b(?:Also|Compare|See(?: also)?)\s*\.\s*$', '', text)  # its link was lost
     return re.sub(r'  +', ' ', text).strip()
 
@@ -267,6 +315,7 @@ for entry in lex.values():
                 entry[field],
             )
             entry[field] = re.sub(r'\s*\[\s*$', '', entry[field])
+    balance_entry(entry)
     if entry.get('m'):
         entry['m'] = clean_kind(entry['m'])
     if entry.get('a'):
@@ -418,7 +467,7 @@ def clean_names(text):
     text = strip_markup(text)
     text = re.sub(r'@[A-Za-z0-9.\-]+(?:\(\?\))?', '', text)
     text = re.sub(r'\([dafe?]\)', '', text)
-    return tidy_names(re.sub(r'\s+', ' ', text).replace(' ,', ',').strip(' +,'))
+    return tidy_names(re.sub(r'\s+', ' ', text).replace(' ,', ',').strip(' +,>'))
 
 
 def parse_refs(text):
@@ -470,9 +519,11 @@ while i < len(lines):
         elif sub.startswith('– Total'):
             sc = sub.split('\t')
             if len(sc) > 4:
-                rec['_refs'] = sorted(parse_refs(sc[4]))
+                rec.setdefault('_refs', set()).update(parse_refs(sc[4]))
         elif sub.startswith('–'):
             sc = sub.split('\t')
+            if sub.startswith('– Named') and len(sc) > 4:  # every verse, where "Total" gives runs ("3.4ff")
+                rec.setdefault('_refs', set()).update(parse_refs(sc[4]))
             if len(sc) > 2 and sc[0].strip('– ').split()[0] in ('Named', 'Spelled', 'Greek', 'Name'):
                 for found in re.findall(r'[HG]\d{4}[A-Za-z]?', sc[2]):
                     ids.add(base_id(found))
@@ -488,7 +539,7 @@ while i < len(lines):
         del rec[field]
     if ids and ('b' in rec or 'd' in rec):
         rec['i'] = sorted(ids)
-        names.setdefault(rec['n'] + '|' + ','.join(rec['i']), rec)
+        names.setdefault(cols[0], rec)
     i = j
 by_id = {}
 records = list(names.values())
@@ -525,7 +576,7 @@ by_id = {sid: [remap[i] for i in idxs] for sid, idxs in by_id.items()}
 # person from the verse it was opened in. Everything else drops its list.
 ambiguous = {i for idxs in by_id.values() if len(idxs) > 1 for i in idxs}
 for idx, rec in enumerate(records):
-    refs = rec.pop('_refs', [])
+    refs = sorted(rec.pop('_refs', ()))
     if idx in ambiguous and refs:
         rec['v'] = refs
 write('names.json.bz2', {'r': records, 'i': by_id})

@@ -3,9 +3,10 @@ name: Build Android Test Build
 
 # Android test builds for trying changes on a phone before they reach Stable.
 #
-# A push to the `test` branch (or any `dev/**` branch) builds the APK and posts
-# it as a PRE-release named "Test build: <branch>" (tag test-<branch>). It is
-# replaced on every push to that branch, and removed when a dev/** branch is
+# Manual only: Actions > "Build Android Test Build" > Run workflow builds the chosen
+# branch and posts it as a PRE-release named "Test build: <branch>" (tag test-<branch>).
+# Pushes no longer build a test APK. A build is
+# replaced each time it is run for that branch, and removed when a dev/** branch is
 # deleted. It is signed with the same release key as real releases (when the
 # keystore secrets are set), so it installs over the app without losing notes,
 # and it carries the latest release's version code so a later real release can
@@ -14,12 +15,6 @@ name: Build Android Test Build
 # These builds skip the analyze/test gate that real releases use: they exist to
 # try a change quickly. "Run workflow" builds any branch the same way.
 on:
-  push:
-    branches: [test, 'dev/**']
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.vscode/**'
   delete:
   workflow_dispatch:
 

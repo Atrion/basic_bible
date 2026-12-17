@@ -253,6 +253,33 @@ void main() {
       );
     });
 
+    test('every person under a number is kept, so John can be told apart', () {
+      final john = _bundledNames().lookup(const StrongsId(false, 2491));
+      expect(john.length, greaterThanOrEqualTo(4));
+      const kind = 'Proper Name (Masculine) of a Person';
+      final baptist = relevantStrongsNames(john, kind, verse: 'MAT.3.1');
+      expect(baptist.single.brief, contains('Baptist'));
+      final apostle = relevantStrongsNames(john, kind, verse: 'MAT.4.21');
+      expect(apostle.single.brief, contains('Zebedee'));
+    });
+
+    test('every number the KJV tags in a verse has a word listed for it', () {
+      // Matthew 1:22 "spoken": STEP numbers ῥηθέν G2046, the KJV G4483.
+      final ids = _bundledBook('MAT').wordsOf(1, 22).map((w) => w.id.key);
+      expect(ids, containsAll(['G2046', 'G4483']));
+    });
+
+    test('STEP-only Greek words are listed under the KJV number', () {
+      // Mark 1:16 "casting": the KJV tags βάλλω G906, STEP has ἀμφιβάλλω.
+      final words = _bundledBook('MRK').wordsOf(1, 16);
+      expect(
+        words.where((w) => w.id.key == 'G906').map((w) => w.form),
+        contains('ἀμφιβάλλοντας'),
+      );
+      final you = _bundled(hebrew: false).lookup(const StrongsId(false, 5209))!;
+      expect(you.partOfSpeech, contains('Pronoun'));
+    });
+
     test('Textus Receptus words and contracted words are kept', () {
       // "David the king begat" (Matthew 1:6): "the king" is in the TR only.
       final king = _bundledBook('MAT')
@@ -262,6 +289,26 @@ void main() {
       // κἀκεῖ is "and" + "there" in one word, so both numbers find it.
       final ids = _bundledBook('MAT').wordsOf(5, 23).map((w) => w.id.key);
       expect(ids, containsAll(['G2532', 'G1563']));
+    });
+
+    test('dictionary text has no editorial notes or unbalanced brackets', () {
+      for (final hebrew in [true, false]) {
+        final lexicon = _bundled(hebrew: hebrew);
+        final max = hebrew ? 8674 : 5624;
+        for (var n = 1; n <= max; n++) {
+          final entry = lexicon.lookup(StrongsId(hebrew, n));
+          if (entry == null) continue;
+          for (final text in [entry.origin, entry.definition]) {
+            if (text == null) continue;
+            expect(text, isNot(contains('corrected to')), reason: entry.id.key);
+            expect(
+              '('.allMatches(text).length,
+              equals(')'.allMatches(text).length),
+              reason: '${entry.id.key}: $text',
+            );
+          }
+        }
+      }
     });
 
     test('brackets around disputed passages are not part of the word', () {
