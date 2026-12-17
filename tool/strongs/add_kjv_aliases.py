@@ -112,6 +112,26 @@ for kjv, counts in seen.items():
     if best and counts[best] / total[kjv] >= 0.8:
         linked_alias[kjv] = best
 
+# KJV numbers that STEP always writes under a sibling number (checked against every verse that
+# has them: the STEP word is present in 70-100% of the verses where the KJV tag is missing).
+MANUAL_ALIAS = {
+    'G4483': 'G2046',   # ῥέω "spoken" -> ἐρέω
+    'G3415': 'G3403',   # μνάομαι -> μιμνήσκω
+    'G2909': 'G2908',   # κρείττων -> κρεῖσσον
+    'G4053': 'G4055',   # περισσός -> περισσότερος
+    'G1636': 'G1638',   # ἐλαία -> ἐλαιών
+    'G2036': 'G3004',   # ἔπω -> λέγω
+    'G1492': 'G2396',   # εἴδω -> ἴδε "behold"
+    'H2004': 'H9039',   # הֵן "they (f)" written as a suffix
+    'H2007': 'H9039',
+    'H1992': 'H9038',   # הֵם "they" written as a suffix
+    'H2895': 'H2896',   # טוֹב
+    'H1123': 'H1247',   # בֵּן -> Aramaic בַּר "son"
+}
+for _kjv, _sid in MANUAL_ALIAS.items():
+    if _kjv in lex:
+        linked_alias[_kjv] = _sid
+
 added = collections.Counter()
 for bk, ch, vn, spans in rows:
     data = book(bk.upper())['v'].get(f'{ch}.{vn}')
@@ -139,6 +159,23 @@ for bk, ch, vn, spans in rows:
             if kjv[0] == 'G':  # several forms of the headword: prefer the one that starts alike
                 lemma = greek_key(lex[kjv]['w'])[:2]
                 found.sort(key=lambda w: greek_key(w.split('|')[1])[:2] != lemma)
+        if not found and kjv[0] == 'G':
+            # STEP's own extra Greek numbers (G6xxx, Abbott-Smith words Strong's lacks: ἀμφιβάλλω "cast
+            # around" for the KJV's βάλλω) have no dictionary entry here; take the one whose form contains
+            # the KJV word's stem.
+            stem = greek_key(lex[kjv]['w'])[:-2]
+            if len(stem) >= 3:
+                orphans = [w for w in words if w.split('|')[0] not in lex and stem in greek_key(w.split('|')[1])]
+                if len(orphans) == 1:
+                    found = orphans
+                    added['orphan'] += 1
+        if not found and lex[kjv].get('w'):
+            # STEP's text has no such word (the KJV follows a different Greek or Hebrew text, or STEP
+            # numbers it another way). The KJV still tags it, so list the dictionary form, unparsed.
+            parts_new = '|'.join([kjv, lex[kjv]['w'], lex[kjv].get('t') or '', ''])
+            extra.append(parts_new)
+            added['fallback'] += 1
+            continue
         for w in found[:wanted[kjv]]:  # as many words as the KJV tagged
             parts = w.split('|')
             extra.append('|'.join([kjv] + parts[1:]))
