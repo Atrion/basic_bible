@@ -18,6 +18,7 @@ import 'package:basic_bible/src/features/annotations/presentation/note_editor_sc
 import 'package:basic_bible/src/features/library/data/app_bible_repository.dart';
 import 'package:basic_bible/src/features/memory/presentation/memory_entry_points.dart';
 import 'package:basic_bible/src/features/reader/application/continuous_reader_controller.dart';
+import 'package:basic_bible/src/features/reader/application/selection_copy_text.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/bible_library_view_models.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/current_chapter_view_model.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/reader_preferences_view_models.dart';
@@ -345,14 +346,16 @@ class _BibleViewerTabState extends ConsumerState<BibleViewerTab> {
                   ),
             loading: () => const _LoadingView(),
             error: (error, stack) => _ErrorView(
-              message: AppLocalizations.of(context)!
-                  .readerErrorMessage(_loadErrorText(context, error)),
+              message: AppLocalizations.of(
+                context,
+              )!.readerErrorMessage(_loadErrorText(context, error)),
             ),
           ),
           loading: () => const _LoadingView(),
           error: (error, stack) => _ErrorView(
-            message: AppLocalizations.of(context)!
-                .failedToLoadBible(_loadErrorText(context, error)),
+            message: AppLocalizations.of(
+              context,
+            )!.failedToLoadBible(_loadErrorText(context, error)),
           ),
         );
       },

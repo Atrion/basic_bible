@@ -23,6 +23,15 @@ The data was converted to a compact form for this app and the Strong's
 numbers were reduced to their base numbers. Changes were made. Tyndale House
 and STEPBible.org do not endorse this app.
 
+Also used (assets/strongs/esv_tags.json.bz2): STEP Bible's ESV tagging (TTESV,
+Tyndale House, Cambridge, CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/).
+This app is free and non-commercial; the tags must not be used commercially.
+The file lists, by word position, which Strong's number belongs to which word
+of the ESV 2011/2016. It contains none of the ESV's text, which belongs to
+Crossway and is neither bundled nor downloaded by this app. The tags are applied
+only to an ESV file the reader imports themselves. Changes were made: the file
+was converted to a compact form and its numbers reduced to their base numbers.
+
 The Greek full definitions shown in this app are from Abbott-Smith's Manual
 Greek Lexicon of the New Testament (1922), which is in the public domain.
 The Hebrew definition text that STEP Bible takes from the Brown-Driver-Briggs

@@ -39,7 +39,46 @@ AnnotationNumbering _numbering(String reader) =>
       toTranslation: reader,
     );
 
+UserAnnotation _highlight(List<AnnotationVerseLink> verses) => UserAnnotation(
+  type: UserAnnotationType.highlight,
+  primaryVerse: verses.first,
+  linkedVerses: verses.skip(1).toList(),
+  highlightColorValue: 0xFFFFEB3B,
+  createdAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+);
+
 void main() {
+  group('recolouring or clearing a highlight made in another translation', () {
+    test('Vulgate Psalm 22:1 is cleared when KJV Psalm 23:1 is selected', () {
+      final highlight = _highlight([_link('PSA', 22, 1, 'vulg')]);
+      final result = removeReferencesFromStandaloneHighlight(highlight, [
+        _ref('PSA', 23, 1),
+      ], numbering: _numbering('kjv'));
+      expect(result, isNull);
+    });
+
+    test('only the selected verse of a grouped highlight is taken out', () {
+      final highlight = _highlight([
+        _link('PSA', 22, 1, 'vulg'),
+        _link('PSA', 22, 2, 'vulg'),
+      ]);
+      final result = removeReferencesFromStandaloneHighlight(highlight, [
+        _ref('PSA', 23, 1),
+      ], numbering: _numbering('kjv'));
+      expect(result, isNotNull);
+      expect(result!.allVerses.map((l) => l.verse), [2]);
+    });
+
+    test('with notes limited to one translation nothing else is touched', () {
+      final highlight = _highlight([_link('PSA', 22, 1, 'vulg')]);
+      final result = removeReferencesFromStandaloneHighlight(highlight, [
+        _ref('PSA', 22, 1),
+      ], translationId: 'kjv');
+      expect(result, same(highlight));
+    });
+  });
+
   group('notes shown across translations', () {
     final hebrewNote = _link('JOL', 3, 1, 'wlc');
 

@@ -1,3 +1,4 @@
+import 'package:basic_bible/src/features/strongs/data/esv_tagger.dart';
 import 'package:basic_bible/src/utils/app_strings.dart';
 import 'package:basic_bible/src/features/library/data/bible_parser_worker.dart';
 import 'package:basic_bible/src/features/library/data/bible_archive_support.dart';
@@ -142,6 +143,15 @@ class AppBibleImportService {
       translationId: normalizedId,
     );
 
+    // An ESV the reader brings gets STEP's Strong's tags (see esv_tagger.dart).
+    final importedBooks = request.format == BibleFormat.sqlite
+        ? request.importedBooks
+        : await tagEsvIfNeeded(
+            id: normalizedId,
+            name: request.name,
+            books: request.importedBooks,
+          );
+
     final translation = BibleTranslation(
       id: normalizedId,
       name: request.name.trim(),
@@ -163,7 +173,7 @@ class AppBibleImportService {
         normalizedId,
       );
       final translationDb = await _dbManager.open(normalizedId, path);
-      await translationDb.insertBible(request.importedBooks);
+      await translationDb.insertBible(importedBooks);
     }
 
     await _db.upsertInstalledTranslation(
@@ -173,7 +183,7 @@ class AppBibleImportService {
       parserVersion: kCurrentParserVersion,
     );
 
-    return (translation: translation, books: request.importedBooks);
+    return (translation: translation, books: importedBooks);
   }
 
   /// Convenience: prepare + import in one call using the suggested defaults.

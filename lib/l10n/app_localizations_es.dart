@@ -262,42 +262,42 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get searchTranslationsHint => 'Search translations...';
+  String get searchTranslationsHint => 'Buscar traducciones…';
 
   @override
-  String get downloadedSectionHeader => 'Downloaded';
+  String get downloadedSectionHeader => 'Descargadas';
 
   @override
-  String get availableSectionHeader => 'Available';
+  String get availableSectionHeader => 'Disponibles';
 
   @override
-  String get downloadAction => 'Download';
+  String get downloadAction => 'Descargar';
 
   @override
-  String get openForSessionAction => 'Open for session';
+  String get openForSessionAction => 'Abrir para esta sesión';
 
   @override
   String openedForSessionMessage(Object name) {
-    return '$name opened for this session.';
+    return '$name abierta para esta sesión.';
   }
 
   @override
   String couldNotOpenTranslation(Object error) {
-    return 'Could not open translation: $error';
+    return 'No se pudo abrir la traducción: $error';
   }
 
   @override
   String downloadedTranslationMessage(Object name) {
-    return '$name downloaded.';
+    return '$name descargada.';
   }
 
   @override
   String couldNotDownloadTranslation(Object error) {
-    return 'Could not download translation: $error';
+    return 'No se pudo descargar la traducción: $error';
   }
 
   @override
-  String get importNotAvailableOnWeb => 'Importing local Bible files is not available in the browser yet.';
+  String get importNotAvailableOnWeb => 'La importación de archivos bíblicos locales aún no está disponible en el navegador.';
 
   @override
   String get languageFilterLabel => 'Idioma';
@@ -1240,7 +1240,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsHighlightStrongsSubtitle =>
-      'Subrayar y colorear las palabras que la fuente vincula a números de Strong, y tocar una para abrir su entrada del diccionario. Activado por defecto.';
+      'Subrayar y colorear las palabras que la fuente vincula a números de Strong, y tocar una para abrir su entrada del diccionario.';
 
   @override
   String get settingsBracketAdditionsTitle => 'Poner entre corchetes las adiciones del traductor';
@@ -1813,6 +1813,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get strongsQere => 'Corrección del escriba (Qere)';
 
   @override
+  String get strongsOtherReadings => 'Otras lecturas';
+
+  @override
+  String get strongsKetiv => 'Texto escrito (Ketiv)';
+
+  @override
   String get lsjTitle => 'Entrada completa del LSJ (griego clásico)';
 
   @override
@@ -1867,6 +1873,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsStrongsNamesSubtitle =>
       'Para los nombres, mostrar quién o dónde es: familia, tribu y una breve descripción.';
+
+  @override
+  String get settingsStrongsVariantsTitle =>
+      'Mostrar otras lecturas en las entradas de Strong';
+
+  @override
+  String get settingsStrongsVariantsSubtitle =>
+      'Mostrar cómo leen una palabra otras ediciones griegas y la forma escrita (Ketiv) donde el hebreo tiene una corrección del escriba.';
 
   @override
   String get strongsStepCredit =>
@@ -2727,4 +2741,237 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get memoryUndo => 'Deshacer';
+
+  @override
+  String get settingsBibleViewerSubtitle =>
+      'Nombres de libros, estilos de negrita y subrayado, vista dividida';
+
+  @override
+  String get settingsSyncBackupTitle => 'Sincronización y copia de seguridad';
+
+  @override
+  String get settingsSyncBackupSubtitle =>
+      'Inicio de sesión de Google, qué se sincroniza, almacenamiento usado, copia de notas y oraciones';
+
+  @override
+  String get settingsAboutHelpTitle => 'Acerca de y ayuda';
+
+  @override
+  String get settingsAboutHelpSubtitle =>
+      'Acerca de, créditos, ayuda, código fuente';
+
+  @override
+  String get settingsLegalPrivacyTitle => 'Aviso legal y privacidad';
+
+  @override
+  String get settingsLegalPrivacySubtitle =>
+      'Licencias, avisos legales, política de privacidad, términos';
+
+  @override
+  String get creditsTitle => 'Créditos y agradecimientos';
+
+  @override
+  String get settingsMoreTranslationsTitle => 'Más traducciones';
+
+  @override
+  String get settingsMoreTranslationsSubtitle =>
+      'Mostrar también en la pantalla de versiones las traducciones de eBible.org (más de mil, en muchos idiomas). Compruebe los derechos de cada traducción antes de compartirla.';
+
+  @override
+  String get aboutSourceCode => 'Código fuente';
+
+  @override
+  String get aboutOriginalProject => 'Proyecto original';
+
+  @override
+  String get aboutLegalese =>
+      'Gratuita y de código abierto bajo la licencia Apache 2.0.\nCreada y mantenida por From Gravel Hill Enterprises.\nBasada en Basic Bible, creada por PopGTN.\nEl aviso de licencia y derechos de cada traducción de la Biblia se muestra junto a su texto.';
+
+  @override
+  String get pickerBackToChapters => 'Volver a los capítulos';
+
+  @override
+  String get pickerOpenChapter => 'Abrir capítulo';
+
+  @override
+  String get pickerPickVerse => 'Elegir un versículo';
+
+  @override
+  String get pickerNoVerses =>
+      'No hay versículos para elegir. Use «Abrir capítulo» para leerlo.';
+
+  @override
+  String get syncWhatIsSynced => 'Qué se sincroniza';
+
+  @override
+  String get syncStoredInDrive =>
+      'Se guarda en una carpeta oculta de la aplicación en su propio Google Drive. Solo esta aplicación puede verla.';
+
+  @override
+  String get syncSignInHint =>
+      'Inicie sesión arriba para sincronizar. Hasta entonces todo permanece solo en este dispositivo.';
+
+  @override
+  String get syncTotalInDrive => 'Total en Google Drive';
+
+  @override
+  String get syncDriveUsageError =>
+      'No se pudo leer el uso de Drive. Pruebe «Sincronizar ahora».';
+
+  @override
+  String get syncCalculating => 'Calculando…';
+
+  @override
+  String get syncNothingReadYet => 'Aún no se ha leído nada';
+
+  @override
+  String get syncNothingStored => 'Nada guardado';
+
+  @override
+  String get syncStateSyncing => 'Sincronizando';
+
+  @override
+  String get syncStateOff => 'Desactivado en este dispositivo';
+
+  @override
+  String get syncLineOnDevice => 'En este dispositivo';
+
+  @override
+  String get syncLineInDrive => 'En Google Drive';
+
+  @override
+  String get syncReadingPositionNote =>
+      'Otro dispositivo solo ofrece continuar donde lo dejó; nunca salta por sí solo.';
+
+  @override
+  String get syncNotesToolsTitle => 'Copia de notas y herramientas';
+
+  @override
+  String get syncNotesToolsSubtitle =>
+      'Exportar, importar, limpiar o restablecer las notas de este dispositivo';
+
+  @override
+  String syncNoteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notas',
+      one: '1 nota',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncPrayerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count oraciones',
+      one: '1 oración',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncPassageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pasajes',
+      one: '1 pasaje',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncSettingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ajustes',
+      one: '1 ajuste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncDeletionMarkers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count marcas de eliminación',
+      one: '1 marca de eliminación',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get creditsThanksTitle => 'Gracias, PopGTN';
+
+  @override
+  String get creditsThanksBody =>
+      'From Gravel Hill Bible está construida sobre Basic Bible, creada por PopGTN (Joshua Mckenna). Él creó la aplicación de la que surgió esta, la compartió abiertamente bajo la licencia Apache 2.0 e inspiró el rumbo que ha tomado. Sin su trabajo, esta aplicación no existiría.';
+
+  @override
+  String get creditsBuiltTitle => 'Lo que creó PopGTN';
+
+  @override
+  String get creditsBuilt1 =>
+      'El lector de la Biblia, en vista de lista de versículos y de documento';
+
+  @override
+  String get creditsBuilt2 => 'Notas, resaltados y etiquetas';
+
+  @override
+  String get creditsBuilt3 => 'El catálogo de traducciones y las descargas';
+
+  @override
+  String get creditsBuilt4 =>
+      'El lector en vista dividida y la búsqueda bíblica';
+
+  @override
+  String get creditsBuilt5 => 'Sincronización de notas con Google Drive';
+
+  @override
+  String get creditsBuilt6 => 'Enlaces que abren un versículo en el lector';
+
+  @override
+  String get creditsBuilt7 =>
+      'El analizador de textos bíblicos USFX, OSIS, Zefania y USFM';
+
+  @override
+  String get creditsFindTitle => 'Encuentre su trabajo';
+
+  @override
+  String get creditsLinkPopGtn => 'PopGTN en GitHub';
+
+  @override
+  String get creditsLinkBasicBible => 'Basic Bible, la aplicación original';
+
+  @override
+  String get creditsLinkParser =>
+      'El analizador bíblico (bible_parser_flutter)';
+
+  @override
+  String get creditsLinkData => 'Datos de traducciones (bible-data)';
+
+  @override
+  String get creditsStrongsTitle => 'Diccionario de Strong';
+
+  @override
+  String get creditsLinkOpenScriptures =>
+      'Diccionarios de Strong de OpenScriptures';
+
+  @override
+  String get creditsLinkStep => 'Datos de STEP Bible (STEPBible.org)';
+
+  @override
+  String get creditsThisVersionTitle => 'Esta versión';
+
+  @override
+  String get creditsBuiltBy =>
+      'Creada y mantenida por From Gravel Hill Enterprises.';
+
+  @override
+  String get creditsLicenses => 'Licencias de código abierto';
 }

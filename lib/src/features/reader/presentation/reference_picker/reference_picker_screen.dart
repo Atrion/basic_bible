@@ -954,7 +954,7 @@ class _ReferenceSelectionPanel extends StatelessWidget {
           Row(
             children: [
               IconButton(
-                tooltip: 'Back to chapters',
+                tooltip: AppLocalizations.of(context)!.pickerBackToChapters,
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.arrow_back),
                 onPressed: onBackToChapters,
@@ -971,12 +971,15 @@ class _ReferenceSelectionPanel extends StatelessWidget {
               ),
               TextButton(
                 onPressed: onChapterSelect,
-                child: const Text('Open chapter'),
+                child: Text(AppLocalizations.of(context)!.pickerOpenChapter),
               ),
             ],
           ),
           SizedBox(height: compact ? 6 : 10),
-          _ReferenceSectionLabel(label: 'Pick a verse', compact: compact),
+          _ReferenceSectionLabel(
+            label: AppLocalizations.of(context)!.pickerPickVerse,
+            compact: compact,
+          ),
           const SizedBox(height: 10),
           if (!versesLoaded)
             const Center(
@@ -991,7 +994,7 @@ class _ReferenceSelectionPanel extends StatelessWidget {
             )
           else if (selectedChapterModel.verses.isEmpty)
             Text(
-              'There are no verses to choose from. Use Open chapter to read it.',
+              AppLocalizations.of(context)!.pickerNoVerses,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onSurfaceVariant,
               ),

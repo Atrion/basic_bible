@@ -1,3 +1,4 @@
+import 'package:basic_bible/src/features/strongs/data/esv_tagger.dart';
 import 'package:basic_bible/src/features/strongs/models/strongs_models.dart';
 import 'package:basic_bible/src/utils/app_strings.dart';
 

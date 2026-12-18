@@ -253,10 +253,17 @@ bool annotationHoldsAllVerses(
   );
 }
 
+/// [annotation] without the verses in [references], or `null` when nothing is
+/// left. [translationId] and [numbering] decide what counts as the same verse
+/// exactly as they do for [annotationVerseLinkMatchesReference]: pass the
+/// reader's own translation to trim only its highlights, or pass `null` with
+/// the reader's [numbering] to trim a highlight made in another translation
+/// as it is shown in this one.
 UserAnnotation? removeReferencesFromStandaloneHighlight(
   UserAnnotation annotation,
   Iterable<BibleReference> references, {
-  required String translationId,
+  String? translationId,
+  AnnotationNumbering? numbering,
 }) {
   if (!annotation.isHighlightOnly) return annotation;
 
@@ -266,6 +273,7 @@ UserAnnotation? removeReferencesFromStandaloneHighlight(
         link,
         reference,
         translationId: translationId,
+        numbering: numbering,
       ),
     );
   }).toList();

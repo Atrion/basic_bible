@@ -4,13 +4,6 @@ import 'package:basic_bible/src/widgets/open_external_link.dart';
 import 'package:flutter/material.dart';
 
 const String _appName = 'From Gravel Hill Bible';
-const String _legalese =
-    'Free and open source under the Apache License 2.0.\n'
-    'Built and maintained by From Gravel Hill Enterprises.\n'
-    'Built on Basic Bible, created by PopGTN.\n'
-    'The license and rights notice for each Bible translation is shown with '
-    'its text.';
-
 Widget _appIcon() => ClipRRect(
   borderRadius: BorderRadius.circular(12),
   child: Image.asset('assets/icon/app_icon.png', width: 48, height: 48),
@@ -24,7 +17,7 @@ void showAppAbout(BuildContext context) {
     applicationName: _appName,
     applicationVersion: appVersion.isEmpty ? null : appVersion,
     applicationIcon: _appIcon(),
-    applicationLegalese: _legalese,
+    applicationLegalese: t.aboutLegalese,
     children: [
       const SizedBox(height: 16),
       Text(t.aboutDescription),
@@ -40,12 +33,12 @@ void showAppAbout(BuildContext context) {
           TextButton.icon(
             onPressed: () => openExternalLink(appRepositoryUrl),
             icon: const Icon(Icons.code, size: 18),
-            label: const Text('Source code'),
+            label: Text(t.aboutSourceCode),
           ),
           TextButton.icon(
             onPressed: () => openExternalLink(originalProjectUrl),
             icon: const Icon(Icons.favorite_border, size: 18),
-            label: const Text('Original project'),
+            label: Text(t.aboutOriginalProject),
           ),
         ],
       ),
@@ -56,6 +49,7 @@ void showAppAbout(BuildContext context) {
 /// The open-source licenses page: every pub package and the Flutter engine
 /// (collected by Flutter at build time) plus registerAdditionalLicenses().
 void showAppLicenses(BuildContext context) {
+  final t = AppLocalizations.of(context)!;
   showLicensePage(
     context: context,
     applicationName: _appName,
@@ -64,6 +58,6 @@ void showAppLicenses(BuildContext context) {
       padding: const EdgeInsets.all(8),
       child: _appIcon(),
     ),
-    applicationLegalese: _legalese,
+    applicationLegalese: t.aboutLegalese,
   );
 }

@@ -15,124 +15,107 @@ class CreditsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(),
-        title: const Text('Credits & Thanks'),
+        title: Text(l10n.creditsTitle),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16).withSystemBottom(context),
         children: [
           Text(
-            'Thank you, PopGTN',
+            l10n.creditsThanksTitle,
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'From Gravel Hill Bible is built on Basic Bible, created by '
-            'PopGTN (Joshua Mckenna). He built the app this one grew from, '
-            'shared it openly under the Apache License 2.0, and inspired the '
-            'direction this app has taken. Without his work, this app would '
-            'not exist.',
-          ),
+          Text(l10n.creditsThanksBody),
           const SizedBox(height: 20),
           Text(
-            'What PopGTN built',
+            l10n.creditsBuiltTitle,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
-          const _Credit(
-            Icons.menu_book,
-            'The Bible reader, in verse-list and document views',
-          ),
-          const _Credit(Icons.edit_note, 'Notes, highlights and labels'),
-          const _Credit(
-            Icons.download,
-            'The translation catalog and downloads',
-          ),
-          const _Credit(
-            Icons.vertical_split,
-            'The split-view reader and Bible search',
-          ),
-          const _Credit(Icons.cloud_sync, 'Google Drive sync for notes'),
-          const _Credit(Icons.link, 'Links that open a verse in the reader'),
-          const _Credit(
-            Icons.code,
-            'The Bible parser for USFX, OSIS, Zefania and USFM texts',
-          ),
+          _Credit(Icons.menu_book, l10n.creditsBuilt1),
+          _Credit(Icons.edit_note, l10n.creditsBuilt2),
+          _Credit(Icons.download, l10n.creditsBuilt3),
+          _Credit(Icons.vertical_split, l10n.creditsBuilt4),
+          _Credit(Icons.cloud_sync, l10n.creditsBuilt5),
+          _Credit(Icons.link, l10n.creditsBuilt6),
+          _Credit(Icons.code, l10n.creditsBuilt7),
           const SizedBox(height: 12),
           Text(
-            'Find his work',
+            l10n.creditsFindTitle,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),
           ),
           _LinkTile(
             icon: Icons.person_outline,
-            title: 'PopGTN on GitHub',
+            title: l10n.creditsLinkPopGtn,
             url: 'https://github.com/PopGTN',
           ),
           _LinkTile(
             icon: Icons.favorite_border,
-            title: 'Basic Bible, the original app',
+            title: l10n.creditsLinkBasicBible,
             url: originalProjectUrl,
           ),
           _LinkTile(
             icon: Icons.code,
-            title: 'The Bible parser (bible_parser_flutter)',
+            title: l10n.creditsLinkParser,
             url: 'https://github.com/PopGTN/bible_parser_flutter',
           ),
           _LinkTile(
             icon: Icons.library_books_outlined,
-            title: 'Translation data (bible-data)',
+            title: l10n.creditsLinkData,
             url: 'https://github.com/PopGTN/bible-data',
           ),
           const Divider(height: 32),
           Text(
-            "Strong's dictionary",
+            l10n.creditsStrongsTitle,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            AppLocalizations.of(context)!.strongsLexiconCredit,
+            l10n.strongsLexiconCredit,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colors.onSurfaceVariant,
             ),
           ),
           _LinkTile(
             icon: Icons.menu_book_outlined,
-            title: 'OpenScriptures Strong\'s dictionaries',
+            title: l10n.creditsLinkOpenScriptures,
             url: 'https://github.com/openscriptures/strongs',
           ),
           const SizedBox(height: 8),
           Text(
-            AppLocalizations.of(context)!.strongsStepCredit,
+            l10n.strongsStepCredit,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colors.onSurfaceVariant,
             ),
           ),
           _LinkTile(
             icon: Icons.menu_book_outlined,
-            title: 'STEP Bible data (STEPBible.org)',
+            title: l10n.creditsLinkStep,
             url: 'https://stepbible.github.io/STEPBible-Data/',
           ),
           const Divider(height: 32),
           Text(
-            'This version',
+            l10n.creditsThisVersionTitle,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            'Built and maintained by From Gravel Hill Enterprises.',
+            l10n.creditsBuiltBy,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colors.onSurfaceVariant,
             ),
@@ -145,7 +128,7 @@ class CreditsScreen extends StatelessWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.description_outlined),
-            title: const Text('Open-source licenses'),
+            title: Text(l10n.creditsLicenses),
             onTap: () => showAppLicenses(context),
           ),
         ],

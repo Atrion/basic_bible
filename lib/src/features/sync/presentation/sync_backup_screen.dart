@@ -52,7 +52,7 @@ class SyncBackupScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(fallbackRoute: '/home'),
-        title: const Text('Sync & Backup'),
+        title: Text(t.settingsSyncBackupTitle),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -68,7 +68,7 @@ class SyncBackupScreen extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'What is synced',
+                  t.syncWhatIsSynced,
                   style: theme.textTheme.titleLarge,
                 ),
               ),
@@ -79,11 +79,7 @@ class SyncBackupScreen extends ConsumerWidget {
             ],
           ),
           Text(
-            signedIn
-                ? 'Stored in a hidden app folder in your own Google Drive. '
-                      'Only this app can see it.'
-                : 'Sign in above to sync. Until then everything stays on '
-                      'this device only.',
+            signedIn ? t.syncStoredInDrive : t.syncSignInHint,
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
@@ -99,10 +95,8 @@ class SyncBackupScreen extends ConsumerWidget {
             Card(
               child: ListTile(
                 leading: const Icon(Icons.cloud_outlined),
-                title: const Text('Total in Google Drive'),
-                subtitle: usage.hasError
-                    ? const Text('Could not read Drive usage. Try Sync now.')
-                    : null,
+                title: Text(t.syncTotalInDrive),
+                subtitle: usage.hasError ? Text(t.syncDriveUsageError) : null,
                 trailing: report != null
                     ? Text(
                         formatBytes(report.totalBytes),
@@ -158,27 +152,26 @@ class _SyncCard extends ConsumerWidget {
     SyncDataType.memoryVerses => Icons.psychology_outlined,
   };
 
-  String? _local(WidgetRef ref) {
+  String? _local(WidgetRef ref, AppLocalizations t) {
     switch (type) {
       case SyncDataType.notes:
         final notes = ref.watch(annotationStorageSummaryProvider).asData?.value;
-        if (notes == null) return 'Calculating…';
-        return '${notes.activeNotes} '
-            '${notes.activeNotes == 1 ? 'note' : 'notes'}'
+        if (notes == null) return t.syncCalculating;
+        return '${t.syncNoteCount(notes.activeNotes)}'
             ' • ${formatBytes(notes.databaseBytes)}';
       case SyncDataType.prayerList:
         final f = ref.watch(localSyncFactsProvider).prayer;
-        return '${f.items} ${f.items == 1 ? 'prayer' : 'prayers'}'
+        return '${t.syncPrayerCount(f.items)}'
             ' • ${formatBytes(f.bytes)}';
       case SyncDataType.settings:
         final f = ref.watch(localSyncFactsProvider).settings;
-        return '${f.items} settings • ${formatBytes(f.bytes)}';
+        return '${t.syncSettingsCount(f.items)} • ${formatBytes(f.bytes)}';
       case SyncDataType.readingPosition:
         return ref.watch(localSyncFactsProvider).positionLabel ??
-            'Nothing read yet';
+            t.syncNothingReadYet;
       case SyncDataType.memoryVerses:
         final count = ref.watch(memoryVersesProvider).length;
-        return '$count ${count == 1 ? 'passage' : 'passages'}';
+        return t.syncPassageCount(count);
       case SyncDataType.hymnFavorites:
       case SyncDataType.hymnBooks:
       case SyncDataType.importedHymnBooks:
@@ -186,15 +179,14 @@ class _SyncCard extends ConsumerWidget {
     }
   }
 
-  String _cloudText() {
+  String _cloudText(AppLocalizations t) {
     final usage = cloud;
-    if (usage == null) return cloudLoading ? '…' : 'Nothing stored';
-    if (usage.files == 0) return 'Nothing stored';
-    final noun = type == SyncDataType.notes ? 'note' : null;
-    final count = noun == null
+    if (usage == null) return cloudLoading ? '…' : t.syncNothingStored;
+    if (usage.files == 0) return t.syncNothingStored;
+    final count = type != SyncDataType.notes
         ? ''
-        : '${usage.liveFiles} ${usage.liveFiles == 1 ? noun : '${noun}s'}'
-              '${usage.deletedFiles > 0 ? ' + ${usage.deletedFiles} deletion markers' : ''}'
+        : '${t.syncNoteCount(usage.liveFiles)}'
+              '${usage.deletedFiles > 0 ? ' + ${t.syncDeletionMarkers(usage.deletedFiles)}' : ''}'
               ' • ';
     return '$count${formatBytes(usage.bytes)}';
   }
@@ -203,7 +195,7 @@ class _SyncCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final local = _local(ref);
+    final local = _local(ref, t);
 
     return Card(
       child: Padding(
@@ -222,7 +214,7 @@ class _SyncCard extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  syncing ? 'Syncing' : 'Off on this device',
+                  syncing ? t.syncStateSyncing : t.syncStateOff,
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: syncing
                         ? theme.colorScheme.readablePrimary
@@ -232,14 +224,13 @@ class _SyncCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 6),
-            if (local != null) _Line('On this device', local),
-            if (signedIn) _Line('In Google Drive', _cloudText()),
+            if (local != null) _Line(t.syncLineOnDevice, local),
+            if (signedIn) _Line(t.syncLineInDrive, _cloudText(t)),
             if (type == SyncDataType.readingPosition)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Another device only offers to continue where you stopped; '
-                  'it never jumps by itself.',
+                  t.syncReadingPositionNote,
                   style: theme.textTheme.bodySmall,
                 ),
               ),
@@ -319,15 +310,18 @@ class _NotesTools extends StatelessWidget {
   const _NotesTools();
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-    child: const ExpansionTile(
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: EdgeInsets.zero,
-      leading: Icon(Icons.build_outlined),
-      title: Text('Notes backup & tools'),
-      subtitle: Text('Export, import, clean up or reset notes on this device'),
-      children: [NotesBackupTiles(showStorage: false)],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.build_outlined),
+        title: Text(t.syncNotesToolsTitle),
+        subtitle: Text(t.syncNotesToolsSubtitle),
+        children: const [NotesBackupTiles(showStorage: false)],
+      ),
+    );
+  }
 }

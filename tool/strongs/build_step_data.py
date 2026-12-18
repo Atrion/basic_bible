@@ -10,7 +10,9 @@ which this script enriches). Outputs, all bzip2-compressed JSON in assets/strong
   lexicon_h / lexicon_g .json.bz2   + g modern gloss, a Abbott-Smith definition
                                     (Greek, public domain), m part of speech
   words/<BOOK>.json.bz2             per-verse words (TAHOT Hebrew OT, TAGNT Greek
-                                    NT, the KJV/TR text), one file per book
+                                    NT: every word of every Greek edition, with the
+                                    editions that have it, other readings, and the
+                                    Hebrew Ketiv), one file per book
   names.json.bz2                    people and places (TIPNR)
 
 Everything is bzip2-compressed JSON, read in the app with the archive package.
@@ -415,6 +417,25 @@ def expand_code(code, codes):
     return text.replace('Conjunction+Imperfect', 'Consecutive Imperfect')
 
 
+def clean_variant(text):
+    """One variant reading as short plain text. STEP writes a meaning variant as
+    'form (t=translit) gloss - G0300=CODE in: TR+Byz' and a spelling variant as
+    'Tyn+WH: Δαυεὶδ ; +TR: Δαβὶδ ;'. Both become 'form (translit) gloss [in TR+Byz]' style
+    pieces with no field separators."""
+    text = text.strip()
+    if not text:
+        return ''
+    m = re.match(r'^(\S+)\s*\(t=([^)]*)\)\s*(.*?)\s*-\s*[GH]\d+\S*(?:\s+in:\s*(.*))?$', text)
+    if m:
+        form, translit, gloss, eds = m.groups()
+        text = f"{form} ({translit}) {gloss}".strip() + (f" [{eds.strip()}]" if eds else '')
+    else:
+        parts = [re.sub(r'^\+', '', p.strip()) for p in text.split(';')]
+        text = ' · '.join(p for p in parts if p)
+    text = re.sub(r'[|;\t]+', ' ', text)
+    return re.sub(r'\s+', ' ', text).strip()
+
+
 def clean_gloss(text):
     """The word's meaning in this verse, as STEP words it: no field or word separators, and
     STEP's own markers ([implied], <not translated>) kept for the reader."""
@@ -427,9 +448,10 @@ GREEK_EDITIONS = ('NA28', 'NA27', 'Tyn', 'SBL', 'WH', 'Treg', 'TR', 'Byz')
 
 
 def build(files, parser, codes):
-    """{book: {'c': {index: expansion}, 'v': {'chapter.verse': 'id|form|translit|code|gloss|editions;...'}}}
-    The gloss and editions are optional trailing fields; editions is '' when every edition
-    has the word (Greek) or the text is the plain Leningrad reading (Hebrew)."""
+    """{book: {'c': {index: expansion}, 'v': {'chapter.verse': 'id|form|translit|code|gloss|editions|variants;...'}}}
+    The gloss, editions and variants are optional trailing fields; editions is '' when every
+    edition has the word (Greek) or the text is the plain Leningrad reading (Hebrew). variants
+    is how other editions (Greek) or the written Ketiv (Hebrew) read this word, in plain text."""
     books = {}
     for path in sorted(src.glob(files)):
         for line in path.read_text(encoding='utf-8-sig').splitlines():
@@ -439,12 +461,12 @@ def build(files, parser, codes):
                 continue
             book, _, cv = key.partition('.')
             entry = books.setdefault(book, {'codes': [], 'index': {}, 'v': {}})
-            for sid, form, translit, code, gloss, editions in parser(cols):
+            for sid, form, translit, code, gloss, editions, variants in parser(cols):
                 sid = ALIASES.get(sid, sid)
                 if code not in entry['index']:
                     entry['index'][code] = len(entry['codes'])
                     entry['codes'].append(code)
-                word = '|'.join([sid, form, translit, str(entry['index'][code]), clean_gloss(gloss), editions])
+                word = '|'.join([sid, form, translit, str(entry['index'][code]), clean_gloss(gloss), editions, variants])
                 word = word.rstrip('|')
                 entry['v'][cv] = entry['v'][cv] + ';' + word if cv in entry['v'] else word
     return {
@@ -470,6 +492,16 @@ def hebrew_words(cols):
     glosses = cols[3].split('/') if len(cols) > 3 else []
     aligned = len(glosses) == len(tags)
     editions = 'Q' if kind.startswith('Q') else ''  # the Qere: a scribal correction (Ketiv noted in STEP)
+    # The Ketiv ('K= pronunciation (consonants) "meaning" (parsing)') is what is written; the
+    # Qere is what is read. STEP gives it in the meaning-variants column.
+    ketiv = ''
+    if editions and len(cols) > 6:
+        m = re.match(r'^K=\s*(\S+)\s+\(([^)]*)\)\s+"([^"]*)"', cols[6].strip())
+        if m:
+            translit_k, written, meaning = m.groups()
+            ketiv = clean_variant(
+                f"{cantillation.sub('', written).replace('/', '').replace(chr(92), '').replace('׃', '')} ({translit_k.replace('/', '')}) {meaning.replace('/ ', ' ').replace('/', '')}"
+            )
     for i, tag in enumerate(tags):
         if '{' not in tag:
             continue
@@ -478,15 +510,14 @@ def hebrew_words(cols):
             continue
         code = morphs[i] if i == 0 else lang + morphs[i]
         gloss = glosses[i] if aligned else (cols[3] if len(cols) > 3 and sum('{' in t for t in tags) == 1 else '')
-        yield sid, form, translit, code, gloss, editions
+        yield sid, form, translit, code, gloss, editions, (ketiv if i == 0 else '')
 
 
 def greek_words(cols):
     if len(cols) < 4:
         return
-    kind = cols[0].split('=')[-1]
-    if 'k' not in kind.lower():  # K: in the Textus Receptus (the KJV's text); k: a minor variant of it
-        return
+    # Every word is kept, including the ones the Textus Receptus (the KJV's text) lacks: their
+    # editions list leaves 'TR' out, which is how the sheet shows they are not in the KJV's Greek.
     m = re.match(r'^(.*?)\s*\((.*)\)\s*$', cols[1])
     form, translit = (m.group(1), m.group(2)) if m else (cols[1], '')
     form = re.sub(r'^[\[(]+', '', form)  # [[Καὶ ... ]] mark passages some manuscripts omit
@@ -495,12 +526,16 @@ def greek_words(cols):
     gloss = cols[2] if len(cols) > 2 else ''
     present = [e for e in (cols[5].split('+') if len(cols) > 5 else []) if e in GREEK_EDITIONS]
     editions = '' if len(present) == len(GREEK_EDITIONS) or not present else '+'.join(present)
+    variants = ' · '.join(
+        v for v in (clean_variant(cols[6]) if len(cols) > 6 else '', clean_variant(cols[7]) if len(cols) > 7 else '') if v
+    )
     for piece in re.split(r'\s*\+\s*', cols[3]):
         sid, _, code = piece.partition('=')
         sid = base_id(sid.strip())
         if sid and code:
-            yield sid, form, translit, code.strip(), gloss, editions
+            yield sid, form, translit, code.strip(), gloss, editions, variants
             gloss = ''  # a contracted word's meaning belongs to its first part
+            variants = ''
 
 
 for files, parser, codes in (

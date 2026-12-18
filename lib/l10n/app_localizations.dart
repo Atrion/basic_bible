@@ -3317,6 +3317,18 @@ abstract class AppLocalizations {
   /// **'Scribal correction (Qere)'**
   String get strongsQere;
 
+  /// No description provided for @strongsOtherReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'Other readings'**
+  String get strongsOtherReadings;
+
+  /// No description provided for @strongsKetiv.
+  ///
+  /// In en, this message translates to:
+  /// **'Written text (Ketiv)'**
+  String get strongsKetiv;
+
   /// No description provided for @lsjTitle.
   ///
   /// In en, this message translates to:
@@ -3406,6 +3418,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For names, show who or where it is: family, tribe and a short description.'**
   String get settingsStrongsNamesSubtitle;
+
+  /// No description provided for @settingsStrongsVariantsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show other readings in Strong\'s entries'**
+  String get settingsStrongsVariantsTitle;
+
+  /// No description provided for @settingsStrongsVariantsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show how other Greek editions read a word, and the written (Ketiv) form where Hebrew has a scribal correction.'**
+  String get settingsStrongsVariantsSubtitle;
 
   /// No description provided for @strongsStepCredit.
   ///
@@ -4804,6 +4828,355 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Undo'**
   String get memoryUndo;
+
+  /// No description provided for @settingsBibleViewerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Book names, bold and underline styles, split view'**
+  String get settingsBibleViewerSubtitle;
+
+  /// No description provided for @settingsSyncBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync & Backup'**
+  String get settingsSyncBackupTitle;
+
+  /// No description provided for @settingsSyncBackupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in, what is synced, storage used, notes and prayer backup'**
+  String get settingsSyncBackupSubtitle;
+
+  /// No description provided for @settingsAboutHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About & Help'**
+  String get settingsAboutHelpTitle;
+
+  /// No description provided for @settingsAboutHelpSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About, credits, help, source code'**
+  String get settingsAboutHelpSubtitle;
+
+  /// No description provided for @settingsLegalPrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal & Privacy'**
+  String get settingsLegalPrivacyTitle;
+
+  /// No description provided for @settingsLegalPrivacySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Licenses, legal notices, privacy policy, terms'**
+  String get settingsLegalPrivacySubtitle;
+
+  /// No description provided for @creditsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits & Thanks'**
+  String get creditsTitle;
+
+  /// No description provided for @settingsMoreTranslationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More translations'**
+  String get settingsMoreTranslationsTitle;
+
+  /// No description provided for @settingsMoreTranslationsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Also list the eBible.org translations (over a thousand, in many languages) on the Versions screen. Check each translation\'s rights before sharing it.'**
+  String get settingsMoreTranslationsSubtitle;
+
+  /// No description provided for @aboutSourceCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code'**
+  String get aboutSourceCode;
+
+  /// No description provided for @aboutOriginalProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Original project'**
+  String get aboutOriginalProject;
+
+  /// No description provided for @aboutLegalese.
+  ///
+  /// In en, this message translates to:
+  /// **'Free and open source under the Apache License 2.0.\nBuilt and maintained by From Gravel Hill Enterprises.\nBuilt on Basic Bible, created by PopGTN.\nThe license and rights notice for each Bible translation is shown with its text.'**
+  String get aboutLegalese;
+
+  /// No description provided for @pickerBackToChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to chapters'**
+  String get pickerBackToChapters;
+
+  /// No description provided for @pickerOpenChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Open chapter'**
+  String get pickerOpenChapter;
+
+  /// No description provided for @pickerPickVerse.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a verse'**
+  String get pickerPickVerse;
+
+  /// No description provided for @pickerNoVerses.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no verses to choose from. Use Open chapter to read it.'**
+  String get pickerNoVerses;
+
+  /// No description provided for @syncWhatIsSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'What is synced'**
+  String get syncWhatIsSynced;
+
+  /// No description provided for @syncStoredInDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored in a hidden app folder in your own Google Drive. Only this app can see it.'**
+  String get syncStoredInDrive;
+
+  /// No description provided for @syncSignInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in above to sync. Until then everything stays on this device only.'**
+  String get syncSignInHint;
+
+  /// No description provided for @syncTotalInDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Total in Google Drive'**
+  String get syncTotalInDrive;
+
+  /// No description provided for @syncDriveUsageError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read Drive usage. Try Sync now.'**
+  String get syncDriveUsageError;
+
+  /// No description provided for @syncCalculating.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculating…'**
+  String get syncCalculating;
+
+  /// No description provided for @syncNothingReadYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing read yet'**
+  String get syncNothingReadYet;
+
+  /// No description provided for @syncNothingStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing stored'**
+  String get syncNothingStored;
+
+  /// No description provided for @syncStateSyncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing'**
+  String get syncStateSyncing;
+
+  /// No description provided for @syncStateOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off on this device'**
+  String get syncStateOff;
+
+  /// No description provided for @syncLineOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get syncLineOnDevice;
+
+  /// No description provided for @syncLineInDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'In Google Drive'**
+  String get syncLineInDrive;
+
+  /// No description provided for @syncReadingPositionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device only offers to continue where you stopped; it never jumps by itself.'**
+  String get syncReadingPositionNote;
+
+  /// No description provided for @syncNotesToolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes backup & tools'**
+  String get syncNotesToolsTitle;
+
+  /// No description provided for @syncNotesToolsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export, import, clean up or reset notes on this device'**
+  String get syncNotesToolsSubtitle;
+
+  /// No description provided for @syncNoteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 note} other{{count} notes}}'**
+  String syncNoteCount(int count);
+
+  /// No description provided for @syncPrayerCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 prayer} other{{count} prayers}}'**
+  String syncPrayerCount(int count);
+
+  /// No description provided for @syncPassageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 passage} other{{count} passages}}'**
+  String syncPassageCount(int count);
+
+  /// No description provided for @syncSettingsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 setting} other{{count} settings}}'**
+  String syncSettingsCount(int count);
+
+  /// No description provided for @syncDeletionMarkers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 deletion marker} other{{count} deletion markers}}'**
+  String syncDeletionMarkers(int count);
+
+  /// No description provided for @creditsThanksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you, PopGTN'**
+  String get creditsThanksTitle;
+
+  /// No description provided for @creditsThanksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'From Gravel Hill Bible is built on Basic Bible, created by PopGTN (Joshua Mckenna). He built the app this one grew from, shared it openly under the Apache License 2.0, and inspired the direction this app has taken. Without his work, this app would not exist.'**
+  String get creditsThanksBody;
+
+  /// No description provided for @creditsBuiltTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What PopGTN built'**
+  String get creditsBuiltTitle;
+
+  /// No description provided for @creditsBuilt1.
+  ///
+  /// In en, this message translates to:
+  /// **'The Bible reader, in verse-list and document views'**
+  String get creditsBuilt1;
+
+  /// No description provided for @creditsBuilt2.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes, highlights and labels'**
+  String get creditsBuilt2;
+
+  /// No description provided for @creditsBuilt3.
+  ///
+  /// In en, this message translates to:
+  /// **'The translation catalog and downloads'**
+  String get creditsBuilt3;
+
+  /// No description provided for @creditsBuilt4.
+  ///
+  /// In en, this message translates to:
+  /// **'The split-view reader and Bible search'**
+  String get creditsBuilt4;
+
+  /// No description provided for @creditsBuilt5.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive sync for notes'**
+  String get creditsBuilt5;
+
+  /// No description provided for @creditsBuilt6.
+  ///
+  /// In en, this message translates to:
+  /// **'Links that open a verse in the reader'**
+  String get creditsBuilt6;
+
+  /// No description provided for @creditsBuilt7.
+  ///
+  /// In en, this message translates to:
+  /// **'The Bible parser for USFX, OSIS, Zefania and USFM texts'**
+  String get creditsBuilt7;
+
+  /// No description provided for @creditsFindTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find his work'**
+  String get creditsFindTitle;
+
+  /// No description provided for @creditsLinkPopGtn.
+  ///
+  /// In en, this message translates to:
+  /// **'PopGTN on GitHub'**
+  String get creditsLinkPopGtn;
+
+  /// No description provided for @creditsLinkBasicBible.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Bible, the original app'**
+  String get creditsLinkBasicBible;
+
+  /// No description provided for @creditsLinkParser.
+  ///
+  /// In en, this message translates to:
+  /// **'The Bible parser (bible_parser_flutter)'**
+  String get creditsLinkParser;
+
+  /// No description provided for @creditsLinkData.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation data (bible-data)'**
+  String get creditsLinkData;
+
+  /// No description provided for @creditsStrongsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong\'s dictionary'**
+  String get creditsStrongsTitle;
+
+  /// No description provided for @creditsLinkOpenScriptures.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenScriptures Strong\'s dictionaries'**
+  String get creditsLinkOpenScriptures;
+
+  /// No description provided for @creditsLinkStep.
+  ///
+  /// In en, this message translates to:
+  /// **'STEP Bible data (STEPBible.org)'**
+  String get creditsLinkStep;
+
+  /// No description provided for @creditsThisVersionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This version'**
+  String get creditsThisVersionTitle;
+
+  /// No description provided for @creditsBuiltBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Built and maintained by From Gravel Hill Enterprises.'**
+  String get creditsBuiltBy;
+
+  /// No description provided for @creditsLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licenses'**
+  String get creditsLicenses;
+
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -323,6 +323,38 @@ void main() {
       }
     });
 
+    test('Greek words the Textus Receptus lacks are kept, without TR', () {
+      // John 1:16 "ὅτι" is in the modern editions but not in the KJV's Greek.
+      final that = _bundledBook('JHN')
+          .wordsOf(1, 16)
+          .firstWhere((w) => w.id.key == 'G3754' && w.form == 'ὅτι');
+      expect(that.editions, isNotEmpty);
+      expect(that.editions, isNot(contains('TR')));
+      expect(that.editions, contains('NA28'));
+    });
+
+    test('Greek words carry how other editions read them', () {
+      final david = _bundledBook(
+        'MAT',
+      ).wordsOf(1, 1).firstWhere((w) => w.id.key == 'G1138');
+      expect(david.variants, contains('Δαβὶδ'));
+      expect(david.variants, isNot(contains('|')));
+      expect(david.variants, isNot(contains(';')));
+      // Luke 23:40: the other editions read ἐπιτιμῶν where the KJV has ἐπετίμα.
+      final rebuking = _bundledBook(
+        'LUK',
+      ).wordsOf(23, 40).where((w) => w.variants.contains('ἐπετίμα'));
+      expect(rebuking, isNotEmpty);
+    });
+
+    test('a Hebrew Qere carries the Ketiv, the form that is written', () {
+      final golan = _bundledBook(
+        'JOS',
+      ).wordsOf(20, 8).firstWhere((w) => w.id.key == 'H1474');
+      expect(golan.isQere, isTrue);
+      expect(golan.variants, contains('גָּלוֹן'));
+    });
+
     test('a verse missing from STEP gets the KJV numbers, unparsed', () {
       // Joshua 21:36 is not in the Leningrad text STEP follows.
       final words = _bundledBook('JOS').wordsOf(21, 36);

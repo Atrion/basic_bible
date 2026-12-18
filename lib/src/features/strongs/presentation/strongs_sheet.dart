@@ -216,10 +216,15 @@ class _InThisVerse extends ConsumerWidget {
     if (words == null || words.isEmpty) return const SizedBox.shrink();
     final t = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final showVariants = ref.watch(strongsVariantsProvider);
     final seen = <String>{};
     final rows = <Widget>[];
     for (final word in words) {
-      if (!seen.add('${word.form}|${word.parsing}|${word.gloss}')) continue;
+      if (!seen.add(
+        '${word.form}|${word.parsing}|${word.gloss}|${word.editions}|${word.variants}',
+      )) {
+        continue;
+      }
       rows.add(
         Padding(
           padding: const EdgeInsets.only(top: 6),
@@ -260,6 +265,12 @@ class _InThisVerse extends ConsumerWidget {
               ? t.strongsEditionsAll
               : '${t.strongsEditionsSome}: ${word.editions.join(', ')}',
       ];
+      if (showVariants && word.variants.isNotEmpty) {
+        detail.add(
+          '${word.isQere ? t.strongsKetiv : t.strongsOtherReadings}: '
+          '${word.variants}',
+        );
+      }
       if (detail.isNotEmpty) {
         rows.add(
           Padding(
