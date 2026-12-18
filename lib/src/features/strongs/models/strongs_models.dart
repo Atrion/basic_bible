@@ -222,6 +222,7 @@ class StrongsVerseWord extends Equatable {
     required this.parsing,
     this.gloss = '',
     this.editions = const [],
+    this.variants = '',
   });
 
   final StrongsId id;
@@ -236,6 +237,12 @@ class StrongsVerseWord extends Equatable {
   /// for a word every edition has. For Hebrew, `Q` marks a Qere reading: a
   /// scribal correction of the written text.
   final List<String> editions;
+
+  /// How another reading has this word, as plain text: other Greek editions
+  /// that read it differently ("ἐπετίμα (epetima) he was rebuking [TR+Byz]"),
+  /// or for a Hebrew Qere the Ketiv, the form that is written. Empty when
+  /// every source agrees.
+  final String variants;
 
   /// Whether this Hebrew word is a Qere (scribal correction) reading.
   bool get isQere => editions.length == 1 && editions.first == 'Q';
@@ -252,6 +259,7 @@ class StrongsVerseWord extends Equatable {
     parsing,
     gloss,
     editions,
+    variants,
   ];
 }
 

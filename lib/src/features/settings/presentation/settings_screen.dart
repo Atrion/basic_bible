@@ -102,9 +102,7 @@ class SettingsTab extends ConsumerWidget {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.menu_book_outlined),
             title: Text(l10n.settingsBibleViewerSection),
-            subtitle: const Text(
-              'Book names, bold and underline styles, split view',
-            ),
+            subtitle: Text(l10n.settingsBibleViewerSubtitle),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/home/settings/reading'),
           ),
@@ -127,10 +125,8 @@ class SettingsTab extends ConsumerWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.cloud_sync_outlined),
-            title: const Text('Sync & Backup'),
-            subtitle: const Text(
-              'Google sign-in, what is synced, storage used, notes and prayer backup',
-            ),
+            title: Text(l10n.settingsSyncBackupTitle),
+            subtitle: Text(l10n.settingsSyncBackupSubtitle),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/home/sync'),
           ),
@@ -145,18 +141,16 @@ class SettingsTab extends ConsumerWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.info_outline),
-            title: const Text('About & Help'),
-            subtitle: const Text('About, credits, help, source code'),
+            title: Text(l10n.settingsAboutHelpTitle),
+            subtitle: Text(l10n.settingsAboutHelpSubtitle),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/home/settings/about'),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.gavel_outlined),
-            title: const Text('Legal & Privacy'),
-            subtitle: const Text(
-              'Licenses, legal notices, privacy policy, terms',
-            ),
+            title: Text(l10n.settingsLegalPrivacyTitle),
+            subtitle: Text(l10n.settingsLegalPrivacySubtitle),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/home/settings/legal-privacy'),
           ),
@@ -280,6 +274,15 @@ class ReadingSettingsScreen extends ConsumerWidget {
             value: ref.watch(strongsMorphologyProvider),
             onChanged: (value) {
               ref.read(strongsMorphologyProvider.notifier).setEnabled(value);
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.settingsStrongsVariantsTitle),
+            subtitle: Text(l10n.settingsStrongsVariantsSubtitle),
+            value: ref.watch(strongsVariantsProvider),
+            onChanged: (value) {
+              ref.read(strongsVariantsProvider.notifier).setEnabled(value);
             },
           ),
           SwitchListTile(
@@ -445,7 +448,7 @@ class AboutHelpScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(fallbackRoute: '/home'),
-        title: Text('About & Help'),
+        title: Text(l10n.settingsAboutHelpTitle),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
@@ -464,7 +467,7 @@ class AboutHelpScreen extends ConsumerWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.favorite_border),
-            title: const Text('Credits & Thanks'),
+            title: Text(l10n.creditsTitle),
             onTap: () => context.push('/home/credits'),
           ),
           ListTile(
@@ -495,7 +498,7 @@ class LegalPrivacyScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: const AppBackButton(fallbackRoute: '/home'),
-        title: Text('Legal & Privacy'),
+        title: Text(l10n.settingsLegalPrivacyTitle),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(

@@ -146,7 +146,11 @@ extension AppBibleRepositoryLoading on AppBibleRepository {
       if (translation.sourceType == BibleSourceType.import &&
           (translation.format == BibleFormat.usfm ||
               translation.format == BibleFormat.zip)) {
-        final books = await _loadImportedBooks(translation);
+        final books = await tagEsvIfNeeded(
+          id: translation.id,
+          name: translation.name,
+          books: await _loadImportedBooks(translation),
+        );
         final path = await _sqlitePathFor(translationId);
         final translationDb = await _dbManager.open(translationId, path);
         await translationDb.insertBible(books);

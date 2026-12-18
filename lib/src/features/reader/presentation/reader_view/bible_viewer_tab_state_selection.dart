@@ -13,7 +13,8 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
   List<UserAnnotation> _standaloneHighlightAnnotationsForSelection({
     required List<UserAnnotation> annotations,
     required List<BibleReference> references,
-    required String translationId,
+    required String? translationId,
+    AnnotationNumbering? numbering,
   }) {
     final matchedById = <int?, UserAnnotation>{};
     for (final annotation in annotations) {
@@ -22,6 +23,7 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
         (reference) => annotation.touchesReference(
           reference,
           translationId: translationId,
+          numbering: numbering,
         ),
       );
       if (!touchesSelection) continue;
@@ -66,10 +68,17 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
         return;
       }
 
+      // The highlights on screen: this translation's own, or (when notes show
+      // across translations) every translation's, moved into this numbering.
+      // Recolouring or clearing must act on exactly those, or a highlight
+      // made in another Bible would stay and a second one pile up on it.
+      final shownTranslationId = ref.read(annotationTranslationFilterProvider);
+      final numbering = ref.read(annotationNumberingProvider);
       final highlightAnnotations = _standaloneHighlightAnnotationsForSelection(
         annotations: existingAnnotations,
         references: selectedReferences,
-        translationId: translation.id,
+        translationId: shownTranslationId,
+        numbering: numbering,
       );
 
       await body(
@@ -89,13 +98,13 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
   Future<void> _trimOrDeleteAnnotation(
     UserAnnotation annotation,
     List<BibleReference> selectedReferences,
-    String translationId,
     UserAnnotationRepository repository,
   ) async {
     final trimmed = removeReferencesFromStandaloneHighlight(
       annotation,
       selectedReferences,
-      translationId: translationId,
+      translationId: ref.read(annotationTranslationFilterProvider),
+      numbering: ref.read(annotationNumberingProvider),
     );
     if (trimmed == null) {
       final id = annotation.id;
@@ -114,6 +123,16 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
     repository,
     messenger,
   ) async {
+    // Tapping the colour the verses already have takes the highlight off.
+    if (_selectionAlreadyHasColor(color, references, highlightAnnotations)) {
+      return _removeHighlights(
+        references,
+        highlightAnnotations,
+        repository,
+        messenger,
+      );
+    }
+
     // Remove the selected verses from every overlapping annotation.
     // _standaloneHighlightAnnotationsForSelection already deduplicates by id,
     // but processedIds guards against any future path that could produce
@@ -126,12 +145,7 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
     for (final annotation in highlightAnnotations) {
       if (!processedIds.add(annotation.id)) continue;
       trimFutures.add(
-        _trimOrDeleteAnnotation(
-          annotation,
-          references,
-          translation.id,
-          repository,
-        ),
+        _trimOrDeleteAnnotation(annotation, references, repository),
       );
     }
     await Future.wait(trimFutures);
@@ -160,19 +174,29 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          AppLocalizations.of(context)!
-              .highlightSavedMessage(references.length),
+          AppLocalizations.of(
+            context,
+          )!.highlightSavedMessage(references.length),
         ),
       ),
     );
   });
 
-  Future<void> _handleClearHighlightPressed() => _executeHighlightAction((
-    references,
-    translation,
-    highlightAnnotations,
-    repository,
-    messenger,
+  Future<void> _handleClearHighlightPressed() => _executeHighlightAction(
+    (references, translation, highlightAnnotations, repository, messenger) =>
+        _removeHighlights(
+          references,
+          highlightAnnotations,
+          repository,
+          messenger,
+        ),
+  );
+
+  Future<void> _removeHighlights(
+    List<BibleReference> references,
+    List<UserAnnotation> highlightAnnotations,
+    UserAnnotationRepository repository,
+    ScaffoldMessengerState messenger,
   ) async {
     if (highlightAnnotations.isEmpty) {
       ref.read(highlightPaletteExpandedProvider.notifier).state = false;
@@ -188,12 +212,7 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
 
     await Future.wait([
       for (final annotation in highlightAnnotations)
-        _trimOrDeleteAnnotation(
-          annotation,
-          references,
-          translation.id,
-          repository,
-        ),
+        _trimOrDeleteAnnotation(annotation, references, repository),
     ]);
 
     if (!mounted) return;
@@ -201,12 +220,42 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          AppLocalizations.of(context)!
-              .highlightRemovedMessage(highlightAnnotations.length),
+          AppLocalizations.of(
+            context,
+          )!.highlightRemovedMessage(highlightAnnotations.length),
         ),
       ),
     );
-  });
+  }
+
+  /// Whether every selected verse already has a standalone highlight in
+  /// exactly [color], so that tapping that colour again means "take it off".
+  bool _selectionAlreadyHasColor(
+    Color color,
+    List<BibleReference> references,
+    List<UserAnnotation> highlightAnnotations,
+  ) {
+    if (highlightAnnotations.isEmpty) return false;
+    final translationId = ref.read(annotationTranslationFilterProvider);
+    final numbering = ref.read(annotationNumberingProvider);
+    final value = color.toARGB32();
+    for (final reference in references) {
+      final onVerse = highlightAnnotations.where(
+        (annotation) => annotation.touchesReference(
+          reference,
+          translationId: translationId,
+          numbering: numbering,
+        ),
+      );
+      if (onVerse.isEmpty) return false;
+      if (onVerse.any(
+        (annotation) => annotation.highlightColorValue != value,
+      )) {
+        return false;
+      }
+    }
+    return true;
+  }
 
   Future<void> _handleNotePressed() => _openNoteScreenForSelection(
     // Always open a fresh note editor. Highlights are a separate annotation
@@ -274,8 +323,9 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            AppLocalizations.of(context)!
-                .noteVerseLimit(_maxVersesPerNoteSelection),
+            AppLocalizations.of(
+              context,
+            )!.noteVerseLimit(_maxVersesPerNoteSelection),
           ),
         ),
       );
@@ -474,17 +524,24 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
       );
     }
 
-    final lines = <String>[];
+    final verses = <CopiedVerse>[];
     for (final reference in references) {
       final chapter = await chapterFor(reference);
       final verse = _findVerseInChapter(chapter, reference.verse);
-      final bookName = displayBookNameForReference(books, reference.bookId);
-      lines.add(
-        verse == null
-            ? '$bookName ${reference.chapter}:${reference.verse}'
-            : '$bookName ${reference.chapter}:${reference.verse} ${verse.text}',
+      final order = books.indexWhere((book) => book.id == reference.bookId);
+      verses.add(
+        CopiedVerse(
+          bookOrder: order < 0 ? books.length : order,
+          bookName: displayBookNameForReference(books, reference.bookId),
+          chapter: reference.chapter,
+          verse: reference.verse,
+          text: verse?.text,
+        ),
       );
     }
-    return lines.join('\n');
+    return formatVersesForCopy(
+      verses,
+      translationLabel: translationId.toUpperCase(),
+    );
   }
 }

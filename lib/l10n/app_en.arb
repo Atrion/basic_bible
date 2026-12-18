@@ -697,7 +697,7 @@
   "settingsUnderlineProperNamesTitle": "Underline Proper Names",
   "settingsUnderlineProperNamesSubtitle": "Underline proper nouns when the source marks them.",
   "settingsHighlightStrongsTitle": "Highlight Strong's Words",
-  "settingsHighlightStrongsSubtitle": "Underline and colour words the source links to Strong's numbers, and tap one to open its dictionary entry. On by default.",
+  "settingsHighlightStrongsSubtitle": "Underline and colour words the source links to Strong's numbers, and tap one to open its dictionary entry.",
   "settingsBracketAdditionsTitle": "Bracket Translator Additions",
   "settingsBracketAdditionsSubtitle": "Show translator-supplied words in [brackets]. Turn this off if you prefer italic-only rendering.",
   "settingsSourceBoldTitle": "Use Source Bold Styling",
@@ -1034,6 +1034,8 @@
   "strongsEditionsAll": "Found in every Greek edition",
   "strongsEditionsSome": "Found in",
   "strongsQere": "Scribal correction (Qere)",
+  "strongsOtherReadings": "Other readings",
+  "strongsKetiv": "Written text (Ketiv)",
   "lsjTitle": "Full LSJ entry (classical Greek)",
   "lsjNoEntry": "The full LSJ lexicon has no entry for this number.",
   "lsjCredit": "LSJ text: Tyndale House, Cambridge (CC BY 4.0), via STEPBible.",
@@ -1049,6 +1051,8 @@
   "settingsStrongsMorphologySubtitle": "When you open an entry from a verse, show how the word is used there: tense, case, stem and so on.",
   "settingsStrongsNamesTitle": "Show people and places in Strong's entries",
   "settingsStrongsNamesSubtitle": "For names, show who or where it is: family, tribe and a short description.",
+  "settingsStrongsVariantsTitle": "Show other readings in Strong's entries",
+  "settingsStrongsVariantsSubtitle": "Show how other Greek editions read a word, and the written (Ketiv) form where Hebrew has a scribal correction.",
   "strongsStepCredit": "Word glosses, morphology, word-by-word tagging and names come from STEP Bible (STEPBible.org, Tyndale House Cambridge), licensed CC BY 4.0. Greek definitions are from Abbott-Smith's Manual Greek Lexicon (public domain).",
   "strongsNoEntry": "No dictionary entry for {id}.",
   "@strongsNoEntry": {
@@ -1587,5 +1591,98 @@
   "memoryCorrect": "Correct",
   "memoryNotQuite": "Not quite",
   "memoryNothingToPlay": "There are no verses to play here yet.",
-  "memoryUndo": "Undo"
+  "memoryUndo": "Undo",
+  "settingsBibleViewerSubtitle": "Book names, bold and underline styles, split view",
+  "settingsSyncBackupTitle": "Sync & Backup",
+  "settingsSyncBackupSubtitle": "Google sign-in, what is synced, storage used, notes and prayer backup",
+  "settingsAboutHelpTitle": "About & Help",
+  "settingsAboutHelpSubtitle": "About, credits, help, source code",
+  "settingsLegalPrivacyTitle": "Legal & Privacy",
+  "settingsLegalPrivacySubtitle": "Licenses, legal notices, privacy policy, terms",
+  "creditsTitle": "Credits & Thanks",
+  "settingsMoreTranslationsTitle": "More translations",
+  "settingsMoreTranslationsSubtitle": "Also list the eBible.org translations (over a thousand, in many languages) on the Versions screen. Check each translation's rights before sharing it.",
+  "aboutSourceCode": "Source code",
+  "aboutOriginalProject": "Original project",
+  "aboutLegalese": "Free and open source under the Apache License 2.0.\nBuilt and maintained by From Gravel Hill Enterprises.\nBuilt on Basic Bible, created by PopGTN.\nThe license and rights notice for each Bible translation is shown with its text.",
+  "pickerBackToChapters": "Back to chapters",
+  "pickerOpenChapter": "Open chapter",
+  "pickerPickVerse": "Pick a verse",
+  "pickerNoVerses": "There are no verses to choose from. Use Open chapter to read it.",
+  "syncWhatIsSynced": "What is synced",
+  "syncStoredInDrive": "Stored in a hidden app folder in your own Google Drive. Only this app can see it.",
+  "syncSignInHint": "Sign in above to sync. Until then everything stays on this device only.",
+  "syncTotalInDrive": "Total in Google Drive",
+  "syncDriveUsageError": "Could not read Drive usage. Try Sync now.",
+  "syncCalculating": "Calculating…",
+  "syncNothingReadYet": "Nothing read yet",
+  "syncNothingStored": "Nothing stored",
+  "syncStateSyncing": "Syncing",
+  "syncStateOff": "Off on this device",
+  "syncLineOnDevice": "On this device",
+  "syncLineInDrive": "In Google Drive",
+  "syncReadingPositionNote": "Another device only offers to continue where you stopped; it never jumps by itself.",
+  "syncNotesToolsTitle": "Notes backup & tools",
+  "syncNotesToolsSubtitle": "Export, import, clean up or reset notes on this device",
+  "syncNoteCount": "{count, plural, =1{1 note} other{{count} notes}}",
+  "@syncNoteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncPrayerCount": "{count, plural, =1{1 prayer} other{{count} prayers}}",
+  "@syncPrayerCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncPassageCount": "{count, plural, =1{1 passage} other{{count} passages}}",
+  "@syncPassageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncSettingsCount": "{count, plural, =1{1 setting} other{{count} settings}}",
+  "@syncSettingsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncDeletionMarkers": "{count, plural, =1{1 deletion marker} other{{count} deletion markers}}",
+  "@syncDeletionMarkers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "creditsThanksTitle": "Thank you, PopGTN",
+  "creditsThanksBody": "From Gravel Hill Bible is built on Basic Bible, created by PopGTN (Joshua Mckenna). He built the app this one grew from, shared it openly under the Apache License 2.0, and inspired the direction this app has taken. Without his work, this app would not exist.",
+  "creditsBuiltTitle": "What PopGTN built",
+  "creditsBuilt1": "The Bible reader, in verse-list and document views",
+  "creditsBuilt2": "Notes, highlights and labels",
+  "creditsBuilt3": "The translation catalog and downloads",
+  "creditsBuilt4": "The split-view reader and Bible search",
+  "creditsBuilt5": "Google Drive sync for notes",
+  "creditsBuilt6": "Links that open a verse in the reader",
+  "creditsBuilt7": "The Bible parser for USFX, OSIS, Zefania and USFM texts",
+  "creditsFindTitle": "Find his work",
+  "creditsLinkPopGtn": "PopGTN on GitHub",
+  "creditsLinkBasicBible": "Basic Bible, the original app",
+  "creditsLinkParser": "The Bible parser (bible_parser_flutter)",
+  "creditsLinkData": "Translation data (bible-data)",
+  "creditsStrongsTitle": "Strong's dictionary",
+  "creditsLinkOpenScriptures": "OpenScriptures Strong's dictionaries",
+  "creditsLinkStep": "STEP Bible data (STEPBible.org)",
+  "creditsThisVersionTitle": "This version",
+  "creditsBuiltBy": "Built and maintained by From Gravel Hill Enterprises.",
+  "creditsLicenses": "Open-source licenses"
 }

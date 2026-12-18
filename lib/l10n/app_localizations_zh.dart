@@ -262,42 +262,42 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get searchTranslationsHint => 'Search translations...';
+  String get searchTranslationsHint => '搜索译本…';
 
   @override
-  String get downloadedSectionHeader => 'Downloaded';
+  String get downloadedSectionHeader => '已下载';
 
   @override
-  String get availableSectionHeader => 'Available';
+  String get availableSectionHeader => '可用';
 
   @override
-  String get downloadAction => 'Download';
+  String get downloadAction => '下载';
 
   @override
-  String get openForSessionAction => 'Open for session';
+  String get openForSessionAction => '仅本次会话打开';
 
   @override
   String openedForSessionMessage(Object name) {
-    return '$name opened for this session.';
+    return '已为本次会话打开 $name。';
   }
 
   @override
   String couldNotOpenTranslation(Object error) {
-    return 'Could not open translation: $error';
+    return '无法打开译本：$error';
   }
 
   @override
   String downloadedTranslationMessage(Object name) {
-    return '$name downloaded.';
+    return '$name 已下载。';
   }
 
   @override
   String couldNotDownloadTranslation(Object error) {
-    return 'Could not download translation: $error';
+    return '无法下载译本：$error';
   }
 
   @override
-  String get importNotAvailableOnWeb => 'Importing local Bible files is not available in the browser yet.';
+  String get importNotAvailableOnWeb => '浏览器中暂不支持导入本地圣经文件。';
 
   @override
   String get languageFilterLabel => '语言';
@@ -1237,7 +1237,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsHighlightStrongsSubtitle =>
-      '为原文关联了斯特朗编号的词加下划线并着色，点按词语即可打开其词典条目。默认开启。';
+      '为原文关联了斯特朗编号的词加下划线并着色，点按词语即可打开其词典条目。';
 
   @override
   String get settingsBracketAdditionsTitle => '用方括号标出译者添加的词';
@@ -1806,6 +1806,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get strongsQere => '抄写员更正（Qere）';
 
   @override
+  String get strongsOtherReadings => '其他读法';
+
+  @override
+  String get strongsKetiv => '书写文本（Ketiv）';
+
+  @override
   String get lsjTitle => '完整 LSJ 词条（古典希腊语）';
 
   @override
@@ -1860,6 +1866,13 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get settingsStrongsNamesSubtitle =>
       '对于专有名词，显示其身份或位置：家族、支派和简短说明。';
+
+  @override
+  String get settingsStrongsVariantsTitle => '在 Strong 词条中显示其他读法';
+
+  @override
+  String get settingsStrongsVariantsSubtitle =>
+      '显示其他希腊文版本对某词的读法，以及希伯来文抄写员更正处的书写形式（Ketiv）。';
 
   @override
   String get strongsStepCredit =>
@@ -2710,4 +2723,216 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get memoryUndo => '撤销';
+
+  @override
+  String get settingsBibleViewerSubtitle => '书卷名称、粗体和下划线样式、分屏视图';
+
+  @override
+  String get settingsSyncBackupTitle => '同步与备份';
+
+  @override
+  String get settingsSyncBackupSubtitle => 'Google 登录、同步内容、已用存储、笔记与祷告备份';
+
+  @override
+  String get settingsAboutHelpTitle => '关于与帮助';
+
+  @override
+  String get settingsAboutHelpSubtitle => '关于、鸣谢、帮助、源代码';
+
+  @override
+  String get settingsLegalPrivacyTitle => '法律与隐私';
+
+  @override
+  String get settingsLegalPrivacySubtitle => '许可证、法律声明、隐私政策、条款';
+
+  @override
+  String get creditsTitle => '鸣谢';
+
+  @override
+  String get settingsMoreTranslationsTitle => '更多译本';
+
+  @override
+  String get settingsMoreTranslationsSubtitle =>
+      '在“版本”页面同时列出 eBible.org 的译本（一千多种，涵盖多种语言）。分享译本前请先确认其版权。';
+
+  @override
+  String get aboutSourceCode => '源代码';
+
+  @override
+  String get aboutOriginalProject => '原项目';
+
+  @override
+  String get aboutLegalese =>
+      '根据 Apache License 2.0 免费开源。\n由 From Gravel Hill Enterprises 开发和维护。\n基于 PopGTN 创建的 Basic Bible。\n每个圣经译本的许可和版权声明都显示在其经文旁。';
+
+  @override
+  String get pickerBackToChapters => '返回章节';
+
+  @override
+  String get pickerOpenChapter => '打开本章';
+
+  @override
+  String get pickerPickVerse => '选择经节';
+
+  @override
+  String get pickerNoVerses => '没有可选择的经节。请使用“打开本章”来阅读。';
+
+  @override
+  String get syncWhatIsSynced => '同步内容';
+
+  @override
+  String get syncStoredInDrive => '存储在您自己 Google 云端硬盘中的隐藏应用文件夹里，只有本应用可以看到。';
+
+  @override
+  String get syncSignInHint => '请先在上方登录以同步。在此之前，所有内容仅保存在本设备上。';
+
+  @override
+  String get syncTotalInDrive => 'Google 云端硬盘中的总量';
+
+  @override
+  String get syncDriveUsageError => '无法读取云端硬盘用量。请尝试“立即同步”。';
+
+  @override
+  String get syncCalculating => '正在计算…';
+
+  @override
+  String get syncNothingReadYet => '尚未阅读';
+
+  @override
+  String get syncNothingStored => '无存储内容';
+
+  @override
+  String get syncStateSyncing => '同步中';
+
+  @override
+  String get syncStateOff => '本设备已关闭';
+
+  @override
+  String get syncLineOnDevice => '本设备上';
+
+  @override
+  String get syncLineInDrive => '在 Google 云端硬盘中';
+
+  @override
+  String get syncReadingPositionNote => '其他设备只会提示从您停下的位置继续阅读，绝不会自动跳转。';
+
+  @override
+  String get syncNotesToolsTitle => '笔记备份与工具';
+
+  @override
+  String get syncNotesToolsSubtitle => '导出、导入、清理或重置本设备上的笔记';
+
+  @override
+  String syncNoteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条笔记',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncPrayerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条祷告',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncPassageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 段经文',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncSettingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 项设置',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncDeletionMarkers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个删除标记',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get creditsThanksTitle => '感谢 PopGTN';
+
+  @override
+  String get creditsThanksBody =>
+      'From Gravel Hill Bible 建立在 PopGTN（Joshua Mckenna）创建的 Basic Bible 之上。他开发了本应用所源自的应用，并以 Apache License 2.0 公开分享，也启发了本应用的发展方向。没有他的工作，就不会有这款应用。';
+
+  @override
+  String get creditsBuiltTitle => 'PopGTN 的成果';
+
+  @override
+  String get creditsBuilt1 => '圣经阅读器，含经节列表和文档视图';
+
+  @override
+  String get creditsBuilt2 => '笔记、高亮和标签';
+
+  @override
+  String get creditsBuilt3 => '译本目录与下载';
+
+  @override
+  String get creditsBuilt4 => '分屏阅读器和圣经搜索';
+
+  @override
+  String get creditsBuilt5 => '笔记的 Google 云端硬盘同步';
+
+  @override
+  String get creditsBuilt6 => '在阅读器中打开经节的链接';
+
+  @override
+  String get creditsBuilt7 => '支持 USFX、OSIS、Zefania 和 USFM 文本的圣经解析器';
+
+  @override
+  String get creditsFindTitle => '查看他的作品';
+
+  @override
+  String get creditsLinkPopGtn => 'PopGTN 的 GitHub';
+
+  @override
+  String get creditsLinkBasicBible => 'Basic Bible，原版应用';
+
+  @override
+  String get creditsLinkParser => '圣经解析器（bible_parser_flutter）';
+
+  @override
+  String get creditsLinkData => '译本数据（bible-data）';
+
+  @override
+  String get creditsStrongsTitle => '斯特朗词典';
+
+  @override
+  String get creditsLinkOpenScriptures => 'OpenScriptures 斯特朗词典';
+
+  @override
+  String get creditsLinkStep => 'STEP Bible 数据（STEPBible.org）';
+
+  @override
+  String get creditsThisVersionTitle => '本版本';
+
+  @override
+  String get creditsBuiltBy => '由 From Gravel Hill Enterprises 开发和维护。';
+
+  @override
+  String get creditsLicenses => '开源许可证';
 }

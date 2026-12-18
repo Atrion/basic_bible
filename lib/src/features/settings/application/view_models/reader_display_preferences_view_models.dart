@@ -31,6 +31,13 @@ final strongsMorphologyProvider =
       return StrongsMorphologyNotifier(ref.read(sharedPreferencesProvider));
     });
 
+/// Whether a Strong's entry opened from a verse also shows how other Greek
+/// editions read the word, or the written (Ketiv) form of a Hebrew Qere.
+final strongsVariantsProvider =
+    StateNotifierProvider<StrongsVariantsNotifier, bool>((ref) {
+      return StrongsVariantsNotifier(ref.read(sharedPreferencesProvider));
+    });
+
 /// Whether a Strong's entry for a person or place shows who or where it is.
 final strongsNamesProvider = StateNotifierProvider<StrongsNamesNotifier, bool>((
   ref,
@@ -100,17 +107,22 @@ class UnderlineProperNamesNotifier extends _ReaderDisplayPreferenceNotifier {
 
 class UnderlineWordMetadataNotifier extends _ReaderDisplayPreferenceNotifier {
   UnderlineWordMetadataNotifier(SharedPreferences prefs)
-    : super(prefs, 'reader_underline_word_metadata', true);
+    : super(prefs, 'reader_underline_word_metadata', false);
 }
 
 class StrongsMorphologyNotifier extends _ReaderDisplayPreferenceNotifier {
   StrongsMorphologyNotifier(SharedPreferences prefs)
-    : super(prefs, 'strongs_show_morphology', true);
+    : super(prefs, 'strongs_show_morphology', false);
+}
+
+class StrongsVariantsNotifier extends _ReaderDisplayPreferenceNotifier {
+  StrongsVariantsNotifier(SharedPreferences prefs)
+    : super(prefs, 'strongs_show_variants', false);
 }
 
 class StrongsNamesNotifier extends _ReaderDisplayPreferenceNotifier {
   StrongsNamesNotifier(SharedPreferences prefs)
-    : super(prefs, 'strongs_show_names', true);
+    : super(prefs, 'strongs_show_names', false);
 }
 
 class BracketTranslatorAdditionsNotifier

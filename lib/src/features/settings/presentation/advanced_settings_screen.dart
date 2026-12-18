@@ -502,7 +502,6 @@ class _TranslationExportTileState extends State<_TranslationExportTile> {
   }
 }
 
-
 /// "More translations": adds the eBible list (well over a thousand
 /// translations) to the Versions screen. On by default.
 class _ExtraTranslationsTile extends ConsumerStatefulWidget {
@@ -525,11 +524,9 @@ class _ExtraTranslationsTileState
         true;
     return SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: const Text('More translations'),
-      subtitle: const Text(
-        'Also list the eBible.org translations (over a thousand, in many '
-        'languages) on the Versions screen. Check each translation\'s '
-        'rights before sharing it.',
+      title: Text(AppLocalizations.of(context)!.settingsMoreTranslationsTitle),
+      subtitle: Text(
+        AppLocalizations.of(context)!.settingsMoreTranslationsSubtitle,
       ),
       value: on,
       onChanged: (value) async {

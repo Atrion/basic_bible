@@ -1240,7 +1240,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsHighlightStrongsSubtitle =>
-      'Underline and colour words the source links to Strong\'s numbers, and tap one to open its dictionary entry. On by default.';
+      'Underline and colour words the source links to Strong\'s numbers, and tap one to open its dictionary entry.';
 
   @override
   String get settingsBracketAdditionsTitle => 'Bracket Translator Additions';
@@ -1813,6 +1813,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get strongsQere => 'Scribal correction (Qere)';
 
   @override
+  String get strongsOtherReadings => 'Other readings';
+
+  @override
+  String get strongsKetiv => 'Written text (Ketiv)';
+
+  @override
   String get lsjTitle => 'Full LSJ entry (classical Greek)';
 
   @override
@@ -1867,6 +1873,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsStrongsNamesSubtitle =>
       'For names, show who or where it is: family, tribe and a short description.';
+
+  @override
+  String get settingsStrongsVariantsTitle =>
+      'Show other readings in Strong\'s entries';
+
+  @override
+  String get settingsStrongsVariantsSubtitle =>
+      'Show how other Greek editions read a word, and the written (Ketiv) form where Hebrew has a scribal correction.';
 
   @override
   String get strongsStepCredit =>
@@ -2727,4 +2741,233 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get memoryUndo => 'Undo';
+
+  @override
+  String get settingsBibleViewerSubtitle =>
+      'Book names, bold and underline styles, split view';
+
+  @override
+  String get settingsSyncBackupTitle => 'Sync & Backup';
+
+  @override
+  String get settingsSyncBackupSubtitle =>
+      'Google sign-in, what is synced, storage used, notes and prayer backup';
+
+  @override
+  String get settingsAboutHelpTitle => 'About & Help';
+
+  @override
+  String get settingsAboutHelpSubtitle => 'About, credits, help, source code';
+
+  @override
+  String get settingsLegalPrivacyTitle => 'Legal & Privacy';
+
+  @override
+  String get settingsLegalPrivacySubtitle =>
+      'Licenses, legal notices, privacy policy, terms';
+
+  @override
+  String get creditsTitle => 'Credits & Thanks';
+
+  @override
+  String get settingsMoreTranslationsTitle => 'More translations';
+
+  @override
+  String get settingsMoreTranslationsSubtitle =>
+      'Also list the eBible.org translations (over a thousand, in many languages) on the Versions screen. Check each translation\'s rights before sharing it.';
+
+  @override
+  String get aboutSourceCode => 'Source code';
+
+  @override
+  String get aboutOriginalProject => 'Original project';
+
+  @override
+  String get aboutLegalese =>
+      'Free and open source under the Apache License 2.0.\nBuilt and maintained by From Gravel Hill Enterprises.\nBuilt on Basic Bible, created by PopGTN.\nThe license and rights notice for each Bible translation is shown with its text.';
+
+  @override
+  String get pickerBackToChapters => 'Back to chapters';
+
+  @override
+  String get pickerOpenChapter => 'Open chapter';
+
+  @override
+  String get pickerPickVerse => 'Pick a verse';
+
+  @override
+  String get pickerNoVerses =>
+      'There are no verses to choose from. Use Open chapter to read it.';
+
+  @override
+  String get syncWhatIsSynced => 'What is synced';
+
+  @override
+  String get syncStoredInDrive =>
+      'Stored in a hidden app folder in your own Google Drive. Only this app can see it.';
+
+  @override
+  String get syncSignInHint =>
+      'Sign in above to sync. Until then everything stays on this device only.';
+
+  @override
+  String get syncTotalInDrive => 'Total in Google Drive';
+
+  @override
+  String get syncDriveUsageError => 'Could not read Drive usage. Try Sync now.';
+
+  @override
+  String get syncCalculating => 'Calculating…';
+
+  @override
+  String get syncNothingReadYet => 'Nothing read yet';
+
+  @override
+  String get syncNothingStored => 'Nothing stored';
+
+  @override
+  String get syncStateSyncing => 'Syncing';
+
+  @override
+  String get syncStateOff => 'Off on this device';
+
+  @override
+  String get syncLineOnDevice => 'On this device';
+
+  @override
+  String get syncLineInDrive => 'In Google Drive';
+
+  @override
+  String get syncReadingPositionNote =>
+      'Another device only offers to continue where you stopped; it never jumps by itself.';
+
+  @override
+  String get syncNotesToolsTitle => 'Notes backup & tools';
+
+  @override
+  String get syncNotesToolsSubtitle =>
+      'Export, import, clean up or reset notes on this device';
+
+  @override
+  String syncNoteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncPrayerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count prayers',
+      one: '1 prayer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncPassageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count passages',
+      one: '1 passage',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncSettingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count settings',
+      one: '1 setting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String syncDeletionMarkers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count deletion markers',
+      one: '1 deletion marker',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get creditsThanksTitle => 'Thank you, PopGTN';
+
+  @override
+  String get creditsThanksBody =>
+      'From Gravel Hill Bible is built on Basic Bible, created by PopGTN (Joshua Mckenna). He built the app this one grew from, shared it openly under the Apache License 2.0, and inspired the direction this app has taken. Without his work, this app would not exist.';
+
+  @override
+  String get creditsBuiltTitle => 'What PopGTN built';
+
+  @override
+  String get creditsBuilt1 =>
+      'The Bible reader, in verse-list and document views';
+
+  @override
+  String get creditsBuilt2 => 'Notes, highlights and labels';
+
+  @override
+  String get creditsBuilt3 => 'The translation catalog and downloads';
+
+  @override
+  String get creditsBuilt4 => 'The split-view reader and Bible search';
+
+  @override
+  String get creditsBuilt5 => 'Google Drive sync for notes';
+
+  @override
+  String get creditsBuilt6 => 'Links that open a verse in the reader';
+
+  @override
+  String get creditsBuilt7 =>
+      'The Bible parser for USFX, OSIS, Zefania and USFM texts';
+
+  @override
+  String get creditsFindTitle => 'Find his work';
+
+  @override
+  String get creditsLinkPopGtn => 'PopGTN on GitHub';
+
+  @override
+  String get creditsLinkBasicBible => 'Basic Bible, the original app';
+
+  @override
+  String get creditsLinkParser => 'The Bible parser (bible_parser_flutter)';
+
+  @override
+  String get creditsLinkData => 'Translation data (bible-data)';
+
+  @override
+  String get creditsStrongsTitle => 'Strong\'s dictionary';
+
+  @override
+  String get creditsLinkOpenScriptures =>
+      'OpenScriptures Strong\'s dictionaries';
+
+  @override
+  String get creditsLinkStep => 'STEP Bible data (STEPBible.org)';
+
+  @override
+  String get creditsThisVersionTitle => 'This version';
+
+  @override
+  String get creditsBuiltBy =>
+      'Built and maintained by From Gravel Hill Enterprises.';
+
+  @override
+  String get creditsLicenses => 'Open-source licenses';
 }
