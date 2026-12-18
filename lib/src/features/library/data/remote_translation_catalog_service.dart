@@ -174,7 +174,7 @@ class RemoteTranslationCatalogService {
 
         final translations = _translationsFromRawList(endpoint.parser(decoded));
         _persistCatalog(url: endpoint.url, body: body);
-        return _withExtraCatalogs(translations);
+        return await _withExtraCatalogs(translations);
       } catch (e) {
         errors.add('${endpoint.url}: $e');
       }

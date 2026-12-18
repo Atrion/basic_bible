@@ -123,7 +123,7 @@ extension AppBibleRepositoryLoading on AppBibleRepository {
         // Clean up any partial state before falling back to a network download.
         await _invalidateCache(translationId);
         await _db.deleteInstalledTranslation(translationId);
-        return downloadBible(translationId);
+        return await downloadBible(translationId);
       }
 
       if (_isImportedSqliteTranslation(translation)) {

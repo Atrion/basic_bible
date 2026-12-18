@@ -134,7 +134,6 @@ BibleVerse _tagged(String bookId, int chapter, BibleVerse verse, EsvTags tags) {
 // Candidate words: no spaces, at least one letter or digit. Pure numbers are
 // then set aside (see [_isNumeral]).
 final RegExp _wordPattern = RegExp(r'[^\s]*[\p{L}\p{N}][^\s]*', unicode: true);
-final RegExp _notAlphanumeric = RegExp(r'[^\p{L}\p{N}]', unicode: true);
 
 /// The key of a token made only of digits, else null: "130" for "130,", "35"
 /// for "(35)", and "46+00" for "46,500" (see [EsvTags.numeralsOf]).
