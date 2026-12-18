@@ -75,7 +75,10 @@ void main() {
       final result = removeReferencesFromStandaloneHighlight(highlight, [
         _ref('PSA', 22, 1),
       ], translationId: 'kjv');
-      expect(result, same(highlight));
+      expect(result, isNotNull);
+      expect(result!.allVerses.map((l) => '${l.translationId}:${l.verse}'), [
+        'vulg:1',
+      ]);
     });
   });
 
