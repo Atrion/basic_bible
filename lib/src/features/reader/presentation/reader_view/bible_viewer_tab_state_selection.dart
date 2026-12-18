@@ -534,7 +534,7 @@ extension _BibleViewerTabStateSelection on _BibleViewerTabState {
           bookOrder: order < 0 ? books.length : order,
           bookName: displayBookNameForReference(books, reference.bookId),
           chapter: reference.chapter,
-          verse: reference.verse,
+          verse: reference.verse ?? 0,
           text: verse?.text,
         ),
       );
