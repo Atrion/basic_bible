@@ -2,6 +2,7 @@ import 'package:basic_bible/l10n/app_localizations.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/bible_library_view_models.dart';
 import 'package:basic_bible/src/features/reader/application/view_models/reader_session_view_models.dart';
 import 'package:basic_bible/src/features/reader/presentation/search/bible_search_screen.dart';
+import 'package:basic_bible/src/features/strongs/application/strongs_meanings_providers.dart';
 import 'package:basic_bible/src/features/strongs/application/strongs_providers.dart';
 import 'package:basic_bible/src/features/strongs/models/strongs_models.dart';
 import 'package:basic_bible/src/features/strongs/presentation/strongs_sheet.dart';
@@ -63,7 +64,7 @@ class StrongsConcordanceBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final entry = ref.watch(strongsEntryProvider(id)).asData?.value;
+    final entry = ref.watch(strongsLocalEntryProvider(id)).asData?.value;
     final hits = ref.watch(strongsConcordanceProvider(id));
     final books =
         ref.watch(readableBibleBooksProvider).asData?.value ??

@@ -2935,4 +2935,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get creditsLicenses => '开源许可证';
+
+  @override
+  String get strongsMeaningsTitle => '含义';
+
+  @override
+  String get strongsUbsCredit => '含义：联合圣经公会开放词典（CC BY-SA 4.0）。';
+
+  @override
+  String get strongsGlossesTranslated => '简短含义由 STEPBible 的英文自动翻译而来。';
+
+  @override
+  String get creditsLinkUbs => 'UBS 开放词典（其他语言的含义）';
 }

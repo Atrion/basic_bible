@@ -33,14 +33,15 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Reader links (#40), e.g. basicbible://bible/JHN/3/16?translation=kjv.
+            <!-- Reader links (#40), e.g. fromgravelhillbible://bible/JHN/3/16?translation=kjv.
+                 (Not the basicbible scheme: that is the Basic Bible app's.)
                  Flutter hands the path to go_router; see ReaderDeepLink. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="true" />
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="basicbible" />
+                <data android:scheme="fromgravelhillbible" />
             </intent-filter>
             <!-- Shared passage links on the website, e.g.
                  https://bible.fromgravelhill.ca/bible/MRK/13/11-12?t=kjv (the

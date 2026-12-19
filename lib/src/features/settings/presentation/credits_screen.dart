@@ -106,6 +106,11 @@ class CreditsScreen extends StatelessWidget {
             title: l10n.creditsLinkStep,
             url: 'https://stepbible.github.io/STEPBible-Data/',
           ),
+          _LinkTile(
+            icon: Icons.translate,
+            title: l10n.creditsLinkUbs,
+            url: 'https://github.com/ubsicap/ubs-open-license',
+          ),
           const Divider(height: 32),
           Text(
             l10n.creditsThisVersionTitle,

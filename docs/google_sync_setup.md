@@ -60,14 +60,14 @@ Create one **OAuth client ID** per platform you ship:
 
 ### iOS (only if you ship iOS)
 - Type: **iOS**, bundle ID from `ios/Runner.xcodeproj`
-  (currently a placeholder ID — change it to a real one first, e.g. `ca.fromgravelhill.bible`).
+  (use your own ID, e.g. `ca.fromgravelhill.bible`, never one belonging to another app).
 - Add the **reversed client ID** as a URL scheme in `ios/Runner/Info.plist`
   (`CFBundleURLTypes`), per the google_sign_in package README.
 
 ### Web (the browser app)
 - Uses the same **Web application** client as Android.
 - Under **Authorized JavaScript origins** add every address the app is
-  served from: `https://atrion.github.io` (GitHub Pages) and, for local testing,
+  served from: `https://bible.fromgravelhill.ca` (the live web app) and, for local testing,
   `http://localhost:5000` (the port `make run-web` uses).
 
 ## Project Checkup: "Use secure flows"
@@ -82,7 +82,7 @@ Google's checkup passes when all of these hold
 | No embedded webviews | Done: system browser / Google's own sign-in UI only |
 | Android app ownership verified | **Console step**: see *Android* above |
 | App Check enforced on iOS | **Only if an iOS client exists**: set up Firebase App Check, or delete the unused iOS client |
-| App / brand verification | **Console step**: Google Auth Platform → Branding → verify `joshuamc.ca` and submit for verification |
+| App / brand verification | **Console step**: Google Auth Platform → Branding → verify `fromgravelhill.ca` and submit for verification |
 
 None of the remaining items can be fixed in code.
 

@@ -25,6 +25,20 @@ void main() {
       );
     });
 
+    test('the apps own scheme, and the older basicbible one, both parse', () {
+      const expected = ReaderDeepLink(
+        reference: BibleReference(bookId: 'JHN', chapter: 3, verse: 16),
+        translationId: 'kjv',
+      );
+      expect(
+        _parse('fromgravelhillbible://bible/JHN/3/16?translation=kjv'),
+        expected,
+      );
+      expect(_parse('basicbible://bible/JHN/3/16?translation=kjv'), expected);
+      expect(kReaderLinkScheme, isNot(kLegacyReaderLinkScheme));
+      expect(expected.toUri().scheme, kReaderLinkScheme);
+    });
+
     test('path-only forms the OS or web hands to the router', () {
       const john3 = BibleReference(bookId: 'JHN', chapter: 3);
       expect(_parse('/bible/John/3')?.reference, john3);

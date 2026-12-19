@@ -44,6 +44,13 @@ const List<AdditionalLicense> kAdditionalLicenses = [
     packages: ['STEP Bible data (Tyndale House, Cambridge)'],
     assetPath: 'assets/licenses/stepbible_notice.txt',
   ),
+  // The meanings shown for Strong's words in Spanish, French and Chinese,
+  // downloaded on first use: UBS open dictionaries, CC BY-SA 4.0. The German
+  // ones are STEPBible's glosses translated (covered by the STEP notice).
+  AdditionalLicense(
+    packages: ['UBS open dictionaries (United Bible Societies)'],
+    assetPath: 'assets/licenses/ubs_dictionaries_notice.txt',
+  ),
   // SQLite compiled to WebAssembly; web/index.html loads it from cdnjs for
   // drift's web database. SQLite itself is public domain.
   AdditionalLicense(

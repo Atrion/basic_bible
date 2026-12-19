@@ -28,7 +28,7 @@ verseOfDayWidgetUpdaterProvider --> "verse_of_day_payload" JSON --> picks today'
 
   Bump `version` only for a change old widgets cannot read; they then show
   the "open the app" text instead of misreading it.
-- Tapping opens `basicbible://app/verse-of-the-day`, which the router sends
+- Tapping opens `fromgravelhillbible://app/verse-of-the-day`, which the router sends
   to `/home/verse-of-the-day` (`isVerseOfDayLink`).
 
 Names shared between Dart and native code (`VerseOfDayWidgetIds`): the payload

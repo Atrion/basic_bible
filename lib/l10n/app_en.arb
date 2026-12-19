@@ -1684,5 +1684,9 @@
   "creditsLinkStep": "STEP Bible data (STEPBible.org)",
   "creditsThisVersionTitle": "This version",
   "creditsBuiltBy": "Built and maintained by From Gravel Hill Enterprises.",
-  "creditsLicenses": "Open-source licenses"
+  "creditsLicenses": "Open-source licenses",
+  "strongsMeaningsTitle": "Meanings",
+  "strongsUbsCredit": "Meanings: United Bible Societies open dictionaries (CC BY-SA 4.0).",
+  "strongsGlossesTranslated": "Short meaning machine-translated from STEPBible's English.",
+  "creditsLinkUbs": "UBS open dictionaries (meanings in other languages)"
 }

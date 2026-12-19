@@ -865,5 +865,9 @@
   "creditsLinkStep": "Datos de STEP Bible (STEPBible.org)",
   "creditsThisVersionTitle": "Esta versión",
   "creditsBuiltBy": "Creada y mantenida por From Gravel Hill Enterprises.",
-  "creditsLicenses": "Licencias de código abierto"
+  "creditsLicenses": "Licencias de código abierto",
+  "strongsMeaningsTitle": "Significados",
+  "strongsUbsCredit": "Significados: diccionarios abiertos de las Sociedades Bíblicas Unidas (CC BY-SA 4.0).",
+  "strongsGlossesTranslated": "Significado breve traducido automáticamente del inglés de STEPBible.",
+  "creditsLinkUbs": "Diccionarios abiertos de las SBU (significados en otros idiomas)"
 }

@@ -3,7 +3,12 @@ import 'package:basic_bible/src/utils/reference_utils.dart';
 import 'package:equatable/equatable.dart';
 
 /// URL scheme registered on Android and iOS (#40).
-const String kReaderLinkScheme = 'basicbible';
+const String kReaderLinkScheme = 'fromgravelhillbible';
+
+/// The scheme older builds used. It belongs to the Basic Bible app, so this app
+/// no longer registers it with the system, but a link written with it still
+/// parses, to keep old copies and notes working.
+const String kLegacyReaderLinkScheme = 'basicbible';
 
 /// The web app, where shared links point (served by `deploy_web.yml`). The
 /// web page offers to open the link in the app on phones (see
@@ -20,7 +25,7 @@ const String kReaderWebOrigin = String.fromEnvironment(
 /// or group of verses), optionally in a specific translation (#40).
 ///
 /// Accepted forms (book = ID like `JHN` or a name/abbreviation like `John`):
-///   basicbible://bible/JHN/3/16?translation=kjv
+///   fromgravelhillbible://bible/JHN/3/16?translation=kjv
 ///   /bible/John/3            (web path, or what Android/iOS hand Flutter)
 ///   /JHN/3/16                (custom-scheme link after the OS drops the host)
 ///   /bible/JHN.3.16          (single dotted segment)
@@ -102,7 +107,10 @@ class ReaderDeepLink extends Equatable {
   static ReaderDeepLink? tryParse(Uri uri) {
     var segments = [
       // A full custom-scheme URI keeps "bible" as the host.
-      if (uri.scheme == kReaderLinkScheme && uri.host.isNotEmpty) uri.host,
+      if ((uri.scheme == kReaderLinkScheme ||
+              uri.scheme == kLegacyReaderLinkScheme) &&
+          uri.host.isNotEmpty)
+        uri.host,
       ...uri.pathSegments.where((s) => s.isNotEmpty),
     ].map(Uri.decodeComponent).toList();
 

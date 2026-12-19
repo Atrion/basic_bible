@@ -18,7 +18,7 @@ private let widgetKind = "VerseOfDayWidget"
 // Must match kWidgetPayloadVersion in Dart.
 private let supportedPayloadVersion = 1
 // Handled by the app router (isVerseOfDayLink).
-private let openLink = URL(string: "basicbible://app/verse-of-the-day")!
+private let openLink = URL(string: "fromgravelhillbible://app/verse-of-the-day")!
 
 struct WidgetVerse: Decodable {
     let date: String

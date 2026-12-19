@@ -5177,6 +5177,30 @@ abstract class AppLocalizations {
   /// **'Open-source licenses'**
   String get creditsLicenses;
 
+  /// No description provided for @strongsMeaningsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Meanings'**
+  String get strongsMeaningsTitle;
+
+  /// No description provided for @strongsUbsCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Meanings: United Bible Societies open dictionaries (CC BY-SA 4.0).'**
+  String get strongsUbsCredit;
+
+  /// No description provided for @strongsGlossesTranslated.
+  ///
+  /// In en, this message translates to:
+  /// **'Short meaning machine-translated from STEPBible\'s English.'**
+  String get strongsGlossesTranslated;
+
+  /// No description provided for @creditsLinkUbs.
+  ///
+  /// In en, this message translates to:
+  /// **'UBS open dictionaries (meanings in other languages)'**
+  String get creditsLinkUbs;
+
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
