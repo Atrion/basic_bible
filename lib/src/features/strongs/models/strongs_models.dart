@@ -71,6 +71,8 @@ class StrongsEntry extends Equatable {
     this.definition,
     this.kjvUsage,
     this.fullDefinition,
+    this.senses = const [],
+    this.meaningSource = StrongsMeaningSource.stepBible,
   });
 
   final StrongsId id;
@@ -98,6 +100,14 @@ class StrongsEntry extends Equatable {
   /// The fuller Greek definition from Abbott-Smith's Manual Greek Lexicon
   /// (public domain). Greek only.
   final String? fullDefinition;
+
+  /// The word's meanings in the reader's language, when the app's language
+  /// has a dictionary of its own (see [localizeStrongsEntry]); empty for
+  /// English and until that language's file has been downloaded.
+  final List<StrongsSense> senses;
+
+  /// Where [gloss] and [senses] come from.
+  final StrongsMeaningSource meaningSource;
 
   factory StrongsEntry.fromJson(StrongsId id, Map<String, dynamic> json) {
     String? text(String key) {
@@ -131,7 +141,97 @@ class StrongsEntry extends Equatable {
     definition,
     kjvUsage,
     fullDefinition,
+    senses,
+    meaningSource,
   ];
+
+  /// This entry with [gloss] and [senses] in the reader's language.
+  StrongsEntry withMeanings({
+    required String? gloss,
+    required List<StrongsSense> senses,
+    required StrongsMeaningSource source,
+  }) => StrongsEntry(
+    id: id,
+    word: word,
+    transliteration: transliteration,
+    pronunciation: pronunciation,
+    gloss: gloss,
+    partOfSpeech: partOfSpeech,
+    origin: origin,
+    definition: definition,
+    kjvUsage: kjvUsage,
+    fullDefinition: fullDefinition,
+    senses: senses,
+    meaningSource: source,
+  );
+}
+
+/// Where an entry's short meanings come from.
+enum StrongsMeaningSource {
+  /// STEPBible's English glosses, the bundled default.
+  stepBible,
+
+  /// The United Bible Societies' open dictionary in the reader's language.
+  ubs,
+
+  /// STEPBible's glosses, machine-translated into the reader's language.
+  translatedGlosses,
+}
+
+/// One meaning of a word in the reader's language: a gloss (several
+/// synonyms, comma separated) and, for UBS dictionaries, a short definition.
+class StrongsSense extends Equatable {
+  const StrongsSense({required this.gloss, this.meaning});
+
+  final String gloss;
+  final String? meaning;
+
+  /// Reads the published form: `[gloss]` or `[gloss, meaning]`.
+  static StrongsSense? fromJson(Object? json) {
+    if (json is! List || json.isEmpty || json.first is! String) return null;
+    final gloss = (json.first as String).trim();
+    if (gloss.isEmpty) return null;
+    final meaning = json.length > 1 && json[1] is String
+        ? (json[1] as String).trim()
+        : '';
+    return StrongsSense(
+      gloss: gloss,
+      meaning: meaning.isEmpty ? null : meaning,
+    );
+  }
+
+  @override
+  List<Object?> get props => [gloss, meaning];
+}
+
+/// [entry] with its meanings in the reader's language, when there are any:
+/// - [ubsSenses] (the UBS dictionary's meanings for the entry's number)
+///   become the entry's meanings, and the first one's gloss its short gloss;
+/// - otherwise [glossTranslations] (English gloss to translated gloss)
+///   translate the entry's STEPBible gloss; a gloss without a translation
+///   stays in English.
+/// Without either, [entry] is returned unchanged.
+StrongsEntry localizeStrongsEntry(
+  StrongsEntry entry, {
+  List<StrongsSense>? ubsSenses,
+  Map<String, String>? glossTranslations,
+}) {
+  if (ubsSenses != null && ubsSenses.isNotEmpty) {
+    return entry.withMeanings(
+      gloss: ubsSenses.first.gloss,
+      senses: ubsSenses,
+      source: StrongsMeaningSource.ubs,
+    );
+  }
+  final translated = entry.gloss == null
+      ? null
+      : glossTranslations?[entry.gloss];
+  if (translated == null) return entry;
+  return entry.withMeanings(
+    gloss: translated,
+    senses: const [],
+    source: StrongsMeaningSource.translatedGlosses,
+  );
 }
 
 /// A verse that uses a Strong's number, with the words that carry it.

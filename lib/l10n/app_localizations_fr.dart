@@ -2975,4 +2975,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get creditsLicenses => 'Licences open source';
+
+  @override
+  String get strongsMeaningsTitle => 'Sens';
+
+  @override
+  String get strongsUbsCredit =>
+      'Sens : dictionnaires ouverts des Sociétés bibliques unies (CC BY-SA 4.0).';
+
+  @override
+  String get strongsGlossesTranslated =>
+      'Sens abrégé traduit automatiquement de l\'anglais de STEPBible.';
+
+  @override
+  String get creditsLinkUbs =>
+      'Dictionnaires ouverts des SBU (sens dans d\'autres langues)';
 }

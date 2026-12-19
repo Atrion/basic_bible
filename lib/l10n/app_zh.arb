@@ -865,5 +865,9 @@
   "creditsLinkStep": "STEP Bible 数据（STEPBible.org）",
   "creditsThisVersionTitle": "本版本",
   "creditsBuiltBy": "由 From Gravel Hill Enterprises 开发和维护。",
-  "creditsLicenses": "开源许可证"
+  "creditsLicenses": "开源许可证",
+  "strongsMeaningsTitle": "含义",
+  "strongsUbsCredit": "含义：联合圣经公会开放词典（CC BY-SA 4.0）。",
+  "strongsGlossesTranslated": "简短含义由 STEPBible 的英文自动翻译而来。",
+  "creditsLinkUbs": "UBS 开放词典（其他语言的含义）"
 }

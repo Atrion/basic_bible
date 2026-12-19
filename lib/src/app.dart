@@ -319,10 +319,10 @@ class _MyAppState extends ConsumerState<MyApp> {
       ],
       redirect: (context, state) {
         // The Verse of the Day home-screen widget opens
-        // basicbible://app/verse-of-the-day.
+        // fromgravelhillbible://app/verse-of-the-day.
         if (isVerseOfDayLink(state.uri)) return '/home/verse-of-the-day';
 
-        // Reader deep links (#40): basicbible://bible/JHN/3/16?translation=kjv
+        // Reader deep links (#40): fromgravelhillbible://bible/JHN/3/16?translation=kjv
         // or /bible/John/3 on web. Apply the link, then land on /home.
         final readerLink = ReaderDeepLink.tryParse(state.uri);
         if (readerLink != null) {

@@ -2970,4 +2970,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get creditsLicenses => 'Open-Source-Lizenzen';
+
+  @override
+  String get strongsMeaningsTitle => 'Bedeutungen';
+
+  @override
+  String get strongsUbsCredit =>
+      'Bedeutungen: offene Wörterbücher der Vereinigten Bibelgesellschaften (CC BY-SA 4.0).';
+
+  @override
+  String get strongsGlossesTranslated =>
+      'Kurzbedeutung maschinell aus dem Englischen von STEPBible übersetzt.';
+
+  @override
+  String get creditsLinkUbs =>
+      'UBS-Wörterbücher (Bedeutungen in anderen Sprachen)';
 }

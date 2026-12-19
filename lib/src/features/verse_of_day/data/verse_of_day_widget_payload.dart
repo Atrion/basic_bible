@@ -53,7 +53,7 @@ String encodeWidgetPayload(List<WidgetVerse> verses) => jsonEncode({
   'verses': [for (final verse in verses) verse.toJson()],
 });
 
-/// Path the widget opens: `basicbible://app/verse-of-the-day`.
+/// Path the widget opens: `fromgravelhillbible://app/verse-of-the-day`.
 ///
 /// Flutter drops the host of a custom-scheme link on Android, so the router
 /// may see only `/verse-of-the-day`; this accepts both forms.

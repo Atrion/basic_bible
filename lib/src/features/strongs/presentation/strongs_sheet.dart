@@ -1,4 +1,5 @@
 import 'package:basic_bible/l10n/app_localizations.dart';
+import 'package:basic_bible/src/features/strongs/application/strongs_meanings_providers.dart';
 import 'package:basic_bible/src/features/strongs/application/strongs_providers.dart';
 import 'package:basic_bible/src/features/strongs/models/strongs_models.dart';
 import 'package:basic_bible/src/features/strongs/presentation/lsj_section.dart';
@@ -40,7 +41,7 @@ class StrongsSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final entry = ref.watch(strongsEntryProvider(id));
+    final entry = ref.watch(strongsLocalEntryProvider(id));
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -122,6 +123,11 @@ class StrongsSheet extends ConsumerWidget {
                   ),
                 if (verse != null && ref.watch(strongsMorphologyProvider))
                   _InThisVerse(id: id, verse: verse!),
+                if (entry.senses.isNotEmpty)
+                  _Meanings(
+                    title: t.strongsMeaningsTitle,
+                    senses: entry.senses,
+                  ),
                 if (entry.definition != null)
                   _Section(
                     title: t.strongsDefinition,
@@ -176,6 +182,25 @@ class StrongsSheet extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
+                if (entry.meaningSource == StrongsMeaningSource.ubs) ...[
+                  Text(
+                    t.strongsUbsCredit,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ],
+                if (entry.meaningSource ==
+                    StrongsMeaningSource.translatedGlosses) ...[
+                  Text(
+                    t.strongsGlossesTranslated,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ],
                 Text(
                   t.strongsStepCredit,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -416,6 +441,53 @@ class _NameDetails extends ConsumerWidget {
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The word's meanings in the reader's language (UBS dictionaries): each a
+/// gloss in bold, then its short definition.
+class _Meanings extends StatelessWidget {
+  const _Meanings({required this.title, required this.senses});
+
+  final String title;
+  final List<StrongsSense> senses;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          for (final sense in senses)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: SelectableText.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: sense.gloss,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    if (sense.meaning != null)
+                      TextSpan(text: ': ${sense.meaning}'),
+                  ],
+                ),
+                style: theme.textTheme.bodyLarge,
+              ),
+            ),
         ],
       ),
     );

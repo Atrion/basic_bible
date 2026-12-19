@@ -111,12 +111,12 @@
       var banner = document.createElement('div');
       banner.id = 'app-link-banner';
       banner.setAttribute('role', 'region');
-      banner.setAttribute('aria-label', 'Open in the Basic Bible app');
+      banner.setAttribute('aria-label', 'Open in the From Gravel Hill Bible app');
       var text = document.createElement('p');
-      text.textContent = 'Have the Basic Bible app? Read this passage there.';
+      text.textContent = 'Have the From Gravel Hill Bible app? Read this passage there.';
       var open = document.createElement('a');
       open.textContent = 'Open app';
-      open.href = 'basicbible://bible' + rest + query;
+      open.href = 'fromgravelhillbible://bible' + rest + query;
       var dismiss = document.createElement('button');
       dismiss.type = 'button';
       dismiss.textContent = 'Not now';

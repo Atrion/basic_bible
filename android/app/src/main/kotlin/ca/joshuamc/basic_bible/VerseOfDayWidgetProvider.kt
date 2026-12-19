@@ -144,7 +144,7 @@ class VerseOfDayWidgetProvider : HomeWidgetProvider() {
         const val PAYLOAD_VERSION = 1
 
         /** Handled by the app router (`isVerseOfDayLink`). */
-        const val OPEN_LINK = "basicbible://app/verse-of-the-day"
+        const val OPEN_LINK = "fromgravelhillbible://app/verse-of-the-day"
 
         const val ACTION_MIDNIGHT = "ca.joshuamc.basic_bible.VERSE_OF_DAY_MIDNIGHT"
 
