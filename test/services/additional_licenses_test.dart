@@ -15,31 +15,36 @@ void main() {
     }
   });
 
-  test('the Basic Bible and Strong and STEP Bible notices are listed everywhere, sql.js on web only', () async {
-    LicenseRegistry.reset();
-    registerAdditionalLicenses(isWeb: false);
-    final native = await LicenseRegistry.licenses.toList();
-    expect(native.map((e) => e.packages.single).toList(), [
-      'Basic Bible (created by PopGTN)',
-      "Strong's Concise Dictionary (James Strong)",
-      'STEP Bible data (Tyndale House, Cambridge)',
-    ]);
-    final notice = native.first.paragraphs.map((p) => p.text).join('\n');
-    expect(notice, contains('PopGTN'));
-    expect(notice, contains('Apache License'));
+  test(
+    'the Basic Bible and Strong and STEP Bible notices are listed everywhere, sql.js on web only',
+    () async {
+      LicenseRegistry.reset();
+      registerAdditionalLicenses(isWeb: false);
+      final native = await LicenseRegistry.licenses.toList();
+      expect(native.map((e) => e.packages.single).toList(), [
+        'Basic Bible (created by PopGTN)',
+        "Strong's Concise Dictionary (James Strong)",
+        'STEP Bible data (Tyndale House, Cambridge)',
+        'UBS open dictionaries (United Bible Societies)',
+      ]);
+      final notice = native.first.paragraphs.map((p) => p.text).join('\n');
+      expect(notice, contains('PopGTN'));
+      expect(notice, contains('Apache License'));
 
-    LicenseRegistry.reset();
-    registerAdditionalLicenses(isWeb: true);
-    final web = await LicenseRegistry.licenses.toList();
-    expect(web.map((e) => e.packages.single).toList(), [
-      'Basic Bible (created by PopGTN)',
-      "Strong's Concise Dictionary (James Strong)",
-      'STEP Bible data (Tyndale House, Cambridge)',
-      'sql.js',
-    ]);
-    final sql = web.last.paragraphs.map((p) => p.text).join('\n');
-    expect(sql, contains('MIT license'));
-    expect(sql, contains('Copyright (c) 2017 sql.js authors'));
-    LicenseRegistry.reset();
-  });
+      LicenseRegistry.reset();
+      registerAdditionalLicenses(isWeb: true);
+      final web = await LicenseRegistry.licenses.toList();
+      expect(web.map((e) => e.packages.single).toList(), [
+        'Basic Bible (created by PopGTN)',
+        "Strong's Concise Dictionary (James Strong)",
+        'STEP Bible data (Tyndale House, Cambridge)',
+        'UBS open dictionaries (United Bible Societies)',
+        'sql.js',
+      ]);
+      final sql = web.last.paragraphs.map((p) => p.text).join('\n');
+      expect(sql, contains('MIT license'));
+      expect(sql, contains('Copyright (c) 2017 sql.js authors'));
+      LicenseRegistry.reset();
+    },
+  );
 }

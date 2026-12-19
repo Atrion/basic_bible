@@ -83,7 +83,7 @@ void main() {
       );
       expect(
         link.toUri().toString(),
-        'basicbible://bible/PSA/23/1?translation=web',
+        'fromgravelhillbible://bible/PSA/23/1?translation=web',
       );
       expect(ReaderDeepLink.tryParse(link.toUri()), link);
     });
@@ -150,7 +150,7 @@ void main() {
       );
       expect(
         link.toUri().toString(),
-        'basicbible://bible/MRK/13/11-12,14,14:1?translation=kjv',
+        'fromgravelhillbible://bible/MRK/13/11-12,14,14:1?translation=kjv',
       );
       expect(ReaderDeepLink.tryParse(link.toWebUri()), link);
       expect(ReaderDeepLink.tryParse(link.toUri()), link);
