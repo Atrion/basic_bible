@@ -29,6 +29,7 @@ class Hymn extends Equatable {
     this.tuneName = '',
     this.verses = const [],
     this.chorus = const [],
+    this.verseChoruses = const [],
     this.optionalVerses = const [],
     this.alternateChoruses = const [],
     this.notes = const [],
@@ -43,6 +44,13 @@ class Hymn extends Equatable {
   final String tuneName;
   final List<List<String>> verses;
   final List<String> chorus;
+
+  /// For hymns whose chorus changes through the song ("Die as I am" /
+  /// "Left as I am" / "Come as I am"): the chorus sung after each verse,
+  /// in step with [verses] (an empty list means no chorus after that
+  /// verse). Empty for the usual hymn with one unchanging [chorus].
+  final List<List<String>> verseChoruses;
+
   final List<HymnPart> optionalVerses;
   final List<HymnPart> alternateChoruses;
   final List<String> notes;
@@ -54,6 +62,9 @@ class Hymn extends Equatable {
   final String? rightsStatus;
 
   bool get hasChorus => chorus.isNotEmpty;
+
+  /// True when the chorus changes from verse to verse (see [verseChoruses]).
+  bool get hasVerseChoruses => verseChoruses.any((c) => c.isNotEmpty);
 
   /// The first lyric line, used as a list subtitle when it differs from the
   /// title (e.g. "The Solid Rock" → "My hope is built on nothing less").
@@ -72,6 +83,7 @@ class Hymn extends Equatable {
     tuneName,
     verses,
     chorus,
+    verseChoruses,
     optionalVerses,
     alternateChoruses,
     notes,

@@ -78,6 +78,7 @@ class HymnSearchEntry {
           [
             for (final verse in hymn.verses) ...verse,
             ...hymn.chorus,
+            for (final chorus in hymn.verseChoruses) ...chorus,
             for (final part in hymn.optionalVerses) ...part.lines,
             for (final part in hymn.alternateChoruses) ...part.lines,
           ].join(' '),

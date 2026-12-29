@@ -78,4 +78,37 @@ void main() {
       ),
     );
   });
+
+  test('a chorus that changes through the song follows its own verse', () {
+    const changing = Hymn(
+      number: 85,
+      title: "I've a soul to be saved",
+      verses: [
+        ['v1'],
+        ['v2'],
+        ['v3'],
+      ],
+      chorus: ['Die as I am'],
+      verseChoruses: [
+        ['Die as I am'],
+        ['Left as I am'],
+        ['Come as I am'],
+      ],
+    );
+    for (final placement in ChorusPlacement.values) {
+      final blocks = layoutHymn(changing, placement: placement);
+      expect(blocks.map((b) => b.lines.first).toList(), [
+        'v1',
+        'Die as I am',
+        'v2',
+        'Left as I am',
+        'v3',
+        'Come as I am',
+      ]);
+      expect(
+        blocks.where((b) => b.kind == HymnBlockKind.verse).length,
+        3,
+      );
+    }
+  });
 }
