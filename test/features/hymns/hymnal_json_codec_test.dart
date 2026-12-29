@@ -183,4 +183,41 @@ void main() {
     ]);
     expect(hymn.chorus, ['Refrain line,', 'second line.']);
   });
+
+  test('reads verseChoruses in step with the verses', () {
+    final hymnal = _parse({
+      'format': 'hymnal',
+      'schemaVersion': 1,
+      'book': {'id': 'ghb', 'title': 'GHB'},
+      'hymns': [
+        {
+          'id': 85,
+          'title': "I've a soul to be saved",
+          'verses': [
+            ['v1'],
+            ['v2'],
+            ['v3'],
+          ],
+          'chorus': ['Die as I am'],
+          'verseChoruses': [
+            ['Die as I am'],
+            ['Left as I am'],
+            ['Come as I am'],
+          ],
+        },
+        {
+          'id': 86,
+          'verses': [
+            ['only verse'],
+          ],
+          'chorus': ['same every time'],
+        },
+      ],
+    });
+    final changing = hymnal.hymns.firstWhere((h) => h.number == 85);
+    expect(changing.hasVerseChoruses, isTrue);
+    expect(changing.verseChoruses[1], ['Left as I am']);
+    final plain = hymnal.hymns.firstWhere((h) => h.number == 86);
+    expect(plain.hasVerseChoruses, isFalse);
+  });
 }

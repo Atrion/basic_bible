@@ -45,7 +45,16 @@ List<HymnBlock> layoutHymn(
         verseNumber: i + 1,
       ),
     );
-    if (hymn.hasChorus &&
+    if (hymn.hasVerseChoruses) {
+      // The chorus changes through the song: each verse's own chorus is
+      // part of the words, so it always shows, whatever the placement.
+      final own = i < hymn.verseChoruses.length
+          ? hymn.verseChoruses[i]
+          : const <String>[];
+      if (own.isNotEmpty) {
+        blocks.add(HymnBlock(kind: HymnBlockKind.chorus, lines: own));
+      }
+    } else if (hymn.hasChorus &&
         (i == 0 || placement == ChorusPlacement.afterEveryVerse)) {
       blocks.add(chorus);
     }

@@ -54,7 +54,7 @@ Future<Hymnal> parseHymnalInBackground(HymnalParseRequest request) =>
 ///    `{id, title, author, meter, tuneName, verses, chorus, addedChorus}`.
 /// 2. Hymnal v1 — `{"format": "hymnal", "schemaVersion": 1, "book": {...},
 ///    "hymns": [...]}`, whose hymns may add `notes`, `optionalVerses`,
-///    `alternateChoruses`, `copyright` and `rightsStatus`.
+///    `alternateChoruses`, `verseChoruses`, `copyright` and `rightsStatus`.
 ///
 /// Gzipped input is detected by its magic bytes. Unknown keys are ignored.
 /// Hymns with a duplicate number keep the first occurrence.
@@ -140,10 +140,23 @@ Hymn? _parseHymn(Map<String, dynamic> raw) {
   final number = id is int ? id : int.tryParse('${id ?? ''}'.trim());
   if (number == null) return null;
 
-  final verses = [
-    for (final verse in raw['verses'] as List? ?? const [])
-      if (_lines(verse) case final lines when lines.isNotEmpty) lines,
-  ];
+  // `verseChoruses` (optional) runs in step with `verses`: the chorus sung
+  // after each verse, for hymns whose chorus changes through the song.
+  final rawVerses = raw['verses'] as List? ?? const [];
+  final rawVerseChoruses = raw['verseChoruses'] is List
+      ? raw['verseChoruses'] as List
+      : const [];
+  final verses = <List<String>>[];
+  final verseChoruses = <List<String>>[];
+  for (var i = 0; i < rawVerses.length; i++) {
+    final lines = _lines(rawVerses[i]);
+    if (lines.isEmpty) continue;
+    verses.add(lines);
+    verseChoruses.add(
+      i < rawVerseChoruses.length ? _lines(rawVerseChoruses[i]) : const [],
+    );
+  }
+  final hasVerseChoruses = verseChoruses.any((c) => c.isNotEmpty);
   final chorus = _lines(raw['chorus']);
   final alternateChoruses = [
     ..._parts(raw['alternateChoruses']),
@@ -167,6 +180,7 @@ Hymn? _parseHymn(Map<String, dynamic> raw) {
     tuneName: _str(raw['tuneName'] ?? raw['tune']),
     verses: verses,
     chorus: chorus,
+    verseChoruses: hasVerseChoruses ? verseChoruses : const [],
     optionalVerses: optionalVerses,
     alternateChoruses: alternateChoruses,
     notes: _lines(raw['notes']),
